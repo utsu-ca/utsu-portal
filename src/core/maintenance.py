@@ -180,6 +180,19 @@ def run_due(ctx, force: bool = False) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from .observability import flush_telemetry, operation, setup_observability
+
+    setup_observability("utsu-audit-maintenance")
+    try:
+        with operation("worker.audit") as result:
+            code = _run(argv)
+            result.failed = code != 0
+            return code
+    finally:
+        flush_telemetry()
+
+
+def _run(argv: list[str] | None = None) -> int:
     import argparse
 
     from .authsvc import create_auth_app

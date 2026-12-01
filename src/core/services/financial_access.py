@@ -1,7 +1,9 @@
 """Mandatory, value-free access auditing for financial records."""
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException
@@ -12,6 +14,19 @@ from ..store import ACCESS, Doc, Store
 
 if TYPE_CHECKING:
     from ..context import Context
+
+_QUOTA_SUBJECT: ContextVar[str | None] = ContextVar("financial_quota_subject", default=None)
+
+
+@contextmanager
+def financial_quota_read(uid: str | None) -> Iterator[None]:
+    """Allow owner-scoped size accounting during unauthenticated recovery."""
+    token = _QUOTA_SUBJECT.set(uid)
+    try:
+        yield
+    finally:
+        _QUOTA_SUBJECT.reset(token)
+
 
 class FinancialAccessStore(Store):
     def __init__(self, inner: Store, ctx: Context):
@@ -27,7 +42,10 @@ class FinancialAccessStore(Store):
         access = ACCESS.get()
         actor = access.requester if access else "system:financial"
         if actor.startswith("anonymous:"):
-            raise HTTPException(401, "financial records require authentication")
+            subject = _QUOTA_SUBJECT.get()
+            if operation != "get" or not subject or key != subject or collection not in {"financial_profiles", "sap_banking"}:
+                raise HTTPException(401, "financial records require authentication")
+            actor = f"system:quota:{subject}"
         # Record before touching data; an unavailable audit log must prevent access.
         self.ctx.audit.record(actor, "financial.access", f"{collection}:{key or '*'}",
                               None, None, {"operation": operation})

@@ -67,6 +67,69 @@ def activate(c, ah, uh):
     assert c.post(f"/api/admin/verifications/{r.json()['id']}/decision", json={"approve": True}, headers=ah).status_code == 200
 
 
+@pytest.mark.parametrize("kind", ["activation", "recovery"])
+def test_verification_bucket_references_are_validated_and_read_after_authorization(env, monkeypatch, kind):
+    c, mail = env
+    ah, uh = setup_admin_and_user(c, mail)
+    if kind == "recovery":
+        activate(c, ah, uh)
+    ctx = c.app.state.ctx
+    uid = ctx.uid("ada")
+    face = "bucket:v1:00000000-0000-4000-8000-000000000001:10"
+    card = "bucket:v1:00000000-0000-4000-8000-000000000002:11"
+    calls, reads = [], []
+
+    def accept(_ctx, value, actor, purpose):
+        calls.append((value, actor, purpose))
+        return value
+
+    def resolve(value):
+        reads.append(value)
+        return {face: IMG, card: IMG}.get(value, value)
+
+    monkeypatch.setattr("core.modules.auth.accept_reference", accept)
+    monkeypatch.setattr(ctx.files, "_resolve_upload", resolve)
+    body = scan(c, uh, face=face, id_card=card)
+    if kind == "recovery":
+        body.update(username="ada", student_number_trunc="7890", last_name="Byron")
+        response = c.post("/api/recovery/request", json=body)
+    else:
+        response = c.post("/api/verification", json=body, headers=uh)
+    assert response.status_code == 201, response.text
+    assert calls == [(face, uid, "recovery" if kind == "recovery" else "identity"),
+                     (card, uid, "recovery" if kind == "recovery" else "identity")]
+    vid = response.json()["id"]
+    stored = ctx.store.get("media", vid)
+    assert (stored["face"], stored["id_card"]) == (face, card)
+    assert c.get(f"/api/admin/verifications/{vid}/media", headers=uh).status_code == 403
+    assert reads == []
+    assert c.get(f"/api/admin/verifications/{vid}/media", headers=ah).json() == {"face": IMG, "id_card": IMG}
+    assert reads == [face, card]
+
+
+def test_verification_preserves_long_inline_images(env):
+    c, mail = env
+    ah, uh = setup_admin_and_user(c, mail)
+    image = "data:image/png;base64," + base64.b64encode(b"x" * 300).decode()
+    result = c.post("/api/verification", json=scan(c, uh, face=image, id_card=image), headers=uh)
+    assert result.status_code == 201, result.text
+    assert c.get(f"/api/admin/verifications/{result.json()['id']}/media", headers=ah).json()["face"] == image
+
+
+def test_verification_rejects_unaccepted_bucket_reference(env, monkeypatch):
+    c, mail = env
+    _, uh = setup_admin_and_user(c, mail)
+    ctx = c.app.state.ctx
+
+    def reject(_ctx, _value, _uid, _purpose):
+        raise HTTPException(403, "wrong upload owner")
+
+    monkeypatch.setattr("core.modules.auth.accept_reference", reject)
+    result = c.post("/api/verification", json=scan(c, uh, face="bucket:v1:bad"), headers=uh)
+    assert result.status_code == 403
+    assert not list(ctx.store.list("verifications", uuid=ctx.uid("ada")))
+
+
 def test_admin_roster_listing_masks_and_paginates(env):
     c, mail = env
     ah, uh = setup_admin_and_user(c, mail)

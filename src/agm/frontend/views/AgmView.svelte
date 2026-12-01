@@ -1,6 +1,6 @@
 <script>
   import { onMount } from "svelte";
-  import { Action, api, go, ScanWidget, Status } from "@utsu/portal";
+  import { Action, api, go, ScanWidget, Status, uploadScanShots } from "@utsu/portal";
 
   // AGM invitation panel: in-person registrants show a QR code; online registrants verify their ID, then sign in to Zoom via SSO.
   const load = new Action(), verify = new Action(), join = new Action();
@@ -46,7 +46,8 @@
   const submitCheck = () => verify.run(async () => {
     if (!scan?.shots.face || !scan?.shots.id_card) throw new Error("Capture your face and your student ID first.");
     const capture = scan;
-    const result = await api("/agm/verify", { method: "POST", body: { face: scan.shots.face, id_card: scan.shots.id_card, challenge: scan.challenge } });
+    const shots = await uploadScanShots("agm", capture.shots);
+    const result = await api("/agm/verify", { method: "POST", body: { ...shots, challenge: capture.challenge } });
     if (!closed) {
       capture.stop();
       showCheck(result);

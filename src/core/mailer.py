@@ -4,6 +4,7 @@ import logging
 
 from .mail.templates import RenderedMessage
 from .mail.transport import LOCAL_HOSTS, SmtpSender, SmtpSettings, build_message
+from .observability import observed
 
 log = logging.getLogger("core.mail")
 
@@ -16,7 +17,7 @@ class Mailer:
         return type(self).send is not Mailer.send
 
     def send(self, to: str, subject: str, body: str) -> None:
-        log.info("mail to %s: %s", to, subject)
+        log.info("mail delivery skipped: SMTP is not configured")
 
 
 class OutboxMailer(Mailer):
@@ -58,6 +59,7 @@ class SMTPMailer(Mailer):
             timeout=20.0,
         )
 
+    @observed("mail.send")
     def send(self, to: str, subject: str, body: str) -> None:
         msg = build_message(self.settings, to, RenderedMessage(subject, body))
         with SmtpSender(self.settings, loopback_hosts=self.LOOPBACK) as sender:

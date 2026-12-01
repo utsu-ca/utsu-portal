@@ -334,6 +334,9 @@ class MailModule:
 
 def create_mail_app(settings: Settings | None = None, store: Store | None = None, mailer: Mailer | None = None):
     """Create the standalone email microservice application."""
+    from ..observability import setup_observability
+
+    setup_observability("utsu-mail")
     settings = settings or Settings.from_env()
     if settings.service_token is not None and len(settings.service_token) < 32:
         raise RuntimeError("PORTAL_SERVICE_TOKEN must be at least 32 characters")

@@ -42,20 +42,50 @@ Restarting the portal keeps existing dev accounts and their IDs; no database res
 | `postgres` | Application and audit records in the project's named volume. | Internal only |
 | `redis` | Shared events and rate limits across portal processes. | Internal only |
 | `mail-sink` | Captures sign-in codes and other mail without relaying. SMTP is internal only; messages are kept in memory. | `127.0.0.1:8025` (`PORTAL_MAIL_INBOX_PORT`) |
+| `bucket` | RustFS S3-compatible service for synthetic development files; data persists in `dev-bucket-data`. | `127.0.0.1:19001` (`PORTAL_BUCKET_DEV_PORT`) |
 | `jaeger` | Receives OpenTelemetry traces; search for `utsu-portal` after making a portal API request. Trace storage is in memory. | `127.0.0.1:16686` (`PORTAL_JAEGER_PORT`) |
 | `prometheus` | Receives OpenTelemetry HTTP metrics and retains them for seven days in a named volume. | `127.0.0.1:9090` (`PORTAL_PROMETHEUS_PORT`) |
-| `elasticsearch` | Single-node log search backend with persistent named-volume storage and a 1 GiB memory limit (512 MiB JVM heap). Log shipping is not yet configured. | `127.0.0.1:9200` (`PORTAL_ELASTICSEARCH_PORT`) |
-| `grafana` | Includes provisioned Prometheus, Jaeger, and Elasticsearch data sources for Explore; first-use credentials are `admin` / `admin`. | `127.0.0.1:3000` (`PORTAL_GRAFANA_PORT`) |
+| `elasticsearch` | Single-node log search backend with persistent named-volume storage and a 1 GiB memory limit (512 MiB JVM heap). | `127.0.0.1:9200` (`PORTAL_ELASTICSEARCH_PORT`) |
+| `elasticsearch-init` | One-shot initialization of log mappings, data stream, and retention policy; successful exit is expected. | Internal only |
+| `otel-collector` | Receives application OTLP logs, traces and metrics, batches them and forwards to Elasticsearch, Jaeger and Prometheus respectively. | `127.0.0.1:4318` (`PORTAL_OTLP_PORT`, OTLP/HTTP) |
+| `grafana` | Provisioned Prometheus, Jaeger, and Elasticsearch data sources, log-to-trace links, and the **Portal operations** dashboard. First-use credentials are `admin` / `admin`. | `127.0.0.1:3000` (`PORTAL_GRAFANA_PORT`) |
 
 Compose Watch syncs frontend edits into Vite without touching the committed static bundle. Backend source
 changes restart the API container, and dependency-manifest changes rebuild the corresponding image.
-Use **Compose logs** for application and container logs until log shipping is implemented; Kibana, Logstash,
-Alertmanager, and the experimental separate audit database are not started.
+Application logs are sanitized JSON on stderr and exported once through OTLP to Elasticsearch. Container and
+collector diagnostics remain available through **Compose logs**; Kibana, Logstash, Alertmanager, and the
+experimental separate audit database are not started.
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
   -f docker-compose.yml -f docker-compose-dev.yml logs -f portal
 ```
+
+## Local S3-compatible bucket
+
+The dev stack starts RustFS with the synthetic credentials `portal-test` / `portal-test-only`.
+It is for local synthetic data only: never expose it publicly or use it for production or sensitive data.
+The named volume persists across ordinary restarts and `down`; `down -v` deletes it.
+Do not delete the bucket volume independently of a database containing references to its objects.
+
+Starting the bucket does **not** enable or configure portal uploads, create a bucket, configure CORS or
+run a verifier. Those remain explicit deployment steps; see [encrypted direct-to-bucket files](../../wiki/Deployment.md#encrypted-direct-to-bucket-files).
+The loopback endpoint is accessible from the host, not from the portal container: setting its endpoint to
+`http://127.0.0.1:19001` inside Compose would point back at the portal container. A full browser-to-bucket
+setup requires an endpoint reachable at the same signed origin by browser and worker, plus the key, bucket
+versioning, CORS and scheduled verifier described in that guide.
+
+Start just the bucket and run the live S3 contract and upload-flow checks against temporary test buckets:
+
+```sh
+docker compose --env-file secrets/dev.env -p utsu-portal-dev \
+  -f docker-compose.yml -f docker-compose-dev.yml up -d bucket
+TEST_RECEIPT_BUCKET_ENDPOINT=http://127.0.0.1:19001 \
+  .venv/bin/python -m pytest tests/core/test_bucket_transport.py
+```
+
+Change the endpoint port if `PORTAL_BUCKET_DEV_PORT` is overridden. These tests use temporary buckets;
+the separate [disposable bucket test service](../../docker-compose-bucket-test.yml) remains available.
 
 ## Local observability
 
@@ -64,33 +94,83 @@ The dev override already contains the complete local backend stack; do not combi
 Elasticsearch authentication is disabled for local synthetic data only. Do not expose this stack publicly or
 send production, personal, or financial data to it.
 
-To start only the four observability services, using the same project and environment file as above:
+To start only the observability services, using the same project and environment file as above:
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml up -d elasticsearch jaeger prometheus grafana
+  -f docker-compose.yml -f docker-compose-dev.yml up -d otel-collector grafana
 ```
 
 Check Elasticsearch readiness with `curl --fail http://127.0.0.1:9200/_cluster/health`.
 In Grafana Explore, select Jaeger after making a portal API request, or Prometheus to query HTTP metrics.
-The Elasticsearch data source queries `logs-*` indices with an `@timestamp` date field, `message`, and
-`log.level`. It will not return application logs until an ingestion pipeline creates those indices.
-Elasticsearch data persists across container restarts; Jaeger traces do not. Elasticsearch retention is not
-configured yet, so monitor disk usage and use only bounded test data.
+The Elasticsearch data source queries the `logs-portal-*` data stream with an `@timestamp` date field,
+`message`, and `log.level`. Expand a log in Explore and follow its `trace.id` link to Jaeger.
+Elasticsearch and Grafana data persist across container restarts; Jaeger traces do not.
+The log lifecycle policy rolls over at one day or 256 MiB per primary shard and deletes rolled-over indices
+after seven days. This is asynchronous retention, not a hard disk quota: monitor disk usage.
+The **Portal operations** dashboard shows HTTP traffic/errors/p95 latency, operation failures, worker
+last-success age, and Collector queue/export failures. Rate panels need multiple scrapes to populate;
+worker panels are empty until the corresponding maintenance command runs.
 
-### Application instrumentation plan
+### Application telemetry
 
-1. Standardize sanitized JSON stdout logs across the portal, standalone auth/mail services, and maintenance
-   workers. Include service/environment, event/outcome, and active trace/span IDs; exclude request bodies,
-   tokens, emails, banking details, file paths, and signed URLs.
-2. Add a log shipper and OpenTelemetry Collector: send parsed logs to Elasticsearch and route OTLP traces
-   and metrics to the existing Jaeger and Prometheus backends. Configure index templates, retention,
-   bounded buffering, retry limits, and visible export-failure metrics before enabling continuous shipping.
-3. Instrument shared HTTP, storage, mail, and worker boundaries without duplicating existing FastAPI
-   auto-instrumentation. Add Grafana log-to-trace links, low-cardinality metrics, and operational dashboards.
-4. Verify a synthetic request end to end: correlated searchable log and trace, recorded metrics, no sensitive
-   fields, and continued application operation while telemetry backends are unavailable. Keep durable audit
-   records separate from operational telemetry.
+The shared bootstrap initializes telemetry once per process, using private providers so framework-native
+tracing cannot silently capture raw URLs. Do not wrap it in `opentelemetry-instrument`, register global
+providers, or add a second FastAPI instrumentor. Importing core or starting it normally does not require the OTel SDK.
+The dev image includes the SDK; other images can opt in with `PORTAL_EXTRA_DEPS=,observability`.
+For a host Python environment, install `python -m pip install -e '.[observability]'`.
+
+| Setting | Purpose |
+|---|---|
+| `PORTAL_TELEMETRY_ENABLED=1` | Explicit opt-in; automatically enabled by the dev override. |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Collector base URL, e.g. `http://127.0.0.1:4318` for a host process. |
+| `OTEL_SERVICE_NAME` | Override the default portal/auth/mail/worker service identity; use distinct names for separate services. |
+| `PORTAL_ENVIRONMENT` / `PORTAL_COMMIT` | Environment (default `local`) and version (default `development`). Each process also gets a random instance ID. |
+| `PORTAL_LOG_LEVEL` | Python logging threshold, default `INFO`. |
+| `OTEL_TRACES_SAMPLER` / `OTEL_TRACES_SAMPLER_ARG` | Standard SDK trace sampling; dev uses `parentbased_traceidratio` and `1.0`. |
+| `OTEL_METRIC_EXPORT_INTERVAL` | Metric export interval in milliseconds, default `5000`. |
+
+Instrumentation covers HTTP requests (excluding health/readiness probes), the shared encrypted store boundary,
+legacy file operations, receipt creation/reads, SMTP delivery, split-auth HTTP calls, and maintenance runs.
+Requests use route templates, not raw URLs. W3C `traceparent` propagates across split-auth requests;
+incoming baggage and tracestate are deliberately not forwarded. Browser tracing and third-party library
+auto-instrumentation are not enabled.
+
+Logs include service identity, severity, code location, approved operation/outcome, and active trace/span IDs.
+Existing free-text messages, arbitrary extras and exception text/tracebacks are omitted rather than attempting
+to redact unknown sensitive data. Exception types remain available. This also suppresses console sign-in codes
+when telemetry is enabled: use the dev mail inbox. Never capture SQL parameters, bodies, auth headers, file
+paths, signed URLs, or financial data in new spans/logs. Audit records remain in the application store and are
+not replaced by sampled traces or operational logs.
+
+SDK trace/log queues are bounded at 2,048 records each; exporters run off the request path with two-second
+request timeouts. The Collector has a 256 MiB container limit, a memory limiter, batching, bounded exporter
+queues and retries. Its own failures are visible in Compose logs and Prometheus metrics; SDK export failures
+remain on stderr without recursively exporting them. Buffers are in memory, not durable delivery: outages or
+queue overflow can lose telemetry. Maintenance commands flush before exit; SDK providers shut down on normal
+process exit. Hard kills can lose pending data.
+
+### Verify ingestion
+
+With the local stack running and `.[observability,dev]` installed in a Python environment:
+
+```sh
+PYTHONPATH=src OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
+  python testing/check_observability.py
+```
+
+The check uses temporary files, an in-memory store, and a synthetic mail operation; it does not sign in, send
+mail, or touch portal databases. It verifies one correlated request log/server span, storage/database events,
+a request metric for that exact process instance, and absence of a private sentinel from all returned telemetry.
+It prints the trace ID and request duration. Use `--elasticsearch`, `--jaeger`, and `--prometheus` for alternate
+host ports; `--emit-only` checks request responsiveness without querying backends, and
+`--max-request-seconds` changes the default one-second bound for slower machines.
+
+To test outages, stop backends only in a dedicated test Compose project, run the check with `--emit-only`,
+then restart the backends and repeat the full check. Do not stop services belonging to another developer.
+Re-run `up -d otel-collector grafana` after editing configuration files; restart Grafana if an existing bind-mounted
+provisioning file changed. For production, separately configure TLS/authentication, private networking, durable
+capacity and retention, and access controls before using these local-only configurations.
 
 ## Load sample records
 

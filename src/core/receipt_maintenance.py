@@ -6,9 +6,21 @@ import json
 import logging
 
 from . import create_app
+from .observability import flush_telemetry, operation, setup_observability
 
 
 def main(argv: list[str] | None = None) -> int:
+    setup_observability("utsu-receipt-maintenance")
+    try:
+        with operation("worker.receipts") as result:
+            code = _run(argv)
+            result.failed = code != 0
+            return code
+    finally:
+        flush_telemetry()
+
+
+def _run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--migrate", action="store_true", help="externalize legacy receipts to encrypted hot storage")
     parser.add_argument("--apply", action="store_true", help="archive candidates (requires enabled setting)")

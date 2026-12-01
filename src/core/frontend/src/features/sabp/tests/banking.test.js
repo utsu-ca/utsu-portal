@@ -32,6 +32,7 @@ describe("banking information verification page", () => {
     history.replaceState(null, "", "/#sap-banking=tok123");
     api.mockImplementation(async path => path === "/profile/financial"
       ? { status: "reverify_requested", expires_at: 2e9 }
+      : path === "/files/bucket?purpose=cheque" ? { enabled: false }
       : { status: "reverify_received" });
     render(SapBankingView);
     expect(await screen.findByText("We could not verify the banking information you gave us.")).toBeInTheDocument();

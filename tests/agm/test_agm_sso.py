@@ -147,6 +147,56 @@ def submit_check(c, h, who):
     return response.json()
 
 
+def test_agm_bucket_references_are_validated_and_read_after_authorization(env, monkeypatch):
+    c, h = env
+    ctx = c.app.state.ctx
+    rsvp(c, h, "ada", "Online")
+    account_id = uid(c, h, "ada")
+    face = "bucket:v1:00000000-0000-4000-8000-000000000001:10"
+    card = "bucket:v1:00000000-0000-4000-8000-000000000002:11"
+    calls, reads = [], []
+
+    def prepare(purpose, value, actor):
+        calls.append((purpose, value, actor))
+        return value
+
+    def resolve(value):
+        reads.append(value)
+        return {face: IMG, card: IMG}.get(value, value)
+
+    monkeypatch.setattr(ctx.files, "_prepare_upload", prepare)
+    monkeypatch.setattr(ctx.files, "_resolve_upload", resolve)
+    challenge = c.get("/api/agm/verify/challenge", headers=h["ada"]).json()["challenge"]
+    response = c.post("/api/agm/verify", json={"face": face, "id_card": card, "challenge": challenge}, headers=h["ada"])
+    assert response.status_code == 201, response.text
+    assert calls == [("agm", face, account_id), ("agm", card, account_id)]
+    check_id = response.json()["id"]
+    stored = ctx.store.get("agm_media", check_id)
+    assert (stored["face"], stored["id_card"]) == (face, card)
+    url = f"/api/admin/agm/verifications/{check_id}/media"
+    assert c.get(url, headers=h["ada"]).status_code == 403
+    assert reads == []
+    assert c.get(url, headers=h["boss"]).json() == {"face": IMG, "id_card": IMG}
+    assert reads == [face, card]
+
+
+def test_agm_rejects_unaccepted_bucket_reference(env, monkeypatch):
+    from fastapi import HTTPException
+
+    c, h = env
+    ctx = c.app.state.ctx
+    rsvp(c, h, "ada", "Online")
+
+    def reject(_purpose, _value, _actor):
+        raise HTTPException(403, "wrong upload owner")
+
+    monkeypatch.setattr(ctx.files, "_prepare_upload", reject)
+    challenge = c.get("/api/agm/verify/challenge", headers=h["ada"]).json()["challenge"]
+    response = c.post("/api/agm/verify", json={"face": "bucket:v1:bad", "id_card": IMG, "challenge": challenge}, headers=h["ada"])
+    assert response.status_code == 403
+    assert not list(ctx.store.list("agm_checks", uuid=uid(c, h, "ada")))
+
+
 def test_online_review_queue_roles_position_and_resubmission(env, monkeypatch):
     c, h = env
     ctx = c.app.state.ctx

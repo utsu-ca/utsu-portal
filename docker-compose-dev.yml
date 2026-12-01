@@ -7,7 +7,7 @@ services:
     command:
       - /bin/sh
       - -ec
-      - exec opentelemetry-instrument uvicorn --app-dir /app/testing --factory dev_app:create_dev_app --host 0.0.0.0 --port 8080 --no-server-header
+      - exec uvicorn --app-dir /app/testing --factory dev_app:create_dev_app --host 0.0.0.0 --port 8080 --no-server-header
     environment:
       PYTHONPATH: /app/src
       PORTAL_DEV_ADMIN: "1"
@@ -19,19 +19,16 @@ services:
       PORTAL_TURNSTILE_SITE_KEY: ""
       PORTAL_TURNSTILE_SECRET_KEY: ""
       OTEL_SERVICE_NAME: utsu-portal
-      OTEL_TRACES_EXPORTER: otlp_proto_http
-      OTEL_METRICS_EXPORTER: otlp_proto_http
-      OTEL_LOGS_EXPORTER: none
-      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://jaeger:4318/v1/traces
-      OTEL_EXPORTER_OTLP_METRICS_ENDPOINT: http://prometheus:9090/api/v1/otlp/v1/metrics
+      PORTAL_TELEMETRY_ENABLED: "1"
+      PORTAL_ENVIRONMENT: local
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
       OTEL_METRIC_EXPORT_INTERVAL: "5000"
-      OTEL_PYTHON_FASTAPI_EXCLUDED_URLS: "/healthz,/readyz"
+      OTEL_TRACES_SAMPLER: parentbased_traceidratio
+      OTEL_TRACES_SAMPLER_ARG: "1.0"
     depends_on:
       mail-sink:
         condition: service_healthy
-      jaeger:
-        condition: service_started
-      prometheus:
+      otel-collector:
         condition: service_started
     volumes:
       - ./src:/app/src:ro
@@ -63,6 +60,29 @@ services:
       interval: 3s
       timeout: 3s
       retries: 10
+
+  bucket:
+    image: rustfs/rustfs@sha256:69bd3c4d8d79b74723bfd68c9fbd9085155d4d4b44a5a136d87502f3075cc68c
+    environment:
+      RUSTFS_ACCESS_KEY: portal-test
+      RUSTFS_SECRET_KEY: portal-test-only
+    ports:
+      - "127.0.0.1:${PORTAL_BUCKET_DEV_PORT:-19001}:9000"
+    volumes:
+      - dev-bucket-data:/data
+
+  receipt-maintenance:
+    build:
+      args:
+        PORTAL_EXTRA_DEPS: ",container-dev"
+    environment:
+      PORTAL_TELEMETRY_ENABLED: "1"
+      OTEL_SERVICE_NAME: utsu-receipt-maintenance
+      PORTAL_ENVIRONMENT: local
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    depends_on:
+      otel-collector:
+        condition: service_started
 
   web:
     build:
@@ -107,6 +127,9 @@ services:
       - "127.0.0.1:${PORTAL_PROMETHEUS_PORT:-9090}:9090"
     volumes:
       - dev-prometheus-data:/prometheus
+    configs:
+      - source: dev-prometheus
+        target: /etc/prometheus/prometheus.yml
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.19.8
@@ -127,6 +150,46 @@ services:
       start_period: 30s
       retries: 12
 
+  elasticsearch-init:
+    image: curlimages/curl:8.12.1
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        curl --fail-with-body --silent --show-error -X PUT http://elasticsearch:9200/_ilm/policy/portal-dev-logs \
+          -H 'Content-Type: application/json' --data-binary @/config/ilm.json
+        curl --fail-with-body --silent --show-error -X PUT http://elasticsearch:9200/_index_template/portal-dev-logs \
+          -H 'Content-Type: application/json' --data-binary @/config/template.json
+        case "$$(curl --silent --show-error -o /dev/null -w '%{http_code}' http://elasticsearch:9200/_data_stream/logs-portal-local)" in
+          200) ;;
+          404) curl --fail-with-body --silent --show-error -X PUT http://elasticsearch:9200/_data_stream/logs-portal-local ;;
+          *) echo 'Cannot check Elasticsearch data stream' >&2; exit 1 ;;
+        esac
+    configs:
+      - source: dev-elasticsearch-ilm
+        target: /config/ilm.json
+      - source: dev-elasticsearch-template
+        target: /config/template.json
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.139.0
+    command: ["--config=/etc/otelcol-contrib/portal.yaml"]
+    mem_limit: 256m
+    ports:
+      - "127.0.0.1:${PORTAL_OTLP_PORT:-4318}:4318"
+    configs:
+      - source: dev-otel-collector
+        target: /etc/otelcol-contrib/portal.yaml
+    depends_on:
+      elasticsearch-init:
+        condition: service_completed_successfully
+      jaeger:
+        condition: service_started
+      prometheus:
+        condition: service_started
+
   grafana:
     image: grafana/grafana:12.1.1
     environment:
@@ -135,6 +198,10 @@ services:
     configs:
       - source: dev-grafana-datasources
         target: /etc/grafana/provisioning/datasources/dev.yaml
+      - source: dev-grafana-dashboards
+        target: /etc/grafana/provisioning/dashboards/dev.yaml
+      - source: dev-grafana-portal-dashboard
+        target: /etc/grafana/portal-dashboards/portal.json
     ports:
       - "127.0.0.1:${PORTAL_GRAFANA_PORT:-3000}:3000"
     volumes:
@@ -149,29 +216,22 @@ services:
 
 configs:
   dev-grafana-datasources:
-    content: |
-      apiVersion: 1
-      datasources:
-        - name: Prometheus
-          type: prometheus
-          url: http://prometheus:9090
-          access: proxy
-          isDefault: true
-        - name: Jaeger
-          type: jaeger
-          url: http://jaeger:16686
-          access: proxy
-        - name: Elasticsearch
-          type: elasticsearch
-          url: http://elasticsearch:9200
-          access: proxy
-          jsonData:
-            index: "logs-*"
-            timeField: "@timestamp"
-            logMessageField: message
-            logLevelField: log.level
+    file: ./config/observability/grafana-datasources.yaml
+  dev-grafana-dashboards:
+    file: ./config/observability/grafana-dashboards.yaml
+  dev-grafana-portal-dashboard:
+    file: ./config/observability/portal-dashboard.json
+  dev-prometheus:
+    file: ./config/observability/prometheus.yml
+  dev-otel-collector:
+    file: ./config/observability/collector.yaml
+  dev-elasticsearch-ilm:
+    file: ./config/observability/elasticsearch-ilm.json
+  dev-elasticsearch-template:
+    file: ./config/observability/elasticsearch-template.json
 
 volumes:
+  dev-bucket-data:
   dev-prometheus-data:
   dev-grafana-data:
   dev-elasticsearch-data:

@@ -1,0 +1,42 @@
+{
+  "index_patterns": ["logs-portal-*"],
+  "priority": 501,
+  "data_stream": {},
+  "template": {
+    "settings": {
+      "index.lifecycle.name": "portal-dev-logs",
+      "number_of_shards": 1,
+      "number_of_replicas": 0
+    },
+    "mappings": {
+      "dynamic": false,
+      "properties": {
+        "@timestamp": {"type": "date"},
+        "message": {"type": "text"},
+        "log": {
+          "properties": {
+            "level": {"type": "keyword"},
+            "logger": {"type": "keyword"}
+          }
+        },
+        "service": {
+          "properties": {
+            "name": {"type": "keyword"},
+            "version": {"type": "keyword"},
+            "instance": {"properties": {"id": {"type": "keyword"}}}
+          }
+        },
+        "deployment": {"properties": {"environment": {"type": "keyword"}}},
+        "event": {
+          "properties": {
+            "action": {"type": "keyword"},
+            "outcome": {"type": "keyword"}
+          }
+        },
+        "trace": {"properties": {"id": {"type": "keyword"}}},
+        "span": {"properties": {"id": {"type": "keyword"}}},
+        "error": {"properties": {"type": {"type": "keyword"}}}
+      }
+    }
+  }
+}

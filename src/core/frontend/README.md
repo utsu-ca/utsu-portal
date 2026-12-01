@@ -82,8 +82,38 @@ Senate source without changing program order.
 Program-owned Svelte and JavaScript files should use the stable `@utsu/portal` host entry point instead of reaching
 into the host's relative source tree. Its current exports, maintained in `src/lib/portal-api.js`, are:
 
-- Functions: `api`, `apiAllPages`, `downloadReport`, `getToken`, `go`, `isBlank`, `mountPage`, `openStream`,
-  `readFileAsDataUrl`.
+- Functions: `api`, `apiAllPages`, `downloadReport`, `encryptBucketFile`, `getToken`, `go`, `isBlank`, `mountPage`, `openStream`,
+  `readFileAsDataUrl`, `completeBucketUpload`, `uploadBucketFile`, `uploadScanShots`.
 - Values: `defaultWeights`, `nav`, `panels`, `session`.
 - Class: `Action`.
 - Svelte components: `BankingView`, `NoticeButton`, `ScanWidget`, `Status`, `ThreadPanel`.
+
+## Encrypted file uploads
+
+`uploadBucketFile(purpose, file, options)` returns a completed file reference for a Blob/File.
+`uploadScanShots(purpose, { face, id_card }, options)` accepts scan data URLs and returns the same
+fields containing references. Supported purposes are `identity`, `recovery`, `agm`, and `cheque`.
+References go into the existing `face`, `id_card`, or `void_cheque` string fields.
+
+The helpers use `/auth/files/bucket` for identity/recovery and `/files/bucket` for AGM/cheques through
+the existing `/api` client. They encrypt each file with a fresh
+AES-GCM-256 key and 12-byte nonce, bind it to `utsu-file-v1:${purpose}:${id}`, and wrap its key
+with the configured DER-SPKI RSA-OAEP/SHA-256 public key. Only ciphertext is PUT to the signed
+URL, without credentials or redirects. Only an explicitly disabled configuration preserves data
+URLs; configuration, encryption, upload, or completion failures never downgrade to plaintext.
+Generic uploads and receipts share `encryptBucketFile(file, publicKey, aadPrefix)`, which returns
+the grant envelope plus a `ciphertext` Blob; receipts retain their `utsu-receipt-v1:${id}` AAD.
+
+Recovery supplies `options.authorization = { challenge, username, student_number_trunc }`.
+These fields accompany only the grant and completion POST bodies so the server can authorize
+uploads without a session; the public configuration query contains only `purpose`, never identity
+proof. If the grant supplies a scoped `completion_token`, the helper includes it with the
+authorization metadata in every completion POST (required for recovery without consuming more
+recovery guesses). Other uploads use the API client's normal bearer authorization. Completion always sends
+a JSON body, including `{}` when no extra authorization is needed.
+
+Completion does not download the uploaded object. When the scheduled verification worker is still
+processing it (`{ status: "verifying" }`), `completeBucketUpload(path, options)` repeats the same
+authorized completion POST once per second for up to 60 seconds. It returns the verified `reference`
+(or `id` with `options.resultField = "id"`, used by receipts). Timeout stops submission with a useful
+error and never retries using plaintext.

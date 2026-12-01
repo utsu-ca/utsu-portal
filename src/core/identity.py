@@ -132,15 +132,19 @@ def http_fetch(base: str, service_token: str, timeout: float = 3.0) -> Fetch:
         raise ValueError("PORTAL_AUTH_URL must be https:// (or a cluster-internal .svc address)")
 
     def fetch(path: str, body: dict | None = None) -> dict | None:
-        req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body is not None else None,
-                                     headers={"Authorization": "Bearer " + service_token, "Content-Type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (scheme validated above)
-                return json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            raise
+        from .observability import operation, trace_headers
+
+        with operation("http.client"):
+            req = urllib.request.Request(base + path, data=json.dumps(body).encode() if body is not None else None,
+                                         headers={"Authorization": "Bearer " + service_token,
+                                                  "Content-Type": "application/json", **trace_headers()})
+            try:
+                with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 (scheme validated above)
+                    return json.loads(r.read())
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                raise
     return fetch
 
 

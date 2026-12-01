@@ -1,4 +1,4 @@
-"""Cloud-agnostic file storage abstraction.
+"""Legacy streamed storage adapters; portal direct uploads use ``filesvc.buckets``.
 
 Supports multiple storage backends with a unified interface:
 - Local filesystem (development)
@@ -34,6 +34,7 @@ from contextlib import contextmanager
 from typing import BinaryIO, Optional, Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
+from ..observability import observed, operation
 
 logger = logging.getLogger(__name__)
 
@@ -485,24 +486,26 @@ class FileHandler:
     @contextmanager
     def download(self, file_key: str):
         """Download a file with context manager."""
-        chunks = []
-        for chunk in self.backend.download(file_key):
-            chunks.append(chunk)
-        
+        with operation("storage.download"):
+            chunks = list(self.backend.download(file_key))
         yield io.BytesIO(b"".join(chunks))
 
+    @observed("storage.upload")
     def upload(self, file_obj: BinaryIO, path: str) -> str:
         """Upload a file."""
         return self.backend.upload(file_obj, path)
 
+    @observed("storage.delete")
     def delete(self, file_key: str) -> None:
         """Delete a file."""
         self.backend.delete(file_key)
 
+    @observed("storage.exists")
     def exists(self, file_key: str) -> bool:
         """Check if a file exists."""
         return self.backend.exists(file_key)
 
+    @observed("storage.sign")
     def get_signed_url(self, file_key: str, expires_in: int = 3600) -> str:
         """Get a signed URL for direct access."""
         return self.backend.get_signed_url(file_key, expires_in)

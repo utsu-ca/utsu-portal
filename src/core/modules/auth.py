@@ -14,6 +14,7 @@ from ..context import Context, roles_of
 from ..identity import permits_backup_signin
 from ..security import clean_text
 from ..services.account_check import check_one, membership_status
+from ..services.bucket_files import accept_reference
 from ..services.google_staff import register_routes as register_google_routes
 from ..services.roster import get_trunc_id, membership_session
 from ..services.usernames import release, reserve, username_key
@@ -29,7 +30,7 @@ class Name(BaseModel):
     @field_validator("*", mode="before")
     @classmethod
     def _clean(cls, v, info: ValidationInfo):
-        return clean_text(v, 100) if isinstance(v, str) and info.field_name != "challenge_token" else v
+        return clean_text(v, 100) if isinstance(v, str) and info.field_name not in {"challenge_token", "face", "id_card"} else v
 
 
 class Register(Name):
@@ -106,7 +107,10 @@ class RecoveryOtp(Recover):
     new_email: str
 
 
-def _image(ctx: Context, data_url: str) -> str:
+def _image(ctx: Context, data_url: str, uid: str, purpose: str) -> str:
+    data_url = accept_reference(ctx, data_url, uid, purpose)
+    if data_url.startswith("bucket:v1:"):
+        return data_url
     m = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", data_url or "")
     if not m:
         raise HTTPException(422, "image must be a base64 jpeg/png/webp data URL")
@@ -130,7 +134,8 @@ def _public_user(user: dict) -> dict:
 def _submit_verification(ctx: Context, uid: str, kind: str, body: Verification, changes: dict) -> dict:
     if security.read_token(ctx.settings.secret, body.challenge, "chal") is None:
         raise HTTPException(422, "live-scan challenge missing or expired; capture again")
-    face, idc = _image(ctx, body.face), _image(ctx, body.id_card)
+    purpose = "recovery" if kind == "recovery" else "identity"
+    face, idc = _image(ctx, body.face, uid, purpose), _image(ctx, body.id_card, uid, purpose)
     divs = _divisions(ctx, body.division_codes)
     for v in ctx.store.list("verifications", uuid=uid, status="pending"):
         raise HTTPException(409, "a verification request is already pending")

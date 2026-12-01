@@ -16,6 +16,8 @@ from ..contracts import BankingRoutePolicy
 from ..pagination import PageOrder, paginate_store
 from ..permissions import PERM_PROFILE_FINANCE
 from .email import EmailDeliveryUnknown, EmailNotConfigured
+from .bucket_files import accept_reference, get_bucket_files, read_reference
+from .bucket_refs import PREFIX
 
 BANKING_FIELDS = ("institution_number", "transit_number", "account_number")
 BANKING_ACTIVE = ("on_file", "reverify_requested", "reverify_received")
@@ -41,8 +43,15 @@ class AcceptBankingIn(BaseModel):
     confirm: bool
 
 
-def parse_void_cheque(ctx: Context, data_url: str) -> dict[str, Any]:
+def parse_void_cheque(ctx: Context, data_url: str, uid: str) -> dict[str, Any]:
     """A void cheque must be a PDF (data URL): checked for type, signature and size before anything is stored."""
+    data_url = accept_reference(ctx, data_url, uid, "cheque")
+    if data_url.startswith(PREFIX):
+        service = get_bucket_files(ctx)
+        assert service is not None
+        record = service.record(data_url)
+        return {"data_url": data_url, "sha256": record["sha256"], "size": record["size"],
+                "uploaded_at": ctx.now()}
     match = CHEQUE_DATA_URL.fullmatch(data_url)
     if not match:
         raise HTTPException(422, "the void cheque must be a PDF file")
@@ -159,7 +168,7 @@ class BankingOperations:
         bank = ctx.store.get("financial_profiles", uid)
         stored = (bank or {}).get("status") in BANKING_ACTIVE and (
             (bank.get("pending") or {}).get("void_cheque") or bank.get("void_cheque"))
-        match = stored and CHEQUE_DATA_URL.fullmatch(stored["data_url"])
+        match = stored and CHEQUE_DATA_URL.fullmatch(read_reference(ctx, stored["data_url"]))
         if not match:
             raise HTTPException(404, "no void cheque on file")
         raw = base64.b64decode(match.group(1), validate=True)
@@ -247,7 +256,7 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
     @router.put(mine + "/reverify")
     def reverify_banking(body: ReverifyBankingIn, actor: dict = ctx.require_verified()):
         uid = actor["uuid"]
-        cheque = parse_void_cheque(ctx, body.void_cheque)
+        cheque = parse_void_cheque(ctx, body.void_cheque, uid)
         digest = hmac.new(ctx.settings.secret.encode(), f"sap-banking:{uid}:{body.token}".encode(), hashlib.sha256).hexdigest()
         pending = {**body.model_dump(exclude={"token", "void_cheque"}), "void_cheque": cheque}
         def receive(current):

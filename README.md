@@ -17,8 +17,8 @@ PostgreSQL, Redis, and observability together. This is the supported dev server;
 launcher is retired. Python 3.12 or newer is required for Python tests outside Docker.
 
 Registration and sign-in use email codes. Configure `PORTAL_SMTP_URL` as an `smtp://` or `smtps://` URL and
-`PORTAL_MAIL_FROM` as the sender to deliver mail; without SMTP, the default mailer logs only recipient and subject,
-not the code. For local testing, `testing/mail_sink.py` catches mail without sending it (see below). An
+`PORTAL_MAIL_FROM` as the sender to deliver mail; without SMTP, the default mailer logs that delivery was skipped,
+not the recipient, subject or code. For local testing, `testing/mail_sink.py` catches mail without sending it (see below). An
 administrator account is created only after the email listed in `PORTAL_ADMIN_EMAILS` is verified.
 Secrets can also be supplied via the corresponding `_FILE` environment variable.
 Registration also requires `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` for Cloudflare Turnstile,

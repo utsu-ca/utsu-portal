@@ -4,6 +4,7 @@ import AccountView from "./AccountView.svelte";
 import { api } from "../lib/api.js";
 import { nav } from "../lib/nav.svelte.js";
 import { session } from "../lib/session.svelte.js";
+import * as bucket from "../lib/bucket.js";
 
 vi.mock("../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
 
@@ -15,6 +16,7 @@ afterEach(() => {
   cleanup();
   session.me = null;
   api.mockReset();
+  vi.restoreAllMocks();
 });
 
 it("offers editable names, routes legal-name edits to review, and displays the recovery email", async () => {
@@ -36,10 +38,12 @@ it("offers editable names, routes legal-name edits to review, and displays the r
   expect(nav.props).toEqual({ identifier: user.email, legalFirst: "Ada", legalLast: "Byron" });
 });
 
-it("uploads both verification photos with the challenge without changing the registered name", async () => {
+it.each([false, true])("uploads both verification photos without changing the registered name (encrypted: %s)", async encrypted => {
+  if (encrypted) vi.spyOn(bucket, "uploadScanShots").mockResolvedValue({ face: "bucket:face", id_card: "bucket:id" });
   api.mockImplementation(async path => {
     if (path === "/me") return { user, status: "pending_review" };
     if (path === "/verification/challenge") return { phrase: "ABC123", challenge: "test-challenge" };
+    if (path === "/auth/files/bucket?purpose=identity") return { enabled: false };
     return { status: "pending" };
   });
   render(AccountView);
@@ -55,6 +59,10 @@ it("uploads both verification photos with the challenge without changing the reg
   await fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
   await waitFor(() => expect(api).toHaveBeenCalledWith("/verification", { method: "POST", body: {
     first_name: "Ada", last_name: "Lovelace", division_codes: ["UTSG"], challenge: "test-challenge",
-    face: "data:image/png;base64,cGhvdG8=", id_card: "data:image/png;base64,cGhvdG8="
+    face: encrypted ? "bucket:face" : "data:image/png;base64,cGhvdG8=",
+    id_card: encrypted ? "bucket:id" : "data:image/png;base64,cGhvdG8="
   } }));
+  if (encrypted) expect(bucket.uploadScanShots).toHaveBeenCalledWith("identity", {
+    face: "data:image/png;base64,cGhvdG8=", id_card: "data:image/png;base64,cGhvdG8=",
+  });
 });

@@ -10,6 +10,7 @@ import secrets
 import subprocess
 import tempfile
 from datetime import datetime
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Callable, Protocol
 from uuid import UUID
@@ -22,6 +23,8 @@ from ..crypto import Crypter
 from ..contracts import AuditService
 from ..filesvc.buckets import BucketError
 from ..settings import Settings
+from ..pagination import PageOrder
+from ..observability import observed
 from .receipt_bucket import ReceiptBucket, ReceiptGrantIn
 from .upload_quota import QuotaStore
 
@@ -54,10 +57,17 @@ class ReceiptStorage:
         self.store, self.settings, self.now, self.audit = store, settings, now, audit
         self.academic_year = academic_year
         self.bucket = None
-        if settings.receipt_bucket_uploads or settings.receipt_bucket:
+        bucket_settings = settings
+        if settings.bucket_name and not settings.receipt_bucket:
+            bucket_settings = replace(
+                settings, receipt_bucket_uploads=settings.bucket_uploads, receipt_bucket=settings.bucket_name,
+                receipt_bucket_key=settings.bucket_key, receipt_bucket_region=settings.bucket_region,
+                receipt_bucket_endpoint=settings.bucket_endpoint,
+            )
+        if bucket_settings.receipt_bucket_uploads or bucket_settings.receipt_bucket:
             if bucket_store is None:
                 raise RuntimeError("receipt bucket requires an application store")
-            self.bucket = ReceiptBucket(settings, bucket_store, now)
+            self.bucket = ReceiptBucket(bucket_settings, bucket_store, now)
         self.crypter = Crypter(settings.data_key, settings.secret)
         self.root = Path(settings.receipt_storage_path) if settings.receipt_storage_path else None
         if self.root is not None:
@@ -125,6 +135,7 @@ class ReceiptStorage:
         if not current or current.get("storage", {}).get("key") != receipt["storage"]["key"]:
             self._path(receipt["storage"]["key"]).unlink(missing_ok=True)
 
+    @observed("storage.upload")
     def create(self, receipt: dict) -> None:
         if self.root is None:
             if not self.store.create("receipts", receipt["id"], receipt):
@@ -150,6 +161,55 @@ class ReceiptStorage:
         return self.bucket.grant(club, actor, data)
 
     def complete_bucket(self, club: str, actor: str, upload_id: str) -> dict:
+        if not self.bucket:
+            raise HTTPException(404, "bucket uploads disabled")
+        try:
+            reference = UUID(upload_id)
+        except ValueError as exc:
+            raise HTTPException(404, "unknown receipt upload") from exc
+        record = self.bucket.pending(club, actor, reference)
+        current = self.store.get("receipts", str(reference))
+        if current and current.get("storage", {}).get("tier") == "bucket" and current["club_id"] == club:
+            return {"id": str(reference), "sha256": current["sha256"]}
+        if record.get("failed"):
+            raise HTTPException(422, "receipt upload could not be verified; upload it again")
+        if record.get("cleaned") or record["expires"] <= self.now():
+            raise HTTPException(410, "receipt upload expired")
+        def request(current):
+            if not current or current.get("cleaned"):
+                return None
+            return {**current, "requested": True}
+        from .receipt_bucket import COLLECTION
+        self.bucket.store.update(COLLECTION, str(reference), request)
+        return {"status": "verifying"}
+
+    def verify_requested(self, limit: int = 50) -> dict[str, int]:
+        from .receipt_bucket import COLLECTION
+        counts = {"verified": 0, "failed": 0}
+        if not self.bucket:
+            return counts
+        for record in self.bucket.store.page(
+            COLLECTION, order_by=(PageOrder("expires", int), PageOrder("id", str)),
+            after=None, limit=limit, equals={"requested": True},
+        ):
+            if record.get("cleaned") or record.get("failed") or record.get("verified"):
+                continue
+            try:
+                self.verify_bucket(record["club_id"], record["by"], record["id"])
+            except HTTPException:
+                field = "failed"
+                log.warning("bucket receipt verification failed for %s", record["id"])
+            else:
+                field = "verified"
+            def finish(current):
+                if current is None or current.get("cleaned"):
+                    return None
+                return {**current, field: True, "requested": False}
+            self.bucket.store.update(COLLECTION, record["id"], finish)
+            counts[field] += 1
+        return counts
+
+    def verify_bucket(self, club: str, actor: str, upload_id: str) -> dict:
         if not self.bucket:
             raise HTTPException(404, "bucket uploads disabled")
         try:
@@ -206,6 +266,7 @@ class ReceiptStorage:
                 self._discard_unreferenced(external)
         return migrated
 
+    @observed("storage.download")
     def read(self, reference: str, club_id: str) -> bytes | None:
         receipt = self.store.get("receipts", reference)
         if not receipt or receipt["club_id"] != club_id:

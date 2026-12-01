@@ -44,6 +44,7 @@ from .permissions import (
     role_permissions_for,
 )
 from .services.financial_access import FinancialAccessStore
+from .observability import instrument_fastapi, setup_observability
 
 STATIC = Path(__file__).parent / "static"
 RATE_LIMITED = ("/api/auth/", "/api/recovery", "/sso/token", "/api/sso/authorize", "/mail/")
@@ -198,7 +199,9 @@ def seed_forms(ctx: Context, directory: Path | None = None) -> None:
 
 
 def _module_routers(modules: tuple[Module, ...], ctx: Context, ui: bool) -> tuple[APIRouter, ...]:
-    routers = []
+    from .services.bucket_files import bucket_router
+
+    routers = [bucket_router(ctx)]
     owners: dict[tuple[str, str], str] = {
         ("GET", "/healthz"): "core",
         ("GET", "/readyz"): "core",
@@ -207,6 +210,10 @@ def _module_routers(modules: tuple[Module, ...], ctx: Context, ui: bool) -> tupl
     }
     if ui:
         owners[("GET", "/")] = "core"
+    for path in ("/api/files/bucket", "/api/auth/files/bucket"):
+        owners[("GET", path)] = "core"
+        owners[("POST", path)] = "core"
+        owners[("POST", path + "/{upload_id}/complete")] = "core"
     for module in modules:
         router = module.router(ctx)
         deferred = any(getattr(route, "path", None) is None for route in router.routes)
@@ -270,6 +277,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
               role_permissions: Mapping[str, frozenset[str]] | None = None,
               plugin_settings: Mapping[str, Mapping[str, Any]] | None = None,
               frontend_plugins: tuple[str, ...] | None = None) -> FastAPI:
+    setup_observability()
     check_dev_settings(settings)
     mailer = mailer or mailer_from_env()
     if settings.dev_admin and not mailer.is_configured:
@@ -307,7 +315,13 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
     quota_store = open_store(settings.quota_store) if settings.quota_store else store
     ctx.upload_quotas = QuotaStore(ctx.store, quota_store, settings)
     ctx.store = ctx.upload_quotas
-    ctx.files = DocumentService(ctx.audit)
+    from .services.bucket_files import accept_reference, read_reference
+
+    ctx.files = DocumentService(
+        ctx.audit,
+        prepare_upload=lambda purpose, value, actor: accept_reference(ctx, value, actor, purpose),
+        resolve_upload=lambda value: read_reference(ctx, value),
+    )
     ctx.form_registry = FormRegistry(form_owners)
     ctx.forms = FormsRuntime(ctx.store, ctx.form_registry)
     ctx.notification_types = NotificationTypeRegistry(ctx.form_registry)
@@ -425,8 +439,13 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         h = resp.headers
         h.setdefault("X-Content-Type-Options", "nosniff")
         csp = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        from .services.bucket_files import bucket_origins
+        connections = ["'self'", *bucket_origins(ctx)]
         if settings.turnstile_site_key and settings.turnstile_secret_key:
-            csp += "; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://challenges.cloudflare.com"
+            csp += "; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com"
+            connections.append("https://challenges.cloudflare.com")
+        if len(connections) > 1:
+            csp += "; connect-src " + " ".join(connections)
         h.setdefault("Content-Security-Policy", csp)
         h.setdefault("X-Frame-Options", "DENY")
         h.setdefault("Referrer-Policy", "no-referrer")
@@ -489,4 +508,5 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         def index():
             return FileResponse(static_dir / "index.html")
 
+    instrument_fastapi(app)
     return app

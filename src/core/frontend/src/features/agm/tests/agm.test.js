@@ -1,15 +1,45 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import AgmAdminView from "../../../../../../agm/frontend/views/AgmAdminView.svelte";
 import AgmView from "../../../../../../agm/frontend/views/AgmView.svelte";
 import AgmIdQueue from "../../../../../../agm/frontend/views/AgmIdQueue.svelte";
 
-vi.mock("@utsu/portal", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), downloadReport: vi.fn() }));
-import { api } from "@utsu/portal";
+vi.mock("../../../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
+vi.mock("@utsu/portal", async importOriginal => ({ ...(await importOriginal()), downloadReport: vi.fn(), uploadScanShots: vi.fn() }));
+import { api, uploadScanShots } from "@utsu/portal";
 
 const called = path => api.mock.calls.filter(([p]) => p === path);
 
-afterEach(() => { cleanup(); vi.useRealTimers(); api.mockReset(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); api.mockReset(); uploadScanShots.mockReset(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it("submits encrypted camera scan references and the AGM challenge", async () => {
+  const stop = vi.fn();
+  vi.stubGlobal("navigator", { mediaDevices: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] }) } });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ drawImage: vi.fn() });
+  vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/jpeg;base64,cGhvdG8=");
+  uploadScanShots.mockResolvedValue({ face: "bucket:face", id_card: "bucket:id" });
+  api.mockImplementation(async (path, opts) => {
+    if (path === "/agm/invitation") return { registered: true, mode: "online", id_verified: false };
+    if (path === "/agm/verify/challenge") return { phrase: "ABC123", challenge: "agm-challenge" };
+    if (path === "/agm/verify") return opts?.method === "POST"
+      ? { status: "pending", position: 1, queue_length: 1, wait_after: 30 }
+      : { status: "not_submitted" };
+    throw new Error(`Unexpected request: ${path}`);
+  });
+  render(AgmView);
+  await fireEvent.click(await screen.findByRole("button", { name: "Start camera" }));
+  await screen.findByText("ABC123");
+  await fireEvent.click(screen.getByRole("button", { name: "Capture face" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Capture ID card" }));
+  await fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/agm/verify", { method: "POST", body: {
+    face: "bucket:face", id_card: "bucket:id", challenge: "agm-challenge",
+  } }));
+  expect(uploadScanShots).toHaveBeenCalledWith("agm", {
+    face: "data:image/jpeg;base64,cGhvdG8=", id_card: "data:image/jpeg;base64,cGhvdG8=",
+  });
+  await waitFor(() => expect(stop).toHaveBeenCalled());
+});
 
 it("polls at the latest server interval and stops once Zoom sign-in is unlocked", async () => {
   vi.useFakeTimers();

@@ -86,7 +86,10 @@ class AgmVerifyModule:
                 "wait_after": min(60, 5 + position * 3 + len(checks) // 5),
             }
 
-        def img(data_url: str) -> str:
+        def img(data_url: str, uid: str) -> str:
+            data_url = services.files.prepare_upload("agm", data_url, uid)
+            if data_url.startswith("bucket:v1:"):
+                return data_url
             match = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", data_url or "")
             if not match:
                 raise HTTPException(422, "image must be a base64 jpeg/png/webp data URL")
@@ -112,7 +115,7 @@ class AgmVerifyModule:
                 return {"status": "approved"}
             if services.integrity.verify("agm-scan", body.challenge) is None:
                 raise HTTPException(422, "live-scan challenge missing or expired; capture again")
-            face, id_card = img(body.face), img(body.id_card)
+            face, id_card = img(body.face, uuid), img(body.id_card, uuid)
             if any(check["status"] == "pending" for check in state.checks_for(uuid)):
                 raise HTTPException(409, "a check is already pending")
             check_id = secrets.token_hex(12)

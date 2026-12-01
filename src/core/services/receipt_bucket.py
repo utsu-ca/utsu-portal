@@ -95,6 +95,8 @@ class ReceiptBucket:
             signed = self.bucket.sign(record["key"], data.checksum, data.size + 16, LIFETIME)
         except BucketError as exc:
             raise HTTPException(503, "receipt upload unavailable") from exc
+        if self.store.get(COLLECTION, upload_id):
+            raise HTTPException(409, "receipt upload ID already used")
         self.store.reserve_bucket_receipt(club, upload_id, data.size, now, record["expires"])
         if not self.store.create(COLLECTION, upload_id, record):
             raise HTTPException(409, "receipt upload ID already used")
@@ -146,7 +148,7 @@ class ReceiptBucket:
             if len(raw_key) != 32:
                 raise ValueError("invalid receipt encryption key")
             raw = AESGCM(raw_key).decrypt(_decode(record["nonce"], 12), ciphertext,
-                                          f"utsu-receipt-v1:{record['id']}".encode("ascii"))
+                                          record.get("aad", f"utsu-receipt-v1:{record['id']}").encode("ascii"))
         except (InvalidTag, ValueError):
             raise BucketError("invalid receipt ciphertext") from None
         if len(raw) != record["size"] or not _matches_format(raw, record["media_type"]):

@@ -6,6 +6,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 import pytest
 from fastapi.testclient import TestClient
+from fastapi import HTTPException
 
 from test_portal import activate, code, login, register  # noqa: F401
 from core import create_app
@@ -238,6 +239,107 @@ def test_external_receipt_route_preserves_permissions_and_enforces_total_allocat
     assert response.json()["data_url"] == PDF(b"%PDF-1") and "storage" not in response.json()
     assert tx(c, h, cid, first).status_code == 201
     assert len(list(tmp_path.iterdir())) == 2
+
+
+def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env, tmp_path):
+    import hashlib
+    from uuid import uuid4
+
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+    from core.services.receipt_bucket import ReceiptBucket
+
+    class Bucket:
+        objects = {}
+        versions_read = []
+
+        def sign(self, key, checksum, size, lifetime):
+            self.signed = key, checksum, size, lifetime
+            return {"url": "https://bucket.invalid", "headers": {}}
+
+        def read(self, key, size, version=None):
+            self.versions_read.append(version)
+            return "v1", self.objects[key]
+
+        def purge(self, key):
+            self.objects.pop(key, None)
+
+    c, h = env
+    ctx = c.app.state.ctx
+    cid = approved_club(c, h)
+    path = f"/api/clubs/{cid}/receipts/bucket"
+    assert c.get(path, headers=h["ada"]).json() == {"enabled": False}
+    assert c.post(path, headers=h["ada"], json={}).status_code == 404
+    settings = ctx.settings
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    settings.receipt_bucket = "test"
+    settings.receipt_bucket_key = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                                    serialization.NoEncryption()).decode()
+    settings.receipt_bucket_uploads = True
+    raw = b"%PDF-encrypted receipt"
+    settings.club_storage_year_bytes = len(raw)
+    storage = ctx.services["receipt_storage"]
+    storage.root = tmp_path
+    clock = [ctx.now()]
+    storage.now = lambda: clock[0]
+    bucket = Bucket()
+    storage.bucket = ReceiptBucket(settings, ctx.upload_quotas, storage.now, bucket)
+    config = c.get(path, headers=h["ada"]).json()
+    public_key = serialization.load_der_public_key(base64.b64decode(config["public_key"]))
+
+    def envelope():
+        rid = str(uuid4())
+        nonce = bytes(12)
+        aes_key = AESGCM.generate_key(bit_length=256)
+        data = AESGCM(aes_key).encrypt(nonce, raw, f"utsu-receipt-v1:{rid}".encode())
+        wrapped = public_key.encrypt(aes_key, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),
+                                                          algorithm=hashes.SHA256(), label=None))
+        enc = lambda data: base64.b64encode(data).decode()
+        return {"id": rid, "size": len(raw), "media_type": "application/pdf", "nonce": enc(nonce),
+                "wrapped_key": enc(wrapped), "checksum": enc(hashlib.sha256(data).digest())}, data
+
+    pending, encrypted = envelope()
+    assert c.post(path, headers=h["boss"], json=pending).status_code == 403
+    assert c.post(path, headers=h["ada"], json=pending).status_code == 200
+    object_key, checksum, size, lifetime = bucket.signed
+    assert checksum == pending["checksum"] and size == len(encrypted)
+    assert c.post(path, headers=h["ada"], json=envelope()[0]).status_code == 413
+    assert receipt(c, h, cid, b"x").status_code == 409
+    complete = f"{path}/{pending['id']}/complete"
+    bucket.objects[object_key] = bytes(len(encrypted))
+    assert c.post(complete, headers=h["ada"]).status_code == 202
+    assert bucket.versions_read == []
+    with pytest.raises(HTTPException) as corrupted:
+        storage.verify_bucket(cid, ctx.uid("ada"), pending["id"])
+    assert corrupted.value.status_code == 422
+    clock[0] += lifetime + 61
+    assert c.post(complete, headers=h["ada"]).status_code == 410
+    assert storage.bucket.cleanup()["expired"] == 1
+    assert object_key not in bucket.objects
+    pending, encrypted = envelope()
+    assert c.post(path, headers=h["ada"], json=pending).status_code == 200
+    rid = pending["id"]
+    object_key = bucket.signed[0]
+    bucket.objects[object_key] = encrypted
+    complete = f"{path}/{rid}/complete"
+    result = c.post(complete, headers=h["ada"])
+    assert result.status_code == 202
+    assert storage.verify_requested()["verified"] == 1
+    result = c.post(complete, headers=h["ada"])
+    assert result.status_code == 201
+    assert c.post(complete, headers=h["ada"]).json() == result.json()
+    assert ctx.upload_quotas.usage(f"club:{cid}")["reserved_files"] == 0
+    assert "data_url" not in ctx.store.get("receipts", rid)
+    assert not list(tmp_path.iterdir())
+    assert tx(c, h, cid, rid).status_code == 201
+    settings.receipt_bucket_uploads = False
+    clock[0] += lifetime + 61
+    assert storage.bucket.cleanup()["committed"] == 1
+    read = c.get(f"/api/clubs/{cid}/receipts/{rid}", headers=h["ada"])
+    assert read.json()["data_url"] == PDF(raw) and "storage" not in read.json()
+    assert bucket.versions_read[-1] == "v1"
 
 
 def test_large_expense_needs_two_and_rejection_is_final(env):

@@ -2,6 +2,7 @@ export { Action } from "./action.svelte.js";
 export { api, apiAllPages, downloadReport, getToken } from "./api.js";
 export { default as defaultWeights } from "virtual:wfni-weights";
 export { readFileAsDataUrl } from "./file.js";
+export { completeBucketUpload, encryptBucketFile, uploadBucketFile, uploadScanShots } from "./bucket.js";
 export { isBlank } from "./forms.js";
 export { go, nav } from "./nav.svelte.js";
 export { mountPage } from "../standalone.js";

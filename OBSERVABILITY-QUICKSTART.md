@@ -4,7 +4,7 @@
 > application and deployment contract is documented in [Deployment](wiki/Deployment.md); consult the
 > [implementation plan](docs/design/06-architecture-implementation.md) for active architecture work.
 > For the supported local Elasticsearch, Jaeger, Prometheus, and Grafana stack with automatically enabled
-> tracing and metrics (log shipping is not yet configured), see
+> correlated OTLP logs, tracing, metrics, and a synthetic ingestion check, see
 > [Docker development](docs/development/docker.md).
 
 This guide walks through setting up the three new production-grade systems.

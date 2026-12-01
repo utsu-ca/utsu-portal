@@ -9,6 +9,7 @@ from fastapi import APIRouter
 from ..context import Context
 from ..contracts import FileKind
 from ..services.banking import BANKING_ACTIVE, CHEQUE_DATA_URL, banking_router
+from ..services.bucket_files import read_reference
 
 
 class ProfileModule:
@@ -43,7 +44,7 @@ class ProfileModule:
             stored = cheque(uid)
             if not stored:
                 return None
-            match = CHEQUE_DATA_URL.fullmatch(stored["data_url"])
+            match = CHEQUE_DATA_URL.fullmatch(read_reference(ctx, stored["data_url"]))
             if not match:
                 raise ValueError("stored void cheque is not a PDF data URL")
             return base64.b64decode(match.group(1), validate=True)

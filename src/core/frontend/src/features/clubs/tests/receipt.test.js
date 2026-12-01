@@ -30,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   sessionStorage.removeItem("token");
   vi.unstubAllGlobals();
 });
@@ -41,6 +42,48 @@ it("uses the legacy data URL upload only when the bucket is explicitly disabled"
   expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: "POST", body: JSON.stringify({
     data_url: `data:application/pdf;base64,${Buffer.from(raw).toString("base64")}`,
   }) });
+});
+
+it.each([false, true])("waits for the receipt worker before returning an ID (times out: %s)", async timesOut => {
+  vi.useFakeTimers();
+  let markCompletion;
+  const completionStarted = new Promise(resolve => { markCompletion = resolve; });
+  let id, completionCalls = 0;
+  fetchMock.mockImplementation(async (path, init) => {
+    if (path === bucket && !init.method) return json({ enabled: true, public_key: publicKey });
+    if (path === bucket) {
+      id = JSON.parse(init.body).id;
+      return json({ url, headers });
+    }
+    if (path === url) return { ok: true };
+    if (path === `${bucket}/${id}/complete`) {
+      completionCalls++;
+      markCompletion();
+      return timesOut || completionCalls < 3
+        ? { ...json({ status: "verifying" }), status: 202 }
+        : json({ id: "worker-verified-receipt" });
+    }
+    throw new Error(`Unexpected request: ${path}`);
+  });
+  const outcome = uploadReceipts("c1", [receipt()]).then(result => ({ result }), error => ({ error }));
+  await completionStarted;
+  await vi.advanceTimersByTimeAsync(timesOut ? 60_000 : 2_000);
+  const settled = await outcome;
+  if (timesOut) {
+    expect(settled.error?.message).toMatch(/timed out.*no plaintext fallback/i);
+    expect(completionCalls).toBe(60);
+  } else {
+    expect(settled).toEqual({ result: ["worker-verified-receipt"] });
+    expect(completionCalls).toBe(3);
+  }
+  const completions = fetchMock.mock.calls.filter(([path]) => path.endsWith("/complete"));
+  for (const [path, init] of completions) {
+    expect(path).toBe(`${bucket}/${id}/complete`);
+    expect(init).toMatchObject({ method: "POST", body: "{}", headers: { Authorization: "Bearer portal-token" } });
+  }
+  expect(fetchMock.mock.calls.filter(([path]) => path === url)).toHaveLength(1);
+  expect(fetchMock.mock.calls.map(([path]) => path)).not.toContain(receipts);
+  expect(vi.getTimerCount()).toBe(0);
 });
 
 it("uploads authenticated ciphertext with fresh keys and attaches completed IDs to the transaction", async () => {

@@ -478,12 +478,18 @@ class ClubsModule:
         @r.post("/clubs/{cid}/receipts/bucket/{upload_id}/complete", status_code=201)
         def complete_receipt_bucket(cid: str, upload_id: str, a: dict = verified):
             member(club(cid), a["uuid"], FINANCE_ROLES)
-            return services.club_receipts.complete_bucket(cid, a["uuid"], upload_id)
+            result = services.club_receipts.complete_bucket(cid, a["uuid"], upload_id)
+            if result.get("status") == "verifying":
+                from fastapi.responses import JSONResponse
+                return JSONResponse(result, status_code=202)
+            return result
 
         @r.post("/clubs/{cid}/receipts", status_code=201)
         def upload_receipt(cid: str, b: ReceiptIn, a: dict = verified):
             c = club(cid)
             member(c, a["uuid"], FINANCE_ROLES)
+            if services.club_receipts.bucket_configuration()["enabled"]:
+                raise HTTPException(409, "use an encrypted receipt upload grant")
             m = re.fullmatch(r"data:(?:image/(jpeg|png|webp)|application/(pdf));base64,([A-Za-z0-9+/=]+)", b.data_url)
             if not m:
                 raise HTTPException(422, "receipt must be a base64 jpeg/png/webp/pdf data URL")

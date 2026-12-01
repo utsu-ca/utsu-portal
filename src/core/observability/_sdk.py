@@ -6,7 +6,8 @@ import logging
 import os
 import time
 from contextlib import contextmanager
-from typing import Iterator
+from typing import Generator
+from uuid import uuid4
 
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http._log_exporter import OTLPLogExporter
@@ -19,9 +20,9 @@ from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.trace import StatusCode
+from opentelemetry.trace import SpanKind, StatusCode
 
-from . import JSONFormatter, log, safe_fields
+from . import JSONFormatter, OperationResult, log, safe_fields
 
 
 class SafeOTLPHandler(logging.Handler):
@@ -40,14 +41,13 @@ class SafeOTLPHandler(logging.Handler):
 
 class Telemetry:
     def __init__(self, service_name: str) -> None:
-        resource = Resource.create({
+        self.identity = {
             "service.name": os.getenv("OTEL_SERVICE_NAME", service_name),
             "service.version": os.getenv("PORTAL_COMMIT") or "development",
             "deployment.environment": os.getenv("PORTAL_ENVIRONMENT", "local"),
-        })
+            "service.instance.id": uuid4().hex,
+        }
         # Do not export SDK-detected host/process/command metadata or arbitrary resource attributes.
-        self.identity = {key: str(resource.attributes[key]) for key in
-                         ("service.name", "service.version", "deployment.environment")}
         resource = Resource(self.identity)
         self.traces = TracerProvider(resource=resource, shutdown_on_exit=False)
         self.traces.add_span_processor(BatchSpanProcessor(
@@ -83,6 +83,8 @@ class Telemetry:
         return {"trace.id": f"{context.trace_id:032x}", "span.id": f"{context.span_id:016x}"}
 
     def configure_logging(self) -> None:
+        # A global provider can activate framework-native tracing that exports raw URLs.
+        # Only our explicitly instrumented boundaries use these private providers.
         console = logging.StreamHandler()
         console.setFormatter(JSONFormatter())
         root = logging.getLogger()
@@ -99,21 +101,24 @@ class Telemetry:
             logger.propagate = False
 
     @contextmanager
-    def operation(self, action: str) -> Iterator[None]:
+    def operation(self, action: str, result: OperationResult) -> Generator[None, None, None]:
         with self.tracer.start_as_current_span(
-            action, record_exception=False, set_status_on_exception=False,
+            action, kind=SpanKind.CLIENT if action == "http.client" else SpanKind.INTERNAL,
+            record_exception=False, set_status_on_exception=False,
         ) as span:
             started = time.perf_counter()
             outcome = "failure"
             try:
                 yield
-                outcome = "success"
+                outcome = "failure" if result.failed else "success"
             except Exception as exc:
                 span.set_attribute("error.type", type(exc).__name__)
                 span.set_status(StatusCode.ERROR)
                 raise
             finally:
                 attributes = {"event.action": action, "event.outcome": outcome}
+                if outcome == "failure":
+                    span.set_status(StatusCode.ERROR)
                 self.operations.add(1, attributes)
                 self.operation_duration.record(time.perf_counter() - started, attributes)
                 if outcome == "success" and action.startswith("worker."):

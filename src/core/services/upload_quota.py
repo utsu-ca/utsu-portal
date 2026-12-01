@@ -22,6 +22,8 @@ from fastapi import HTTPException
 from ..settings import Settings
 from ..pagination import PageOrder
 from ..store import Doc, MemoryStore, Store
+from .bucket_refs import parse_reference, references
+from .financial_access import financial_quota_read
 
 GIB = 1024 ** 3
 QUOTA_POLICY_ENTRY_POINT_GROUP = "utsu.portal.upload_quota_policies"
@@ -140,6 +142,9 @@ def _require_atomic_store(store: Store, label: str) -> None:
 
 
 def data_url_size(value: str) -> int:
+    reference = parse_reference(value)
+    if reference is not None:
+        return reference[1]
     return len(base64.b64decode(value.split(",", 1)[1], validate=True))
 
 
@@ -513,7 +518,7 @@ class QuotaStore(Store):
         return policy
 
     def _initialize(self, owner: str) -> None:
-        with self._lock:
+        with self._lock, financial_quota_read(owner.removeprefix("user:") if owner.startswith("user:") else None):
             if owner in self._initialized:
                 return
             items = sorted({
@@ -595,8 +600,14 @@ class QuotaStore(Store):
         return self.usage(owner)
 
     def reserve_bucket_receipt(self, club: str, key: str, size: int, now: int, expires: int) -> None:
-        self._check_epoch()
         owner, item = f"club:{club}", f"receipts:{key}"
+        self._reserve_bucket(owner, item, size, now, expires)
+
+    def reserve_bucket_upload(self, uid: str, key: str, size: int, now: int, expires: int) -> None:
+        self._reserve_bucket(f"user:{uid}", f"uploads:{key}", size, now, expires)
+
+    def _reserve_bucket(self, owner: str, item: str, size: int, now: int, expires: int) -> None:
+        self._check_epoch()
         self._initialize(owner)
         limit = self.limit(owner)
 
@@ -615,6 +626,12 @@ class QuotaStore(Store):
 
     def release_bucket_receipt(self, club: str, key: str, now: int) -> bool:
         owner, item = f"club:{club}", f"receipts:{key}"
+        return self._release_bucket(owner, item, now)
+
+    def release_bucket_upload(self, uid: str, key: str, now: int) -> bool:
+        return self._release_bucket(f"user:{uid}", f"uploads:{key}", now)
+
+    def _release_bucket(self, owner: str, item: str, now: int) -> bool:
 
         def release(current):
             if current is None:
@@ -654,6 +671,14 @@ class QuotaStore(Store):
         limit = self.limit(owner)
 
         def reserve(current):
+            # Move provisional per-file charges into the parent record's charge
+            # atomically; the final write still checks the full owner allocation.
+            for value in references(doc):
+                ref = parse_reference(value)
+                assert ref is not None
+                provisional = current["items"].get(f"uploads:{ref[0]}")
+                if provisional and provisional.get("bucket_expires"):
+                    current["items"].pop(f"uploads:{ref[0]}")
             entry = current["items"].get(item, {"size": 0})
             if entry.get("token"):
                 raise HTTPException(409, "upload write is in progress; check storage reservations before retrying")

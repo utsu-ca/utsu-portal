@@ -12,6 +12,7 @@ from ..context import Context, roles_of
 from ..contracts import FileKind
 from ..permissions import PERM_IDENTITY_VERIFICATION_REVIEW
 from ..services.account_check import COL_HONORARY, check_one, is_active_member, is_live_member, read_check
+from ..services.bucket_files import read_reference
 from ..services.roster import COL_NAME, Student, division_of, import_roster, membership_session, roster_session
 from ..services.text import normalize_case
 
@@ -221,9 +222,13 @@ class AdminModule:
             except PermissionError as exc:
                 raise HTTPException(403, "not permitted to read verification media") from exc
             try:
-                return json.loads(body)
+                result = json.loads(body)
             except json.JSONDecodeError as exc:
                 raise RuntimeError("stored verification media is invalid") from exc
+            for field in ("face", "id_card"):
+                if field in result:
+                    result[field] = read_reference(ctx, result[field])
+            return result
 
         @r.post("/verifications/{vid}/decision")
         def decide(vid: str, b: Decision, a: dict = admin):

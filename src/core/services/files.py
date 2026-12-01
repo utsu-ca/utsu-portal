@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
+from typing import Callable
 
 from ..contracts import AuditService, FileAuthorization, FileKind
 
@@ -13,11 +15,20 @@ class _RegisteredKind:
 
 
 class DocumentService:
-    def __init__(self, audit: AuditService) -> None:
+    def __init__(self, audit: AuditService, *,
+                 prepare_upload: Callable[[str, str, str], str] | None = None,
+                 resolve_upload: Callable[[str], str] | None = None) -> None:
         self._audit = audit
         self._kinds: dict[str, _RegisteredKind] = {}
         self._authorizers: dict[str, dict[str, FileAuthorization]] = {}
         self._frozen = False
+        self._prepare_upload = prepare_upload
+        self._resolve_upload = resolve_upload
+
+    def prepare_upload(self, purpose: str, value: str, actor: str) -> str:
+        if self._prepare_upload is None:
+            raise RuntimeError("bucket uploads are unavailable")
+        return self._prepare_upload(purpose, value, actor)
 
     def register_kind(self, owner: str, identifier: str, adapter: FileKind) -> None:
         if self._frozen:
@@ -99,6 +110,12 @@ class DocumentService:
             raise FileNotFoundError(reference)
         if type(content) is not bytes:
             raise TypeError("file adapter must return bytes")
+        if self._resolve_upload and kind in ("identity_scan", "agm_identity_scan"):
+            media = json.loads(content)
+            for field in ("face", "id_card"):
+                if field in media:
+                    media[field] = self._resolve_upload(media[field])
+            content = json.dumps(media).encode()
         target = self._target(kind, reference, resource, adapter)
         extra = adapter.audit_extra(resource, reference, content) if adapter.audit_extra else {"kind": kind, "reference": reference}
         self._audit.record(actor, adapter.audit_action, target, None, None, extra)
@@ -148,6 +165,11 @@ class FileServiceView:
 
     def read(self, kind: str, reference: str, actor: str, resource: str) -> bytes:
         return self._service.read_for_owner(self._owner, kind, reference, actor, resource, self._dependencies)
+
+    def prepare_upload(self, purpose: str, value: str, actor: str) -> str:
+        if self._owner != "agm_verify" or purpose != "agm":
+            raise PermissionError("this plug-in cannot prepare uploads for this purpose")
+        return self._service.prepare_upload(purpose, value, actor)
 
     def create(self, kind: str, reference: str, actor: str, resource: str, content: bytes) -> None:
         self._service.create_for_owner(self._owner, kind, reference, actor, resource, content, self._dependencies)

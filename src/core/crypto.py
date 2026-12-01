@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from .protection import JSON_SENSITIVE, SENSITIVE
 from .pagination import PageOrder
 from .store import Doc, Store
+from .observability import observed
 
 PREFIX = "enc:v1:"
 
@@ -66,21 +67,27 @@ class EncryptingStore(Store):
                 out[f] = self.c.enc(out[f])
         return out
 
+    @observed("db.get")
     def get(self, col, id):
         return self._out(col, self.inner.get(col, id))
 
+    @observed("db.put")
     def put(self, col, id, doc):
         self.inner.put(col, id, self._in(col, doc))
 
+    @observed("db.delete")
     def delete(self, col, id):
         self.inner.delete(col, id)
 
+    @observed("db.create")
     def create(self, col, id, doc):
         return self.inner.create(col, id, self._in(col, doc))
 
+    @observed("db.replace")
     def replace(self, col, id, doc, expected_rev):
         return self.inner.replace(col, id, self._in(col, doc), expected_rev)
 
+    @observed("db.list")
     def list(self, col: str, **equals: Any) -> list[Doc]:
         protected = set(sensitive(col))
         protected_filters = {key: value for key, value in equals.items() if key in protected}
@@ -89,6 +96,7 @@ class EncryptingStore(Store):
         return [doc for doc in documents if doc is not None
                 and all(doc.get(key) == value for key, value in protected_filters.items())]
 
+    @observed("db.page")
     def page(self, col: str, *, order_by: tuple[PageOrder, ...], after: tuple[Any, ...] | None,
              limit: int, equals: Mapping[str, Any] | None = None) -> list[Doc]:
         protected = set(sensitive(col))

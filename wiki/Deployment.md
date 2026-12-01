@@ -107,17 +107,88 @@ than loading and sorting the collection again. The suite runs the same store con
 Firestore may require composite indexes for some equality-filter/order combinations; provision the indexes indicated
 by Firestore before enabling those list endpoints in production.
 
-## Proposed encrypted direct uploads (not implemented)
+## Encrypted direct-to-bucket files
 
-Club receipts, identity scans, and banking cheques currently send file bytes through their respective application APIs. This requires the existing application runtime, not a separate serverless function. The proposed workflow would keep the current API paths as the default and enable direct uploads only through an explicit configuration setting after a bucket and a trusted key service are configured. The existing `FILE_STORAGE=s3` adapter does not enable this workflow.
+Club receipts, account activation and recovery scans, AGM scans, and banking re-verification cheques
+can use browser-to-bucket uploads. `PORTAL_BUCKET_UPLOADS` defaults to `0`; deployments without S3 need
+no new dependencies or configuration. Disabled deployments retain the existing data-URL upload paths.
+`FILE_STORAGE=s3` does not enable this workflow; the legacy streamed `FileHandler` is not used by portal uploads.
 
-1. **Authorize.** The application checks the caller, file purpose, and access to the target record, and reserves quota. It issues a short-lived grant for one server-assigned object key and caps the ciphertext size using an upload policy (such as an S3 presigned POST with a `content-length-range` condition). A pending upload is not yet attached to a record.
-2. **Encrypt and upload.** The trusted portal client generates a fresh random data key per file and encrypts the file with an authenticated cipher such as AES-GCM. It binds the ciphertext to the upload ID, owner or resource, file purpose, and format version using authenticated associated data. It wraps the data key to a trusted service's public key using a reviewed envelope format, such as HPKE. The private key stays outside the bucket under the auth service or a dedicated key service backed by KMS. The client sends only ciphertext to the bucket and submits the wrapped key and completion metadata to the application API. Do not derive file keys from passwords, OTPs, session tokens, or bucket credentials.
-3. **Verify and commit.** A trusted application component reads the exact uploaded object version, authenticates and decrypts it, and checks the actual size and file type before finalizing the record. Apply the existing authorization, audit, duplicate, and quota rules for each workflow; make completion idempotent and expire abandoned uploads and quota reservations. Pin the committed version so a still-valid upload grant cannot change what reviewers later read. Reads require application authorization before decryption; a bucket URL alone must never grant plaintext access.
+1. The official browser client generates a fresh AES-256-GCM key and 12-byte nonce per file. Associated data
+   binds the versioned upload ID and purpose. The file key is wrapped with the trusted service's RSA-OAEP-SHA-256
+   public key. Only the envelope, size, purpose and ciphertext SHA-256 go to the API. Filenames are not sent to S3.
+2. The API checks the user/resource permissions and reserves decoded-byte quota, then issues a five-minute
+   presigned PUT bound to an opaque key, exact ciphertext length, checksum and `If-None-Match: *`.
+   The browser sends only ciphertext to S3, without portal cookies or bearer tokens.
+3. Completion rechecks permissions and durably requests verification, returning HTTP 202. **Neither authorization
+   nor completion reads file bytes.** A separate trusted scheduled job runs `python -m core.bucket_verify`,
+   fetches the bounded object, checks its checksum, GCM tag, length and format signature, and pins its object version.
+   The browser polls completion for up to 60 seconds; committed completions are idempotent.
+4. Scan/cheque submission stores an opaque reference rather than a data URL. Existing review authorization and audit
+   gates run before decrypting a pinned object for a reviewer. Quota reservations move into the parent record's
+   decoded-byte charge atomically. Receipts commit their metadata in the verifier and remain usable in club transactions.
+   No local filesystem or long-running upload server is needed. Ordinary structured inputs such as CSV roster imports
+   are still API inputs, not stored bucket files.
 
-A presigned grant can constrain the object key and size, but **cannot prove that a client uploaded encrypted data**. A modified client could still send plaintext to an untrusted bucket; trusted verification prevents accepting such an upload but does not undo disclosure. If that must be prevented even for modified clients, use a trusted upload gateway that encrypts before writing to S3. The gateway receives the file bytes; a direct upload does not. Both approaches require a trusted client delivery origin if encryption is expected to happen in the browser. Bucket-side encryption is useful as an additional control, not as a replacement for encrypting before the bucket receives the file.
+The database is the durable work queue: grants, requests and verification results survive invocation restarts.
+Schedule the verifier frequently enough to run within the five-minute grant window and the browser's wait budget;
+use an external scheduler/job runner, not an in-process background task. Configure a bounded invocation timeout and
+choose `--limit` to fit it (default 50 per kind; small values are appropriate for short functions).
+Failed verification is explicit and requires a fresh upload; it never falls back to plaintext. A browser timeout
+does not undo a successful upload or manufacture success. Deploy the same application version to APIs and workers.
 
-For testing, run an isolated S3-compatible service (for example, MinIO) with synthetic fixtures, separate buckets and credentials, and test encryption keys outside the bucket. Check that the bucket sees only ciphertext from the supported client, that tampered files and cross-user completion are rejected, and that replay, expiry, quota release, and authorized reads behave correctly. Keep this service out of the default production deployment.
+### Enable and operate
+
+- Install the `buckets` extra for a wheel (included in the portal container). Use a private, versioning-enabled
+  bucket with dedicated `files/v1/` and `receipts/v1/` prefixes. Use workload credentials or securely managed
+  S3 credentials. Signing needs `PutObject`; verification and authorized reads need `GetObject`/`GetObjectVersion`.
+  Cleanup needs `ListBucketVersions` and `DeleteObjectVersion`. Never expire committed object versions via lifecycle rules.
+- Use a persistent `PORTAL_STORE` shared by that service's API and jobs; in-memory stores are rejected when uploads
+  are enabled at startup. For serverless, use an external SQL database or Firestore, not ephemeral SQLite.
+  Split auth and portal deployments also require the same persistent `PORTAL_QUOTA_STORE`.
+- Set `PORTAL_BUCKET`, `PORTAL_BUCKET_REGION` (default `us-east-1`), and optionally `PORTAL_BUCKET_ENDPOINT`
+  for compatible providers. The endpoint must be browser- and worker-reachable HTTPS; HTTP is accepted only for
+  loopback tests. The portal CSP permits connections to the configured endpoint origin, not arbitrary buckets.
+  AWS defaults use the conventional AWS S3 bucket hostname; use an explicit endpoint for other partitions/domains.
+- Allow bucket CORS `PUT` from the exact portal HTTPS origin with `Content-Type`, `If-None-Match`, and
+  `x-amz-checksum-sha256`. Verify the provider enforces signed length, checksums and conditional writes.
+- Mount a dedicated RSA private key outside S3 and set `PORTAL_BUCKET_KEY_FILE`. The public SPKI key is published
+  by the API; the private key is used only for trusted verification and authorized reads. Retain the same key
+  across service replicas and workers. Back it up securely: loss or replacement without rewrapping existing envelopes
+  makes files unreadable. Automatic key rotation and managed-KMS key unwrapping are not implemented.
+- Set `PORTAL_BUCKET_UPLOADS=1` only after the bucket, keys and verifier are configured. This enables every supported
+  upload workflow, including receipts when no receipt-specific bucket is set. Receipt-only settings
+  `PORTAL_RECEIPT_BUCKET`, `_REGION`, `_ENDPOINT`, `_KEY_FILE`, and `PORTAL_RECEIPT_BUCKET_UPLOADS`
+  remain available for a separate receipt bucket.
+- For split authentication, configure both services, route `/api/auth/files/bucket` to the auth service and
+  `/api/files/bucket` to the portal, and run a verifier with `--auth-service` for identity/recovery uploads.
+  Each service's verifier uses its own application store. Recovery grants require the existing recovery
+  identity proof and live challenge under the recovery guess budget; polling uses an upload-scoped signed
+  completion capability, not repeated guesses. Neither that capability nor the wrapped key is sent to S3.
+- Schedule `python -m core.bucket_maintenance` (and `--auth-service` for split auth) with the same stores and
+  cleanup credentials. It releases expired reservations and removes abandoned objects, retaining opaque ID
+  tombstones against reuse. Generic objects are retained while referenced by media/banking records; after records
+  are deleted/replaced they become cleanup candidates after a grace period. Receipts remain retained as financial records.
+  Existing rclone archiving ignores bucket receipts.
+- Rollback: disable new grants with the upload flag but retain bucket and key configuration for authorized reads
+  and cleanup. Existing database/local/cold records remain readable; no automatic migration or deletion of old files
+  occurs. The legacy filesystem adapters are compatibility code, not the backend for newly bucket-enabled uploads.
+
+A modified client is outside the threat model: the signed request cannot prove encryption before the bucket receives a payload. The bucket can still withhold or delete encrypted objects. Recovery and availability require independent backups.
+
+### Isolated S3 transport test
+
+For synthetic fixtures only, use the standalone [bucket test compose file](../docker-compose-bucket-test.yml), which starts RustFS on loopback and is not part of production:
+
+```sh
+docker compose -f docker-compose-bucket-test.yml up -d
+TEST_RECEIPT_BUCKET_ENDPOINT=http://127.0.0.1:19000 pytest tests/core/test_bucket_transport.py
+docker compose -f docker-compose-bucket-test.yml down
+```
+
+The test service has disposable memory-backed data and synthetic credentials only. The transport test creates
+and removes its own bucket and checks checksum, signed length, conditional overwrite and versioned reads.
+Run the same provider checks and a browser CORS smoke test against the intended production provider before enabling uploads.
 
 ## Upload quotas and cold receipt storage
 
@@ -163,7 +234,7 @@ With the Compose deployment:
    ```
 
    Include `-f docker-compose-dev.yml` for the development stack. Migration runs nightly even in report-only
-   mode, moving legacy database receipts to encrypted hot files; new uploads already use the hot volume.
+   mode, moving legacy database receipts to encrypted hot files; new non-bucket uploads use the hot volume.
 3. Inspect migration/archive candidates without enabling deletion:
 
    ```sh
@@ -185,7 +256,8 @@ the next applied job verifies cold storage again before cleaning it up.
 Cold downloads are authorized/audited through the portal and fail explicitly if the node is offline.
 This is tiering, **not a backup or a retention/deletion policy**; back up encryption keys, metadata and both tiers.
 
-Personal scans/cheques remain in their existing encrypted records. All upload writes reserve decoded-byte quota
+With bucket uploads disabled, personal scans/cheques remain in their existing encrypted records.
+With bucket uploads enabled, those records contain references instead of file bytes. All upload writes reserve decoded-byte quota
 atomically in the shared quota store, so concurrent uploads cannot over-allocate. Lazy backfill accounts for legacy
 files at startup and before a new owner's first write. Stop uploads during the initial rollout; start both auth
 and portal against the shared quota store before reopening writes so both sets of historical files are counted.

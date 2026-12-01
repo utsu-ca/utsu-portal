@@ -1,6 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { api } from "../lib/api.js";
+  import { uploadScanShots } from "../lib/bucket.js";
   import { Action } from "../lib/action.svelte.js";
   import Status from "../components/Status.svelte";
   import ScanWidget from "../components/ScanWidget.svelte";
@@ -42,12 +43,17 @@
 
   const request = () => submit.run(async () => {
     if (!scan?.shots.face || !scan?.shots.id_card) throw new Error("Provide both a face photo and a student ID photo.");
-    await api("/recovery/request", { method: "POST", body: {
+    const capture = scan;
+    const body = {
       username, student_number_trunc: trunc, new_email: newEmail || null, otp: otp || null,
       first_name: first, last_name: last, division_codes: split(divisions),
-      face: scan.shots.face, id_card: scan.shots.id_card, challenge: scan.challenge
+      challenge: capture.challenge
+    };
+    const shots = await uploadScanShots("recovery", capture.shots, { authorization: {
+      challenge: body.challenge, username: body.username, student_number_trunc: body.student_number_trunc,
     } });
-    scan.stop();
+    await api("/recovery/request", { method: "POST", body: { ...body, ...shots } });
+    capture.stop();
   }, "Submitted for administrator review.");
 </script>
 

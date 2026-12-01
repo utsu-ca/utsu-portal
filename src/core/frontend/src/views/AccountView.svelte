@@ -1,6 +1,7 @@
 <script>
   import { onMount } from "svelte";
   import { api } from "../lib/api.js";
+  import { uploadScanShots } from "../lib/bucket.js";
   import { Action } from "../lib/action.svelte.js";
   import { go } from "../lib/nav.svelte.js";
   import { refreshMe, session } from "../lib/session.svelte.js";
@@ -60,11 +61,13 @@
   const submitVerification = () => verify.run(async () => {
     if (!scan?.shots.face || !scan?.shots.id_card) throw new Error("Provide both a face photo and a student ID photo.");
     const user = session.me.user;
+    const capture = scan;
+    const shots = await uploadScanShots("identity", capture.shots);
     await api("/verification", { method: "POST", body: {
       first_name: user.first_name, last_name: user.last_name, division_codes: divisions.split(",").map(s => s.trim()).filter(Boolean),
-      face: scan.shots.face, id_card: scan.shots.id_card, challenge: scan.challenge
+      ...shots, challenge: capture.challenge
     } });
-    scan.stop();
+    capture.stop();
   }, "Submitted. An administrator will review it.");
 </script>
 
