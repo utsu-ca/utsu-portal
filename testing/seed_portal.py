@@ -25,7 +25,9 @@ the dev mail sink. Refuses a non-local address unless --allow-remote is given.
 from __future__ import annotations
 
 import argparse
+import base64
 import csv
+import hashlib
 import json
 import os
 import re
@@ -34,12 +36,17 @@ import sys
 import tempfile
 import time
 import unicodedata
+import uuid
 from collections import Counter
 from pathlib import Path
 from random import Random
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
+
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from generate_fake_agm import MEETING
 from generate_fake_data import DEFAULT_ENCODING, DEFAULT_SEED, load_students
@@ -48,7 +55,7 @@ from generate_fake_senate import DELEGATE, TIERS
 
 ROOT = Path(__file__).resolve().parents[1]
 DEV_DOMAIN = "dev-local.test"
-SCAN = "data:image/png;base64,iVBORyBmYWtl"  # a stand-in image; the portal checks the type, not the picture
+SCAN = b"\x89PNG\r\n\x1a\nsynthetic seed scan"
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
 # program -> (form id, plug-in id that must be enabled, generated export)
@@ -203,6 +210,41 @@ class Seeder:
         say(f"Imported {count} roster entries.")
         return count
 
+    def upload_scan(self, token: str) -> str:
+        config = self.api.call("GET", "auth/files/bucket?purpose=identity", token=token)
+        if not config.get("enabled") or not config.get("public_key"):
+            raise SeedError("encrypted file uploads must be configured before seeding students")
+        public = serialization.load_der_public_key(base64.b64decode(config["public_key"], validate=True))
+        identifier = str(uuid.uuid4())
+        key, nonce = AESGCM.generate_key(bit_length=256), os.urandom(12)
+        ciphertext = AESGCM(key).encrypt(nonce, SCAN, f"utsu-file-v1:identity:{identifier}".encode())
+        wrapped = public.encrypt(key, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),
+                                                  algorithm=hashes.SHA256(), label=None))
+        encode = lambda value: base64.b64encode(value).decode("ascii")
+        grant = self.api.call("POST", "auth/files/bucket", {
+            "id": identifier, "size": len(SCAN), "purpose": "identity", "media_type": "image/png",
+            "nonce": encode(nonce), "wrapped_key": encode(wrapped),
+            **({"key_id": config["key_id"]} if config.get("key_id") else {}),
+            "checksum": encode(hashlib.sha256(ciphertext).digest()),
+        }, token)
+        try:
+            with urlopen(Request(grant["url"], data=ciphertext, method="PUT", headers=grant["headers"]),
+                         timeout=self.api.timeout) as response:
+                if response.status >= 300:
+                    raise SeedError(f"encrypted scan upload failed: {response.status}")
+        except (HTTPError, URLError) as exc:
+            raise SeedError(f"encrypted scan upload failed: {exc}") from exc
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            result = self.api.call("POST", f"auth/files/bucket/{identifier}/complete", {}, token)
+            if result.get("status") != "verifying":
+                reference = result.get("reference")
+                if not isinstance(reference, str) or not reference:
+                    raise SeedError("invalid encrypted scan completion")
+                return reference
+            time.sleep(1)
+        raise SeedError("encrypted scan verification timed out")
+
     def ensure_student(self, student: dict) -> tuple[str, bool]:
         """A verified student account: its token, and whether this call registered it. Does only what is missing."""
         digits = student["trunc"]
@@ -227,7 +269,7 @@ class Seeder:
         challenge = self.api.call("GET", "verification/challenge", token=token)["challenge"]
         verification = self.api.call("POST", "verification", {
             "first_name": student["first"], "last_name": student["last"], "division_codes": ["UTSG"],
-            "face": SCAN, "id_card": SCAN, "challenge": challenge,
+            "face": self.upload_scan(token), "id_card": self.upload_scan(token), "challenge": challenge,
         }, token)
         self.api.call("POST", f"admin/verifications/{verification['id']}/decision", {"approve": True}, self.admin)
         return token, created

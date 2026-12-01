@@ -1,14 +1,20 @@
 import base64
+import hashlib
 import sys, os
+from dataclasses import replace
 from datetime import datetime
+from uuid import uuid4
 from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(__file__))
 
 import pytest
 from fastapi.testclient import TestClient
 from fastapi import HTTPException
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from test_portal import activate, code, login, register  # noqa: F401
+from test_portal import _TEST_PEM, _TestBucket, activate, code, login, register  # noqa: F401
 from core import create_app
 from core.mailer import OutboxMailer
 from core.modules.clubs import split_tax
@@ -38,7 +44,60 @@ def approved_club(c, h):
 
 
 def receipt(c, h, cid, data=b"%PDF-1"):
-    return c.post(f"/api/clubs/{cid}/receipts", json={"data_url": PDF(data)}, headers=h["ada"])
+    from core.services.receipt_bucket import ReceiptBucket
+
+    ctx = c.app.state.ctx
+    storage = ctx.services["receipt_storage"]
+    if storage.bucket is None:
+        settings = replace(ctx.settings, receipt_bucket="synthetic", receipt_bucket_key=_TEST_PEM,
+                           receipt_bucket_uploads=True)
+        storage.bucket = ReceiptBucket(settings, ctx.upload_quotas, ctx.now, _TestBucket())
+    identifier = str(uuid4())
+    key, nonce = AESGCM.generate_key(bit_length=256), bytes(12)
+    encrypted = AESGCM(key).encrypt(nonce, data, f"utsu-receipt-v1:{identifier}".encode())
+    config = storage.bucket.configuration()
+    public = serialization.load_der_public_key(base64.b64decode(config["public_key"]))
+    wrapped = public.encrypt(
+        key, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()), algorithm=hashes.SHA256(), label=None))
+    encode = lambda value: base64.b64encode(value).decode()
+    envelope = {"id": identifier, "size": len(data), "media_type": "application/pdf", "nonce": encode(nonce),
+                "wrapped_key": encode(wrapped), "checksum": encode(hashlib.sha256(encrypted).digest()),
+                **({"key_id": config["key_id"]} if config.get("key_id") else {})}
+    path = f"/api/clubs/{cid}/receipts/bucket"
+    grant = c.post(path, json=envelope, headers=h["ada"])
+    if grant.status_code != 200:
+        return grant
+    storage.bucket.bucket.objects[f"receipts/v1/{identifier}"] = encrypted
+    completed = c.post(f"{path}/{identifier}/complete", headers=h["ada"])
+    if completed.status_code != 202:
+        return completed
+    storage.verify_requested()
+    return c.post(f"{path}/{identifier}/complete", headers=h["ada"])
+
+
+def test_receipts_remain_readable_after_key_rotation(env, monkeypatch):
+    from core.services.receipt_bucket import ReceiptBucket
+
+    c, h = env
+    cid = approved_club(c, h)
+    ctx = c.app.state.ctx
+    clock = [ctx.now()]
+    monkeypatch.setattr(ctx, "now", lambda: clock[0])
+    settings = replace(ctx.settings, receipt_bucket="synthetic", receipt_bucket_key=_TEST_PEM,
+                       receipt_bucket_uploads=True, receipt_bucket_rotation_days=1)
+    storage = ctx.services["receipt_storage"]
+    bucket = _TestBucket()
+    storage.bucket = ReceiptBucket(settings, ctx.upload_quotas, ctx.now, bucket)
+    old = receipt(c, h, cid, b"%PDF-old").json()["id"]
+    clock[0] += 86400
+    new = receipt(c, h, cid, b"%PDF-new").json()["id"]
+    for identifier, raw in ((old, b"%PDF-old"), (new, b"%PDF-new")):
+        response = c.get(f"/api/clubs/{cid}/receipts/{identifier}", headers=h["ada"])
+        assert response.status_code == 200
+        assert base64.b64decode(response.json()["data_url"].split(",")[1]) == raw
+    storage.bucket = ReceiptBucket(replace(settings, receipt_bucket_rotation_days=0), ctx.upload_quotas,
+                                   ctx.now, bucket)
+    assert storage.read(new, cid).endswith(base64.b64encode(b"%PDF-new"))
 
 
 def tx(c, h, cid, rid, amount=11300, kind="expense", **kw):
@@ -167,8 +226,8 @@ def test_expense_flow_receipts_and_tax(env):
     cid = approved_club(c, h)
     r = receipt(c, h, cid)
     assert r.status_code == 201
-    assert receipt(c, h, cid).status_code == 409  # duplicate file
-    assert c.post(f"/api/clubs/{cid}/receipts", json={"data_url": "data:text/html;base64,AAAA"}, headers=h["ada"]).status_code == 422
+    assert receipt(c, h, cid).status_code == 422  # duplicate verification fails
+    assert c.post(f"/api/clubs/{cid}/receipts", json={"data_url": "data:text/html;base64,AAAA"}, headers=h["ada"]).status_code == 404
     rid = r.json()["id"]
     no = c.post(f"/api/clubs/{cid}/transactions", json={"kind": "expense", "amount_cents": 100, "category": "x1", "description": "abc",
                                                       "date": "2026-10-01"}, headers=h["ada"])
@@ -220,11 +279,10 @@ def test_summary_aggregates_pending_count_in_the_approved_transaction_scan(env, 
     assert len(transaction_scans) == 1
 
 
-def test_external_receipt_route_preserves_permissions_and_enforces_total_allocation(env, tmp_path):
+def test_bucket_receipt_route_preserves_permissions_and_enforces_total_allocation(env):
     c, h = env
     ctx = c.app.state.ctx
     ctx.settings.club_storage_year_bytes = 12
-    ctx.services["receipt_storage"].root = tmp_path
     cid = approved_club(c, h)
     first = receipt(c, h, cid, b"%PDF-1").json()["id"]
     assert receipt(c, h, cid, b"%PDF-2").status_code == 201
@@ -238,10 +296,9 @@ def test_external_receipt_route_preserves_permissions_and_enforces_total_allocat
     response = c.get(f"/api/clubs/{cid}/receipts/{first}", headers=h["ada"])
     assert response.json()["data_url"] == PDF(b"%PDF-1") and "storage" not in response.json()
     assert tx(c, h, cid, first).status_code == 201
-    assert len(list(tmp_path.iterdir())) == 2
 
 
-def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env, tmp_path):
+def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env, tmp_path, monkeypatch):
     import hashlib
     from uuid import uuid4
 
@@ -271,7 +328,7 @@ def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env
     cid = approved_club(c, h)
     path = f"/api/clubs/{cid}/receipts/bucket"
     assert c.get(path, headers=h["ada"]).json() == {"enabled": False}
-    assert c.post(path, headers=h["ada"], json={}).status_code == 404
+    assert c.post(path, headers=h["ada"], json={}).status_code == 503
     settings = ctx.settings
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     settings.receipt_bucket = "test"
@@ -281,7 +338,6 @@ def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env
     raw = b"%PDF-encrypted receipt"
     settings.club_storage_year_bytes = len(raw)
     storage = ctx.services["receipt_storage"]
-    storage.root = tmp_path
     clock = [ctx.now()]
     storage.now = lambda: clock[0]
     bucket = Bucket()
@@ -306,7 +362,7 @@ def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env
     object_key, checksum, size, lifetime = bucket.signed
     assert checksum == pending["checksum"] and size == len(encrypted)
     assert c.post(path, headers=h["ada"], json=envelope()[0]).status_code == 413
-    assert receipt(c, h, cid, b"x").status_code == 409
+    assert c.post(f"/api/clubs/{cid}/receipts", headers=h["ada"], json={"data_url": PDF(b"x")}).status_code == 404
     complete = f"{path}/{pending['id']}/complete"
     bucket.objects[object_key] = bytes(len(encrypted))
     assert c.post(complete, headers=h["ada"]).status_code == 202
@@ -326,6 +382,18 @@ def test_bucket_receipt_routes_encrypt_verify_commit_and_read_after_rollback(env
     complete = f"{path}/{rid}/complete"
     result = c.post(complete, headers=h["ada"])
     assert result.status_code == 202
+    revision = ctx.store.get("receipt_bucket_grants", rid)["_rev"]
+    assert c.post(complete, headers=h["ada"]).status_code == 202
+    assert ctx.store.get("receipt_bucket_grants", rid)["_rev"] == revision
+    from core.filesvc.buckets import BucketUnavailable
+
+    read = bucket.read
+    def unavailable(*args, **kwargs):
+        raise BucketUnavailable("temporary outage")
+    monkeypatch.setattr(bucket, "read", unavailable)
+    assert storage.verify_requested()["retrying"] == 1
+    assert not ctx.store.get("receipt_bucket_grants", rid).get("failed")
+    monkeypatch.setattr(bucket, "read", read)
     assert storage.verify_requested()["verified"] == 1
     result = c.post(complete, headers=h["ada"])
     assert result.status_code == 201
@@ -377,14 +445,14 @@ def test_member_invitation_requires_recipient_acceptance(env):
     assert len(invitations) == 1 and invitations[0]["club_id"] == cid
     invite_id = invitations[0]["id"]
     assert c.get(f"/api/clubs/{cid}", headers=h["bob"]).status_code == 403
-    assert c.post(f"/api/clubs/{cid}/receipts", json={"data_url": PDF(b"pending")}, headers=h["bob"]).status_code == 403
+    assert c.get(f"/api/clubs/{cid}/receipts/bucket", headers=h["bob"]).status_code == 403
     assert c.get("/api/clubs/mine", headers=h["bob"]).json()["items"] == []
     assert c.get("/api/clubs/invitations", headers=h["ada"]).json()["items"] == []
     assert c.post(f"/api/clubs/{cid}/invitations/{invite_id}/decision", json={"approve": True}, headers=h["boss"]).status_code == 404
     assert c.post(f"/api/clubs/{cid}/members", json={"username": "bob", "role": "executive"}, headers=h["ada"]).status_code == 409
     assert c.post(f"/api/clubs/{cid}/invitations/{invite_id}/decision", json={"approve": True}, headers=h["bob"]).json()["status"] == "accepted"
     assert c.get(f"/api/clubs/{cid}", headers=h["bob"]).status_code == 200
-    assert c.post(f"/api/clubs/{cid}/receipts", json={"data_url": PDF(b"accepted")}, headers=h["bob"]).status_code == 201
+    assert receipt(c, {"ada": h["bob"]}, cid, b"%PDF-accepted").status_code == 201
     assert c.get("/api/clubs/mine", headers=h["bob"]).json()["items"][0]["members"][c.app.state.ctx.uid("bob")] == "treasurer"
     assert c.post(f"/api/clubs/{cid}/invitations/{invite_id}/decision", json={"approve": True}, headers=h["bob"]).status_code == 404
     assert c.get("/api/clubs/invitations", headers=h["bob"]).json()["items"] == []

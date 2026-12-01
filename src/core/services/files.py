@@ -1,4 +1,4 @@
-"""Authorized adapters for legacy encrypted document records."""
+"""Authorized adapters for protected document references."""
 from __future__ import annotations
 
 from dataclasses import dataclass

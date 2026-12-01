@@ -4,8 +4,6 @@ Money is always integer cents. Rates are basis points (1300 = 13%). Expenses onl
 """
 from __future__ import annotations
 
-import base64
-import hashlib
 import re
 import secrets
 from collections import defaultdict
@@ -21,14 +19,13 @@ from core.permissions import (
 )
 from core.security import clean_text
 from core.services.email import EmailDeliveryUnknown, EmailNotConfigured
-from core.services.receipt_storage import TORONTO, academic_year
+from core.services.receipt_storage import TORONTO, ReceiptIntegrityError, academic_year
 
 from .membership import COL_MEMBERS, ClubDirectory, COL_REQUESTS, member_key, member_record, membership_router, ordinary_member, scoped_role
 
 name = "clubs"
 ROLES = ("owner", "treasurer", "executive")
 FINANCE_ROLES = ("owner", "treasurer")
-RECEIPT_TYPES = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp", "pdf": "application/pdf"}
 CLUB_STATUSES = {"pending", "approved", "rejected", "expired"}
 TRANSACTION_STATUSES = {"pending", "approved", "rejected"}
 
@@ -108,10 +105,6 @@ class TxIn(BaseModel):
 class GrantIn(BaseModel):
     amount_cents: int = Field(gt=0, le=100_000_000)
     note: str = Field("", max_length=500)
-
-
-class ReceiptIn(BaseModel):
-    data_url: str
 
 
 class ClubsModule:
@@ -224,7 +217,6 @@ class ClubsModule:
         expense_approvals_large = services.settings["expense_approvals_large"]
         expense_large_cents = services.settings["expense_large_cents"]
         default_tax_bps = services.settings["default_tax_bps"]
-        max_receipt_bytes = services.settings["max_receipt_bytes"]
         verified, admin = services.auth.require_verified(), services.auth.require_permission(PERM_CLUBS_MANAGE)
         finance = services.auth.require_permission(PERM_CLUBS_FINANCE)
 
@@ -484,31 +476,6 @@ class ClubsModule:
                 return JSONResponse(result, status_code=202)
             return result
 
-        @r.post("/clubs/{cid}/receipts", status_code=201)
-        def upload_receipt(cid: str, b: ReceiptIn, a: dict = verified):
-            c = club(cid)
-            member(c, a["uuid"], FINANCE_ROLES)
-            if services.club_receipts.bucket_configuration()["enabled"]:
-                raise HTTPException(409, "use an encrypted receipt upload grant")
-            m = re.fullmatch(r"data:(?:image/(jpeg|png|webp)|application/(pdf));base64,([A-Za-z0-9+/=]+)", b.data_url)
-            if not m:
-                raise HTTPException(422, "receipt must be a base64 jpeg/png/webp/pdf data URL")
-            try:
-                raw = base64.b64decode(m.group(3), validate=True)
-            except ValueError as exc:
-                raise HTTPException(422, "receipt could not be decoded") from exc
-            if len(raw) > max_receipt_bytes:
-                raise HTTPException(413, "receipt too large")
-            digest = hashlib.sha256(raw).hexdigest()
-            for old in S.list("receipts", club_id=cid, sha256=digest):
-                raise HTTPException(409, {"error": "duplicate receipt", "id": old["id"]})
-            rid = secrets.token_hex(8)
-            services.club_receipts.create(
-                {"id": rid, "club_id": cid, "sha256": digest, "data_url": b.data_url, "by": a["uuid"],
-                 "at": services.now(), "transaction_id": None})
-            services.audit.record(a["uuid"], "receipt.uploaded", f"club:{cid}", None, None, {"receipt": rid, "sha256": digest})
-            return {"id": rid, "sha256": digest}
-
         @r.get("/clubs/{cid}/receipts/{rid}")
         def get_receipt(cid: str, rid: str, a: dict = services.auth.require_user()):
             c, rc = club(cid), S.get("receipts", rid)
@@ -522,6 +489,8 @@ class ClubsModule:
                 raise HTTPException(404, "unknown receipt") from exc
             except PermissionError as exc:
                 raise HTTPException(403, "not permitted for this club") from exc
+            except ReceiptIntegrityError as exc:
+                raise HTTPException(503, "receipt is unavailable") from exc
             return {**{k: v for k, v in rc.items() if k != "storage"}, "data_url": data_url}
 
         # ---------------- ledger ----------------

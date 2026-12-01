@@ -4,6 +4,7 @@ import { BankingView } from "@utsu/portal";
 import SapBankingView from "../../../../../../sabp/frontend/views/SapBankingView.svelte";
 import { session } from "../../../lib/session.svelte.js";
 import { bankingStatus, clearBankingStatus, loadBankingStatus } from "../../profile/state/banking.svelte.js";
+import * as bucket from "../../../lib/bucket.js";
 
 vi.mock("../../../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
 import { api } from "@utsu/portal";
@@ -23,16 +24,16 @@ beforeEach(() => {
   session.me = null;
   clearBankingStatus();
 });
-afterEach(() => { cleanup(); api.mockReset(); });
+afterEach(() => { cleanup(); api.mockReset(); vi.restoreAllMocks(); });
 
 describe("banking information verification page", () => {
   it("asks the applicant to re-enter details and upload a void cheque PDF", async () => {
     session.token = "t";
     session.me = member;
+    vi.spyOn(bucket, "uploadBucketFile").mockResolvedValue("bucket:cheque");
     history.replaceState(null, "", "/#sap-banking=tok123");
     api.mockImplementation(async path => path === "/profile/financial"
       ? { status: "reverify_requested", expires_at: 2e9 }
-      : path === "/files/bucket?purpose=cheque" ? { enabled: false }
       : { status: "reverify_received" });
     render(SapBankingView);
     expect(await screen.findByText("We could not verify the banking information you gave us.")).toBeInTheDocument();
@@ -52,7 +53,7 @@ describe("banking information verification page", () => {
     const [path, opts] = api.mock.calls.find(([, o]) => o?.method === "PUT");
     expect(path).toBe("/sap/banking/reverify");
     expect(opts.body).toMatchObject({ institution_number: "002", transit_number: "12345", account_number: "999888", token: "tok123" });
-    expect(opts.body.void_cheque).toMatch(/^data:application\/pdf;base64,/);
+    expect(opts.body.void_cheque).toBe("bucket:cheque");
     expect(location.hash).toBe("");
   });
 

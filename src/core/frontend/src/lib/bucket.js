@@ -1,5 +1,4 @@
 import { api } from "./api.js";
-import { readFileAsDataUrl } from "./file.js";
 
 const PURPOSES = ["identity", "recovery", "agm", "cheque"];
 const base64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes)));
@@ -48,7 +47,7 @@ async function uploadFiles(purpose, files, { authorization = {} } = {}) {
   const query = new URLSearchParams({ purpose });
   const config = await api(`${bucket}?${query}`);
   if (config?.enabled === false) {
-    return Promise.all(files.map(file => typeof file === "string" ? file : readFileAsDataUrl(file)));
+    throw new Error("Encrypted file uploads are not configured.");
   }
   if (config?.enabled !== true || !config.public_key) throw new Error("File upload configuration is invalid.");
   if (!globalThis.crypto?.subtle || !crypto.randomUUID) throw new Error("Encrypted uploads require a secure browser context.");
@@ -58,7 +57,7 @@ async function uploadFiles(purpose, files, { authorization = {} } = {}) {
   for (const input of files) {
     const { ciphertext, ...envelope } = await encryptBucketFile(asBlob(input), publicKey, `utsu-file-v1:${purpose}`);
     const { url, headers, completion_token } = await api(bucket, { method: "POST", body: {
-      ...authorization, ...envelope, purpose,
+      ...authorization, ...envelope, purpose, ...(config.key_id && { key_id: config.key_id }),
     } });
     const response = await fetch(url, { method: "PUT", headers, body: ciphertext, credentials: "omit", redirect: "error" });
     if (!response.ok) throw new Error(`Encrypted file upload failed (${response.status}).`);
@@ -69,7 +68,6 @@ async function uploadFiles(purpose, files, { authorization = {} } = {}) {
   return references;
 }
 
-// Only an explicitly disabled bucket falls back to the existing data URL fields.
 export async function uploadBucketFile(purpose, file, options) {
   return (await uploadFiles(purpose, [file], options))[0];
 }

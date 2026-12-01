@@ -263,7 +263,7 @@ def test_clubs_typed_manifest_and_receipt_capabilities_are_scoped():
     ctx = app.state.ctx
     receipt_service = _plugin_services(ctx, manifest).club_receipts
     assert receipt_service is not ctx.services["receipt_storage"]
-    assert callable(receipt_service.create) and callable(receipt_service.read)
+    assert callable(receipt_service.grant_bucket) and callable(receipt_service.read)
     assert not any(hasattr(receipt_service, attribute) for attribute in ("settings", "root", "crypter", "migrate", "archive"))
 
 

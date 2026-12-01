@@ -1,6 +1,7 @@
 """testing/seed_portal.py is an external client: it must work against a portal it can only reach over HTTP."""
 import threading
 import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,8 @@ from core.mailer import SMTPMailer
 from core.services.roster import get_trunc_id
 from core.settings import Settings
 from senate.module import PREFERENCES
+from test_portal import _TEST_PEM, _TestBucket
+from core.services.bucket_files import BucketFiles
 
 TESTING = Path(__file__).resolve().parents[2] / "testing"
 ROSTER = 500  # the generator's minimum: its SABP export needs that many students
@@ -43,8 +46,44 @@ class RunningPortal:
         self.server.install_signal_handlers = lambda: None
         self.thread = threading.Thread(target=self.server.run, daemon=True)
         self.sink = sink
+        self.worker_stop = threading.Event()
+        self.worker_error = None
 
     def __enter__(self):
+        bucket = _TestBucket()
+
+        class BucketHandler(BaseHTTPRequestHandler):
+            def do_PUT(self):
+                bucket.objects[self.path.lstrip("/")] = self.rfile.read(int(self.headers["Content-Length"]))
+                self.send_response(200)
+                self.end_headers()
+
+            def log_message(self, *_args):
+                pass
+
+        self.bucket_server = ThreadingHTTPServer(("127.0.0.1", 0), BucketHandler)
+        self.bucket_thread = threading.Thread(target=self.bucket_server.serve_forever, daemon=True)
+        self.bucket_thread.start()
+        bucket_port = self.bucket_server.server_address[1]
+        bucket.sign = lambda key, checksum, size, lifetime: {
+            "url": f"http://127.0.0.1:{bucket_port}/{key}", "headers": {}}
+        ctx = self.app.state.ctx
+        ctx.settings.bucket_name = "synthetic"
+        ctx.settings.bucket_key = _TEST_PEM
+        ctx.settings.bucket_uploads = True
+        ctx.settings.bucket_rotation_days = 1
+        service = BucketFiles(ctx, bucket)
+        ctx.services["bucket_files"] = service
+
+        def verify():
+            try:
+                while not self.worker_stop.wait(0.05):
+                    service.verify_requested()
+            except Exception as exc:
+                self.worker_error = exc
+
+        self.worker_thread = threading.Thread(target=verify, daemon=True)
+        self.worker_thread.start()
         self.thread.start()
         deadline = time.monotonic() + 20
         while not self.server.started:
@@ -57,6 +96,13 @@ class RunningPortal:
     def __exit__(self, *exc):
         self.server.should_exit = True
         self.thread.join(timeout=10)
+        self.worker_stop.set()
+        self.worker_thread.join(timeout=10)
+        self.bucket_server.shutdown()
+        self.bucket_server.server_close()
+        self.bucket_thread.join(timeout=10)
+        if self.worker_error:
+            raise self.worker_error
 
     @property
     def store(self):

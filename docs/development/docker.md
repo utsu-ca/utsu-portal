@@ -25,10 +25,8 @@ docker compose --env-file secrets/dev.env -p utsu-portal-dev \
 Open http://127.0.0.1:5173/static/ and sign in as `admin@dev-local.test` or another `<role>@dev-local.test` account.
 The dev override disables Turnstile and routes email to the [local inbox](http://127.0.0.1:8025/) instead of
 sending it externally. Request a one-time sign-in code in the portal, then open the inbox to read it.
-Club receipt blobs persist encrypted in the `portal-receipt-files` volume. The optional `storage` profile adds a
-nightly migration/archive worker; archive transfers are disabled by default. Use the
-[cold-storage overlay and setup](../../wiki/Deployment.md#upload-quotas-and-cold-receipt-storage) when connecting
-an SFTP archive node. Never remove that volume independently of the database.
+Encrypted uploads persist in the local bucket volume; its encryption key is stored in a separate named volume.
+Keep both volumes together with the database.
 It also enables the experimental student aid review queue for testing; it is not a complete committee process.
 `applicant+1@dev-local.test` through `applicant+3@dev-local.test` have no staff roles.
 Restarting the portal keeps existing dev accounts and their IDs; no database reset is needed.
@@ -43,6 +41,10 @@ Restarting the portal keeps existing dev accounts and their IDs; no database res
 | `redis` | Shared events and rate limits across portal processes. | Internal only |
 | `mail-sink` | Captures sign-in codes and other mail without relaying. SMTP is internal only; messages are kept in memory. | `127.0.0.1:8025` (`PORTAL_MAIL_INBOX_PORT`) |
 | `bucket` | RustFS S3-compatible service for synthetic development files; data persists in `dev-bucket-data`. | `127.0.0.1:19001` (`PORTAL_BUCKET_DEV_PORT`) |
+| `bucket-key-init` | Creates the persistent development RSA key if absent. | Internal only |
+| `bucket-init` | Creates the development bucket and enables versioning and browser CORS. | Internal only |
+| `bucket-worker` | Verifies queued encrypted uploads. | Internal only |
+| `bucket-cleanup` | Cleans up abandoned bucket uploads. | Internal only |
 | `jaeger` | Receives OpenTelemetry traces; search for `utsu-portal` after making a portal API request. Trace storage is in memory. | `127.0.0.1:16686` (`PORTAL_JAEGER_PORT`) |
 | `prometheus` | Receives OpenTelemetry HTTP metrics and retains them for seven days in a named volume. | `127.0.0.1:9090` (`PORTAL_PROMETHEUS_PORT`) |
 | `elasticsearch` | Single-node log search backend with persistent named-volume storage and a 1 GiB memory limit (512 MiB JVM heap). | `127.0.0.1:9200` (`PORTAL_ELASTICSEARCH_PORT`) |
@@ -65,15 +67,16 @@ docker compose --env-file secrets/dev.env -p utsu-portal-dev \
 
 The dev stack starts RustFS with the synthetic credentials `portal-test` / `portal-test-only`.
 It is for local synthetic data only: never expose it publicly or use it for production or sensitive data.
-The named volume persists across ordinary restarts and `down`; `down -v` deletes it.
-Do not delete the bucket volume independently of a database containing references to its objects.
+The dev override enables uploads and provisions a versioned `portal-dev` bucket, exact-origin CORS,
+a persistent RSA key, a verifier and a cleanup worker. Browser PUT URLs use the loopback endpoint;
+trusted API and worker reads use the internal Compose address. The bucket, key and database volumes
+persist across ordinary restarts and `down`; `down -v` deletes them. Never remove one independently:
+losing the key or bucket makes stored files unreadable.
+Upload keys rotate on demand after 90 days by default (`PORTAL_BUCKET_ROTATION_DAYS`); the persistent
+root key and encrypted key history must be retained for old files.
 
-Starting the bucket does **not** enable or configure portal uploads, create a bucket, configure CORS or
-run a verifier. Those remain explicit deployment steps; see [encrypted direct-to-bucket files](../../wiki/Deployment.md#encrypted-direct-to-bucket-files).
-The loopback endpoint is accessible from the host, not from the portal container: setting its endpoint to
-`http://127.0.0.1:19001` inside Compose would point back at the portal container. A full browser-to-bucket
-setup requires an endpoint reachable at the same signed origin by browser and worker, plus the key, bucket
-versioning, CORS and scheduled verifier described in that guide.
+Production remains disabled by default and requires separate secure configuration; see
+[encrypted direct-to-bucket files](../../wiki/Deployment.md#encrypted-direct-to-bucket-files).
 
 Start just the bucket and run the live S3 contract and upload-flow checks against temporary test buckets:
 
@@ -87,10 +90,24 @@ TEST_RECEIPT_BUCKET_ENDPOINT=http://127.0.0.1:19001 \
 Change the endpoint port if `PORTAL_BUCKET_DEV_PORT` is overridden. These tests use temporary buckets;
 the separate [disposable bucket test service](../../docker-compose-bucket-test.yml) remains available.
 
+### Upload lifecycle and troubleshooting
+
+The browser encrypts the file, obtains upload authorization, PUTs its ciphertext to the bucket, and requests
+completion. The bucket worker verifies the object and makes its reference available to the
+submitting form. Unattached uploads eventually expire and are removed by the cleanup worker; completed
+receipts are retained. The development browser waits up to one minute for verification.
+
+If completion remains in `verifying`, check `bucket-worker`, `bucket`, and `bucket-init` with Compose logs.
+The worker retries temporary bucket errors on its next run (every two seconds in the dev stack), until the
+upload grant expires. Check that the bucket and key volumes and database belong to the same project, and
+that the browser-facing and internal bucket endpoints are reachable from their respective containers.
+A missing object or failed integrity check is terminal: submit a new upload after correcting the cause.
+Do not delete the persistent volumes to troubleshoot an existing upload.
+
 ## Local observability
 
-The dev override already contains the complete local backend stack; do not combine it with the older
-`docker-compose-observability.yml` integration example. All published dev ports bind to loopback.
+The base Compose file plus the dev override is the single supported local observability stack.
+All published dev ports bind to loopback.
 Elasticsearch authentication is disabled for local synthetic data only. Do not expose this stack publicly or
 send production, personal, or financial data to it.
 
@@ -131,7 +148,7 @@ For a host Python environment, install `python -m pip install -e '.[observabilit
 | `OTEL_METRIC_EXPORT_INTERVAL` | Metric export interval in milliseconds, default `5000`. |
 
 Instrumentation covers HTTP requests (excluding health/readiness probes), the shared encrypted store boundary,
-legacy file operations, receipt creation/reads, SMTP delivery, split-auth HTTP calls, and maintenance runs.
+receipt verification/reads, SMTP delivery, split-auth HTTP calls, and maintenance runs.
 Requests use route templates, not raw URLs. W3C `traceparent` propagates across split-auth requests;
 incoming baggage and tracestate are deliberately not forwarded. Browser tracing and third-party library
 auto-instrumentation are not enabled.

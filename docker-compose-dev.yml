@@ -1,4 +1,14 @@
 # Use with docker-compose.yml in a separate Compose project and start with --watch.
+x-dev-bucket-environment: &dev-bucket-environment
+  PORTAL_BUCKET_UPLOADS: "1"
+  PORTAL_BUCKET: portal-dev
+  PORTAL_BUCKET_ENDPOINT: "http://127.0.0.1:${PORTAL_BUCKET_DEV_PORT:-19001}"
+  PORTAL_BUCKET_INTERNAL_ENDPOINT: http://bucket:9000
+  PORTAL_BUCKET_KEY_FILE: /app/dev-bucket-key/key.pem
+  PORTAL_BUCKET_ROTATION_DAYS: "${PORTAL_BUCKET_ROTATION_DAYS:-90}"
+  AWS_ACCESS_KEY_ID: portal-test
+  AWS_SECRET_ACCESS_KEY: portal-test-only
+
 services:
   portal:
     build:
@@ -9,6 +19,7 @@ services:
       - -ec
       - exec uvicorn --app-dir /app/testing --factory dev_app:create_dev_app --host 0.0.0.0 --port 8080 --no-server-header
     environment:
+      <<: *dev-bucket-environment
       PYTHONPATH: /app/src
       PORTAL_DEV_ADMIN: "1"
       # Auth endpoints allow 30 requests a minute per client; testing/seed_portal.py waits for that. Set 0 to seed quickly.
@@ -30,10 +41,15 @@ services:
         condition: service_healthy
       otel-collector:
         condition: service_started
+      bucket-key-init:
+        condition: service_completed_successfully
+      bucket-init:
+        condition: service_completed_successfully
     volumes:
       - ./src:/app/src:ro
       - ./testing:/app/testing:ro
       - ./data:/app/data:ro
+      - dev-bucket-key:/app/dev-bucket-key:ro
     healthcheck:
       start_period: 120s
     develop:
@@ -71,18 +87,87 @@ services:
     volumes:
       - dev-bucket-data:/data
 
-  receipt-maintenance:
+  bucket-key-init:
+    image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
     build:
+      context: .
+      dockerfile: Dockerfile
       args:
         PORTAL_EXTRA_DEPS: ",container-dev"
+    user: "0"
+    command: ["python", "/app/testing/dev_bucket_setup.py", "key"]
+    volumes:
+      - ./testing/dev_bucket_setup.py:/app/testing/dev_bucket_setup.py:ro
+      - dev-bucket-key:/app/dev-bucket-key
+
+  bucket-init:
+    image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PORTAL_EXTRA_DEPS: ",container-dev"
+    command: ["python", "/app/testing/dev_bucket_setup.py", "bucket"]
     environment:
-      PORTAL_TELEMETRY_ENABLED: "1"
-      OTEL_SERVICE_NAME: utsu-receipt-maintenance
-      PORTAL_ENVIRONMENT: local
-      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      <<: *dev-bucket-environment
+      PORTAL_BASE_URL: "http://127.0.0.1:${PORTAL_WEB_PORT:-5173}"
+    volumes:
+      - ./testing/dev_bucket_setup.py:/app/testing/dev_bucket_setup.py:ro
     depends_on:
-      otel-collector:
+      bucket:
         condition: service_started
+
+  bucket-worker:
+    image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PORTAL_EXTRA_DEPS: ",container-dev"
+    command: ["sh", "-ec", "while :; do python -m core.bucket_verify || echo 'Bucket verification failed' >&2; sleep 2; done"]
+    environment: &dev-bucket-worker-environment
+      <<: *dev-bucket-environment
+      PYTHONPATH: /app/src
+      PORTAL_SECRET: "${PORTAL_SECRET:?Set a stable PORTAL_SECRET}"
+      PORTAL_STORE: sql
+      DATABASE_URL: "postgresql+psycopg://portal:${PORTAL_DB_PASSWORD:?Set PORTAL_DB_PASSWORD}@postgres:5432/portal"
+      PORTAL_REDIS_URL: redis://redis:6379
+      PORTAL_DEV_ADMIN: "1"
+      PORTAL_BASE_URL: "http://127.0.0.1:${PORTAL_WEB_PORT:-5173}"
+    volumes:
+      - ./src:/app/src:ro
+      - dev-bucket-key:/app/dev-bucket-key:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      bucket-key-init:
+        condition: service_completed_successfully
+      bucket-init:
+        condition: service_completed_successfully
+
+  bucket-cleanup:
+    image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PORTAL_EXTRA_DEPS: ",container-dev"
+    command: ["sh", "-ec", "while :; do python -m core.bucket_maintenance || echo 'Bucket cleanup failed' >&2; sleep 3600; done"]
+    environment: *dev-bucket-worker-environment
+    volumes:
+      - ./src:/app/src:ro
+      - dev-bucket-key:/app/dev-bucket-key:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      bucket-key-init:
+        condition: service_completed_successfully
+      bucket-init:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -232,6 +317,7 @@ configs:
 
 volumes:
   dev-bucket-data:
+  dev-bucket-key:
   dev-prometheus-data:
   dev-grafana-data:
   dev-elasticsearch-data:

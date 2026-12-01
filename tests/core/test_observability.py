@@ -74,15 +74,13 @@ def telemetry(monkeypatch):
 
 def test_request_storage_log_trace_metrics_and_privacy(telemetry, tmp_path):
     from opentelemetry.trace import SpanKind
-    from core.filesvc import FileHandler, LocalFileStorage
-
     runtime, spans, logs, metrics = telemetry
     app = FastAPI()
-    storage = FileHandler(LocalFileStorage(str(tmp_path)))
 
     @app.post("/uploads/{upload_id}")
     def upload(upload_id: str):
-        storage.upload(io.BytesIO(b"private-file-content"), upload_id)
+        with observability.operation("storage.upload"):
+            (tmp_path / upload_id).write_bytes(b"private-file-content")
         return {"ok": True}
 
     observability.instrument_fastapi(app)

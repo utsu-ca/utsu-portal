@@ -38,7 +38,7 @@ it.each(["identity", "recovery", "agm", "cheque"])("encrypts %s files with fresh
   fetchMock.mockImplementation(async (path, init) => {
     if (path.startsWith(`${bucket}?`)) {
       expect(Object.fromEntries(new URLSearchParams(path.split("?")[1]))).toEqual({ purpose });
-      return json({ enabled: true, public_key: publicKey });
+      return json({ enabled: true, public_key: publicKey, key_id: "a".repeat(64) });
     }
     if (path === bucket) {
       uploads.push(JSON.parse(init.body));
@@ -77,6 +77,7 @@ it.each(["identity", "recovery", "agm", "cheque"])("encrypts %s files with fresh
       ...authorization, purpose, id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       size: raw.byteLength, media_type: "image/png", nonce: expect.stringMatching(/^[A-Za-z0-9+/]{16}$/),
       wrapped_key: expect.any(String),
+      key_id: "a".repeat(64),
       checksum: Buffer.from(await webcrypto.subtle.digest("SHA-256", ciphertext)).toString("base64"),
     });
     const key = await webcrypto.subtle.unwrapKey("raw", Buffer.from(payload.wrapped_key, "base64"), keys.privateKey,
@@ -140,11 +141,11 @@ it("stops pending verification after 60 seconds with no plaintext fallback", asy
     path === "/api/files/bucket/upload-id/complete" && init.body === "{}")).toBe(true);
 });
 
-it("preserves exact scan data URLs and reads files only when explicitly disabled", async () => {
+it("rejects uploads without a configured bucket", async () => {
   fetchMock.mockResolvedValue(json({ enabled: false }));
   vi.stubGlobal("crypto", undefined);
-  expect(await uploadScanShots("identity", { face: dataUrl, id_card: dataUrl })).toEqual({ face: dataUrl, id_card: dataUrl });
-  expect(await uploadBucketFile("cheque", file())).toBe(dataUrl);
+  await expect(uploadScanShots("identity", { face: dataUrl, id_card: dataUrl })).rejects.toThrow("not configured");
+  await expect(uploadBucketFile("cheque", file())).rejects.toThrow("not configured");
   expect(fetchMock).toHaveBeenCalledTimes(2);
   expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
     "/api/auth/files/bucket?purpose=identity", "/api/files/bucket?purpose=cheque",

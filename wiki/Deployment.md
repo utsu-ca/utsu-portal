@@ -92,7 +92,7 @@ revoke privileged portal roles as well, since existing sessions otherwise remain
 
 ## Database portability
 Everything goes through the `Store` interface (`get/put/delete/list/create/replace/page`; `create` and `replace` must be atomic). Built in:
-- **Firestore** (wrapped in `ChunkingStore`, which shards values over Firestore's 1 MiB document limit, e.g. receipts and scans).
+- **Firestore** (wrapped in `ChunkingStore`, which shards values over Firestore's 1 MiB document limit).
 - **SQL** via SQLAlchemy: the `portal_docs(col, id, body)` table and auxiliary page-index tables are created automatically, so there are no schema migrations.
   - Supabase / any PostgreSQL: `PORTAL_STORE=sql:postgresql+psycopg://USER:PASS@HOST:5432/DB` (psycopg is in the image).
   - Azure SQL / SQL Server: `sql:mssql+pyodbc://...?driver=ODBC+Driver+18+for+SQL+Server` (install `pyodbc` and the ODBC driver in a derived image).
@@ -110,9 +110,8 @@ by Firestore before enabling those list endpoints in production.
 ## Encrypted direct-to-bucket files
 
 Club receipts, account activation and recovery scans, AGM scans, and banking re-verification cheques
-can use browser-to-bucket uploads. `PORTAL_BUCKET_UPLOADS` defaults to `0`; deployments without S3 need
-no new dependencies or configuration. Disabled deployments retain the existing data-URL upload paths.
-`FILE_STORAGE=s3` does not enable this workflow; the legacy streamed `FileHandler` is not used by portal uploads.
+use browser-to-bucket uploads. `PORTAL_BUCKET_UPLOADS` defaults to `0`; when disabled, functions requiring
+uploads are unavailable. There is no inline or filesystem fallback.
 
 1. The official browser client generates a fresh AES-256-GCM key and 12-byte nonce per file. Associated data
    binds the versioned upload ID and purpose. The file key is wrapped with the trusted service's RSA-OAEP-SHA-256
@@ -147,15 +146,31 @@ does not undo a successful upload or manufacture success. Deploy the same applic
   are enabled at startup. For serverless, use an external SQL database or Firestore, not ephemeral SQLite.
   Split auth and portal deployments also require the same persistent `PORTAL_QUOTA_STORE`.
 - Set `PORTAL_BUCKET`, `PORTAL_BUCKET_REGION` (default `us-east-1`), and optionally `PORTAL_BUCKET_ENDPOINT`
-  for compatible providers. The endpoint must be browser- and worker-reachable HTTPS; HTTP is accepted only for
+  for compatible providers. The endpoint must be browser-reachable HTTPS; HTTP is accepted only for
   loopback tests. The portal CSP permits connections to the configured endpoint origin, not arbitrary buckets.
   AWS defaults use the conventional AWS S3 bucket hostname; use an explicit endpoint for other partitions/domains.
+- Optionally set `PORTAL_BUCKET_INTERNAL_ENDPOINT` (and `PORTAL_RECEIPT_BUCKET_INTERNAL_ENDPOINT` for a separate
+  receipt bucket) to an HTTPS endpoint for trusted reads and cleanup. Signing always uses the public endpoint.
+  The local dev stack alone permits HTTP for its internal `bucket` hostname.
 - Allow bucket CORS `PUT` from the exact portal HTTPS origin with `Content-Type`, `If-None-Match`, and
   `x-amz-checksum-sha256`. Verify the provider enforces signed length, checksums and conditional writes.
-- Mount a dedicated RSA private key outside S3 and set `PORTAL_BUCKET_KEY_FILE`. The public SPKI key is published
-  by the API; the private key is used only for trusted verification and authorized reads. Retain the same key
-  across service replicas and workers. Back it up securely: loss or replacement without rewrapping existing envelopes
-  makes files unreadable. Automatic key rotation and managed-KMS key unwrapping are not implemented.
+- Mount a dedicated RSA private key outside S3 and set `PORTAL_BUCKET_KEY_FILE`. The API publishes the upload
+  public SPKI key; the root and retained private keys are available to trusted API and worker processes.
+  Retain the same root across service replicas and workers. Back it up securely: loss or replacement without rewrapping existing envelopes
+  makes files unreadable. Managed-KMS key unwrapping is not implemented.
+- To rotate upload encryption keys automatically, set `PORTAL_BUCKET_ROTATION_DAYS` to a positive number (for
+  example, `90`) on every API and worker using the same store and root key. Rotation is disabled by default.
+  The first upload configuration/grant after the interval atomically creates a new RSA key in the shared store;
+  keys from earlier generations remain available for verification and reads. In-flight clients may request
+  grants with the prior key for 15 minutes; later requests must fetch new configuration and retry. Deploy the
+  updated official browser client before enabling rotation. For a separate receipt bucket, set
+  `PORTAL_RECEIPT_BUCKET_ROTATION_DAYS` on all relevant services instead. If both use the same root and store,
+  use the same interval. Keep replica clocks synchronized. Custom stores must implement atomic `create` and
+  compare-and-swap `replace`.
+- Rotated private keys are encrypted in the application store with a key derived from the configured RSA root;
+  that root remains stable and is **not** automatically rotated. Keep it secret and back it up along with the
+  application store and bucket. Losing either the root or keyring can make files unreadable. Rotation does not
+  re-encrypt old objects or protect them against compromise of the root. Do not delete retained keyring entries.
 - Set `PORTAL_BUCKET_UPLOADS=1` only after the bucket, keys and verifier are configured. This enables every supported
   upload workflow, including receipts when no receipt-specific bucket is set. Receipt-only settings
   `PORTAL_RECEIPT_BUCKET`, `_REGION`, `_ENDPOINT`, `_KEY_FILE`, and `PORTAL_RECEIPT_BUCKET_UPLOADS`
@@ -169,10 +184,16 @@ does not undo a successful upload or manufacture success. Deploy the same applic
   cleanup credentials. It releases expired reservations and removes abandoned objects, retaining opaque ID
   tombstones against reuse. Generic objects are retained while referenced by media/banking records; after records
   are deleted/replaced they become cleanup candidates after a grace period. Receipts remain retained as financial records.
-  Existing rclone archiving ignores bucket receipts.
 - Rollback: disable new grants with the upload flag but retain bucket and key configuration for authorized reads
-  and cleanup. Existing database/local/cold records remain readable; no automatic migration or deletion of old files
-  occurs. The legacy filesystem adapters are compatibility code, not the backend for newly bucket-enabled uploads.
+  and cleanup. Legacy database/local/cold file records are ignored and are not readable or migrated. No automatic
+  deletion of old records or storage is performed.
+
+### Test credentials
+
+The local RustFS test service uses `portal-test` / `portal-test-only`; these are public, synthetic credentials
+for localhost testing only and must never be used for a production bucket. For a production-like test, provision
+a separate non-production bucket and short-lived, least-privilege credentials from its provider, then supply them
+through its workload identity or secret manager. The portal cannot create provider credentials for you.
 
 A modified client is outside the threat model: the signed request cannot prove encryption before the bucket receives a payload. The bucket can still withhold or delete encrypted objects. Recovery and availability require independent backups.
 
@@ -190,74 +211,20 @@ The test service has disposable memory-backed data and synthetic credentials onl
 and removes its own bucket and checks checksum, signed length, conditional overwrite and versioned reads.
 Run the same provider checks and a browser CORS smoke test against the intended production provider before enabling uploads.
 
-## Upload quotas and cold receipt storage
+## Upload quotas
 
-The portal, not rclone, owns authorization, audit records, file IDs and quota reservations.
+The portal owns authorization, audit records, file IDs and quota reservations.
 Defaults are 15,000,000 decoded bytes per person and 1 GiB per club approved academic year,
 capped at 10 GiB. A club has at least the starting allocation while pending. Only distinct approved years
 count; elapsed time and rejected renewals do not. Existing clubs retain their known approval year; lost historical
 renewals cannot be inferred and must be restored from verified registration records into `registered_years`.
 Changing `PORTAL_CLUB_STORAGE_YEAR_BYTES` changes the annual increment, not the fixed 10 GiB ceiling.
-`PORTAL_USER_STORAGE_BYTES` changes the personal quota. Base64, encryption overhead and duplicate hot/cold copies
-are not charged; archived originals are. Over-quota legacy records remain readable, deletable and migratable,
-but cannot increase their usage.
-
-The optional receipt pilot stores encrypted opaque blobs outside the database. Receipt metadata retains owner,
-decoded size, content and ciphertext checksums, upload academic year (September boundary, Toronto), storage tier,
-and last successful access. It preserves IDs, permissions, audit reads, de-duplication and transaction links.
-The old `FILE_STORAGE` adapter is not used by portal uploads.
+`PORTAL_USER_STORAGE_BYTES` changes the personal quota. Encryption overhead is not charged.
 
 | Setting | Purpose |
 |---|---|
 | `PORTAL_QUOTA_STORE` (or `_FILE`) | Persistent shared `Store` URI; required for split auth and portal deployments. Both services must use the **same** URI even when their application databases differ. |
-| `PORTAL_RECEIPT_STORAGE_PATH` | Private durable hot directory shared by portal replicas and the worker. Unset keeps existing database storage. Compose supplies a named volume automatically. |
-| `PORTAL_RECEIPT_COLD_REMOTE` | rclone `remote:path`, e.g. `archive:/srv/portal-receipts` on a private SFTP node. |
-| `PORTAL_RECEIPT_ARCHIVE_ENABLED` | Defaults to `0`: report candidates without copying/deleting. Set to `1` for scheduled archiving. |
-| `RCLONE_CONFIG` | rclone config path, mounted read-only into both portal and worker (cold reads also use rclone). |
-
-For a local storage node, use an SSH/SFTP server with a dedicated restricted account and a durable archive disk;
-no custom Node server or publicly accessible rclone API is needed. Configure an rclone SFTP remote, including a
-verified host key/known-hosts file. Prefer SFTP (or explicitly configured FTPS), never plaintext FTP for receipts.
-Keep its credentials and SSH files in `secrets/storage`, not in source control; paths in rclone config must refer
-to their container locations under `/run/secrets/storage`. Restrict host/container access so UID 10001 can read
-the config and key files; do not make keys world-readable. The storage node needs adequate disk space and backups.
-
-With the Compose deployment:
-
-1. Create `secrets/storage/rclone.conf` with your `archive` remote using `rclone config`; include required key and
-   known-hosts files in that directory. Set `PORTAL_RECEIPT_COLD_REMOTE` in your existing environment file.
-2. Start the portal with the cold-storage mount and optional nightly worker:
-
-   ```sh
-   docker compose --env-file secrets/dev.env -f docker-compose.yml -f docker-compose-storage.yml \
-     --profile storage up --build -d
-   ```
-
-   Include `-f docker-compose-dev.yml` for the development stack. Migration runs nightly even in report-only
-   mode, moving legacy database receipts to encrypted hot files; new non-bucket uploads use the hot volume.
-3. Inspect migration/archive candidates without enabling deletion:
-
-   ```sh
-   docker compose --env-file secrets/dev.env -f docker-compose.yml -f docker-compose-storage.yml \
-     run --rm receipt-maintenance python -m core.receipt_maintenance --migrate
-   ```
-
-4. After checking the report, testing the remote and backing up the hot directory/database, set
-   `PORTAL_RECEIPT_ARCHIVE_ENABLED=1` and recreate **both** portal and worker with the same Compose command.
-   For an immediate run, use the previous command with `--migrate --apply`.
-
-Candidates are receipts from any previous upload academic year **OR** receipts with no successful access for
-365 days. New/migrated receipts start with a current access timestamp when no historical timestamp exists.
-The worker copies, reads back and verifies the ciphertext, then compare-and-swaps the database tier before
-removing the hot original. Concurrent record changes retain the hot copy. An unavailable/corrupt remote records
-a per-receipt error and retains hot data; other candidates are still attempted and the job exits nonzero.
-A crash after committing the cold pointer leaves a redundant hot copy;
-the next applied job verifies cold storage again before cleaning it up.
-Cold downloads are authorized/audited through the portal and fail explicitly if the node is offline.
-This is tiering, **not a backup or a retention/deletion policy**; back up encryption keys, metadata and both tiers.
-
-With bucket uploads disabled, personal scans/cheques remain in their existing encrypted records.
-With bucket uploads enabled, those records contain references instead of file bytes. All upload writes reserve decoded-byte quota
+All upload writes reserve decoded-byte quota
 atomically in the shared quota store, so concurrent uploads cannot over-allocate. Lazy backfill accounts for legacy
 files at startup and before a new owner's first write. Stop uploads during the initial rollout; start both auth
 and portal against the shared quota store before reopening writes so both sets of historical files are counted.
@@ -273,8 +240,7 @@ python -m core.receipt_maintenance --reconcile-owner user:UUID --quota-scope all
 Use `club:ID` for clubs. For split deployments, run with the portal environment and `--quota-scope portal`, then
 with the auth-service environment and `--auth-service --quota-scope auth`; both share the same quota URI.
 Never reconcile while either service is accepting writes. Direct database edits bypass metering and also require
-offline reconciliation. Kubernetes deployments must mount the same persistent hot storage and rclone credentials
-in portal and worker pods; `emptyDir` or per-pod disks are not suitable. The provided split manifest expects a
+offline reconciliation. The provided split manifest expects a
 matching `quota-store` secret in both services; the separate quota database must be reachable by both.
 
 ## Moving off GCP

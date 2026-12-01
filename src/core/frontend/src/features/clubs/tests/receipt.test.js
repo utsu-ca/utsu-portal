@@ -35,13 +35,10 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("uses the legacy data URL upload only when the bucket is explicitly disabled", async () => {
-  fetchMock.mockResolvedValueOnce(json({ enabled: false })).mockResolvedValueOnce(json({ id: "legacy" }));
-  expect(await uploadReceipts("c1", [receipt()])).toEqual(["legacy"]);
-  expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([bucket, receipts]);
-  expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: "POST", body: JSON.stringify({
-    data_url: `data:application/pdf;base64,${Buffer.from(raw).toString("base64")}`,
-  }) });
+it("does not upload receipts when the bucket is disabled", async () => {
+  fetchMock.mockResolvedValueOnce(json({ enabled: false }));
+  await expect(uploadReceipts("c1", [receipt()])).rejects.toThrow("not configured");
+  expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([bucket]);
 });
 
 it.each([false, true])("waits for the receipt worker before returning an ID (times out: %s)", async timesOut => {
@@ -50,9 +47,11 @@ it.each([false, true])("waits for the receipt worker before returning an ID (tim
   const completionStarted = new Promise(resolve => { markCompletion = resolve; });
   let id, completionCalls = 0;
   fetchMock.mockImplementation(async (path, init) => {
-    if (path === bucket && !init.method) return json({ enabled: true, public_key: publicKey });
+    if (path === bucket && !init.method) return json({ enabled: true, public_key: publicKey, key_id: "a".repeat(64) });
     if (path === bucket) {
-      id = JSON.parse(init.body).id;
+      const envelope = JSON.parse(init.body);
+      expect(envelope.key_id).toBe("a".repeat(64));
+      id = envelope.id;
       return json({ url, headers });
     }
     if (path === url) return { ok: true };

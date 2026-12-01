@@ -10,6 +10,7 @@ from core.mailer import Mailer, OutboxMailer
 from core.services.fees import TORONTO
 from core.settings import Settings
 from test_financial_profiles import BANK, account
+from test_portal import _upload_test_file
 
 
 def at(year, month, day):
@@ -212,8 +213,10 @@ def test_incorrect_banking_is_reverified_from_the_refund_queue_before_payout(env
 
     new = {"institution_number": "002", "transit_number": "54321", "account_number": "111222"}
     cheque = b"%PDF-1.4\n%%EOF"
+    cheque_ref = _upload_test_file(c, people["ann"], "cheque",
+                                   "data:application/pdf;base64," + base64.b64encode(cheque).decode())
     submitted = c.put("/api/profile/financial/reverify", headers=people["ann"], json={
-        **new, "token": token, "void_cheque": "data:application/pdf;base64," + base64.b64encode(cheque).decode()})
+        **new, "token": token, "void_cheque": cheque_ref})
     assert submitted.json() == {"status": "reverify_received"}
     queue = c.get("/api/finance/fees/refunds?status=refund_approved", headers=people["finance"]).json()["items"]
     assert queue[0]["banking_status"] == "reverify_received"

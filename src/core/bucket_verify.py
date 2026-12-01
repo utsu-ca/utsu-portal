@@ -30,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     if not counts:
         raise RuntimeError("bucket verification requires bucket configuration")
     print(json.dumps(counts))
-    return int(any(result["failed"] for result in counts.values()))
+    return int(any(result["failed"] or result["retrying"] for result in counts.values()))
 
 
 if __name__ == "__main__":

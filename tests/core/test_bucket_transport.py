@@ -7,7 +7,31 @@ from uuid import uuid4
 
 import pytest
 
-from core.filesvc.buckets import S3Bucket
+from core.filesvc.buckets import BucketError, BucketUnavailable, S3Bucket
+
+
+def test_bucket_read_distinguishes_missing_object_from_provider_outage(monkeypatch):
+    from botocore.exceptions import EndpointConnectionError
+    from botocore.stub import Stubber
+
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    bucket = S3Bucket("synthetic", "us-east-1", "http://127.0.0.1:19000")
+    with Stubber(bucket.client) as stub:
+        stub.add_client_error("get_object", service_error_code="NoSuchKey", http_status_code=404)
+        with pytest.raises(BucketError) as missing:
+            bucket.read("missing", 10)
+        assert not isinstance(missing.value, BucketUnavailable)
+        stub.add_client_error("get_object", service_error_code="SlowDown", http_status_code=503)
+        with pytest.raises(BucketUnavailable):
+            bucket.read("busy", 10)
+
+    def unavailable(**kwargs):
+        raise EndpointConnectionError(endpoint_url="http://127.0.0.1:19000")
+
+    monkeypatch.setattr(bucket.client, "get_object", unavailable)
+    with pytest.raises(BucketUnavailable):
+        bucket.read("offline", 10)
 
 
 def test_presigned_bucket_contract(monkeypatch):
@@ -84,11 +108,17 @@ def test_real_bucket_upload_api_verifier_and_review(monkeypatch, tmp_path):
     try:
         transport.client.put_bucket_versioning(Bucket=name, VersioningConfiguration={"Status": "Enabled"})
         settings = Settings(secret="s" * 32, store=f"sqlite:{tmp_path / 'portal.sqlite'}",
-                            admin_emails=("boss@x.ca",), bucket_name=name, bucket_endpoint=endpoint, bucket_key=pem)
+                            admin_emails=("boss@x.ca",), bucket_name=name, bucket_endpoint=endpoint, bucket_key=pem,
+                            bucket_rotation_days=1)
         mail = OutboxMailer()
         client = TestClient(create_app(settings, mailer=mail))
         admin, user = setup_admin_and_user(client, mail)
         settings.bucket_uploads = True
+        keys = client.app.state.ctx.services["bucket_files"].keys
+        original = keys.current()
+        clock = keys.now()
+        keys.now = lambda: clock + 86400
+        assert keys.current().public_key().public_numbers() != original.public_key().public_numbers()
         raw = b"\x89PNG\r\n\x1a\nsynthetic-only"
         envelope, ciphertext = encrypted(client, "identity", raw, "image/png")
         object_key = f"files/v1/{envelope['id']}"
@@ -105,6 +135,7 @@ def test_real_bucket_upload_api_verifier_and_review(monkeypatch, tmp_path):
         monkeypatch.setenv("PORTAL_BUCKET_ENDPOINT", endpoint)
         monkeypatch.setenv("PORTAL_BUCKET_KEY", pem)
         monkeypatch.setenv("PORTAL_BUCKET_UPLOADS", "1")
+        monkeypatch.setenv("PORTAL_BUCKET_ROTATION_DAYS", "1")
         assert main(["--limit", "1"]) == 0
         reference = client.post(finish, json={}, headers=user).json()["reference"]
         response = client.post("/api/verification", json=scan(client, user, face=reference, id_card=reference),

@@ -11,7 +11,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.dirname(__file__))
-from test_portal import IMG, activate, login, register, scan  # noqa: E402
+from test_portal import IMG, _upload_test_file, activate, login, register, scan  # noqa: E402
 from core import create_app  # noqa: E402
 from core.mailer import OutboxMailer  # noqa: E402
 from core.settings import Settings  # noqa: E402
@@ -142,7 +142,9 @@ def uid(c, h, who):
 
 def submit_check(c, h, who):
     chal = c.get("/api/agm/verify/challenge", headers=h[who]).json()["challenge"]
-    response = c.post("/api/agm/verify", json={"face": IMG, "id_card": IMG, "challenge": chal}, headers=h[who])
+    face = _upload_test_file(c, h[who], "agm")
+    card = _upload_test_file(c, h[who], "agm")
+    response = c.post("/api/agm/verify", json={"face": face, "id_card": card, "challenge": chal}, headers=h[who])
     assert response.status_code == 201, response.text
     return response.json()
 

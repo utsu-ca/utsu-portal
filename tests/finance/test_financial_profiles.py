@@ -8,6 +8,7 @@ from core.mailer import OutboxMailer
 from core.services.banking import BankingRoutePolicy, banking_router
 from core.settings import Settings
 from core.store import MemoryStore
+from test_portal import _upload_test_file
 
 BANK = {"institution_number": "001", "transit_number": "12345", "account_number": "0009876"}
 
@@ -125,13 +126,16 @@ def test_sap_cheque_authorizer_is_absent_when_program_is_disabled():
     disabled = create_app(Settings(secret="s" * 32, enabled_plugins=()), store=inner, mailer=OutboxMailer())
     ctx = disabled.state.ctx
     account(ctx, "finance", roles=("sap_finance",))
+    student = account(ctx, "student")
+    cheque = _upload_test_file(TestClient(disabled), student, "cheque", "data:application/pdf;base64,JVBERi0=")
     ctx.store.put("financial_profiles", "student", {
         "uuid": "student", "status": "on_file",
-        "void_cheque": {"data_url": "data:application/pdf;base64,JVBERi0="},
+        "void_cheque": {"data_url": cheque},
     })
     with pytest.raises(PermissionError):
         ctx.files.read("sap_void_cheque", "student", "finance", "student")
 
     enabled = create_app(Settings(secret="s" * 32, enabled_plugins=("sap",)), store=inner, mailer=OutboxMailer())
+    enabled.state.ctx.services["bucket_files"] = ctx.services["bucket_files"]
     files = enabled.state.ctx.files.for_owner("sap", ("profile",))
     assert files.read("sap_void_cheque", "student", "finance", "student") == b"%PDF-"

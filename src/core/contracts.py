@@ -163,7 +163,6 @@ class FileService(Protocol):
 class ClubReceiptsService(Protocol):
     """Receipt creation and read access without exposing storage configuration or keys."""
 
-    def create(self, receipt: dict[str, Any]) -> None: ...
     def read(self, reference: str, club_id: str) -> bytes | None: ...
     def bucket_configuration(self) -> dict[str, Any]: ...
     def grant_bucket(self, club: str, actor: str, envelope: dict[str, Any]) -> dict[str, Any]: ...
@@ -186,9 +185,6 @@ class _UnavailableQuota:
 
 
 class _UnavailableClubReceipts:
-    def create(self, receipt: dict[str, Any]) -> None:
-        raise RuntimeError("core club receipt service is unavailable")
-
     def read(self, reference: str, club_id: str) -> bytes | None:
         raise RuntimeError("core club receipt service is unavailable")
 

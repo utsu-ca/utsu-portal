@@ -1,10 +1,15 @@
 import base64
+import hashlib
 import pytest
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from fastapi import HTTPException
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import padding, rsa
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from uuid import uuid4
 
 from core import create_app, formdef, security
 from core.contracts import SubmissionPolicy
@@ -17,7 +22,52 @@ from core.permissions import PERM_AGM_RSVP, PERM_SENATE_APPLY
 from core.services.roster import membership_session
 from core.settings import Settings
 
-IMG = "data:image/png;base64," + base64.b64encode(b"\x89PNG fake").decode()
+IMG = "data:image/png;base64," + base64.b64encode(b"\x89PNG\r\n\x1a\nfake").decode()
+_TEST_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+_TEST_PEM = _TEST_KEY.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                    serialization.NoEncryption()).decode()
+
+
+class _TestBucket:
+    def __init__(self):
+        self.objects = {}
+
+    def sign(self, key, checksum, size, lifetime):
+        return {"url": "https://bucket.invalid/object", "headers": {}}
+
+    def read(self, key, size, version=None):
+        return "version-1", self.objects[key]
+
+    def purge(self, key):
+        self.objects.pop(key, None)
+
+
+def _upload_test_file(c, h, purpose="identity", data=IMG, username=None):
+    from core.services.bucket_files import BucketFiles, FileGrantIn
+
+    ctx = c.app.state.ctx
+    if "bucket_files" not in ctx.services:
+        ctx.settings.bucket_name = "synthetic"
+        ctx.settings.bucket_key = _TEST_PEM
+        ctx.services["bucket_files"] = BucketFiles(ctx, _TestBucket())
+    service = ctx.services["bucket_files"]
+    ctx.settings.bucket_uploads = True
+    uid = ctx.uid(username) if username else ctx._account(h.get("Authorization"), None)["uuid"]
+    raw = base64.b64decode(data.split(",", 1)[1])
+    identifier = str(uuid4())
+    key, nonce = AESGCM.generate_key(bit_length=256), bytes(12)
+    ciphertext = AESGCM(key).encrypt(nonce, raw, f"utsu-file-v1:{purpose}:{identifier}".encode())
+    public = service.key.public_key()
+    wrapped = public.encrypt(key, padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),
+                                              algorithm=hashes.SHA256(), label=None))
+    encode = lambda value: base64.b64encode(value).decode()
+    media_type = data.split(";", 1)[0].removeprefix("data:")
+    envelope = FileGrantIn(id=identifier, size=len(raw), purpose=purpose, media_type=media_type,
+                           nonce=encode(nonce), wrapped_key=encode(wrapped),
+                           checksum=encode(hashlib.sha256(ciphertext).digest()))
+    service.authorize(envelope, uid)
+    service.bucket.objects[f"files/v1/{identifier}"] = ciphertext
+    return service.reference(service.verify(service.store.get("bucket_uploads", identifier)))
 
 
 @pytest.fixture
@@ -50,7 +100,15 @@ def login(c, mail, user):
 
 def scan(c, h, **extra):
     ch = c.get("/api/verification/challenge").json()["challenge"]
-    return {"first_name": "Ada", "last_name": "Lovelace", "division_codes": ["UTSG"], "face": IMG, "id_card": IMG, "challenge": ch, **extra}
+    purpose = "recovery" if "username" in extra else "identity"
+    username = extra.get("username")
+    face = extra.pop("face", None)
+    card = extra.pop("id_card", None)
+    if face is None:
+        face = _upload_test_file(c, h, purpose, username=username)
+    if card is None:
+        card = _upload_test_file(c, h, purpose, username=username)
+    return {"first_name": "Ada", "last_name": "Lovelace", "division_codes": ["UTSG"], "face": face, "id_card": card, "challenge": ch, **extra}
 
 
 def setup_admin_and_user(c, mail):
@@ -107,13 +165,13 @@ def test_verification_bucket_references_are_validated_and_read_after_authorizati
     assert reads == [face, card]
 
 
-def test_verification_preserves_long_inline_images(env):
+def test_verification_rejects_inline_images(env):
     c, mail = env
-    ah, uh = setup_admin_and_user(c, mail)
+    _, uh = setup_admin_and_user(c, mail)
     image = "data:image/png;base64," + base64.b64encode(b"x" * 300).decode()
+    c.app.state.ctx.settings.bucket_uploads = True
     result = c.post("/api/verification", json=scan(c, uh, face=image, id_card=image), headers=uh)
-    assert result.status_code == 201, result.text
-    assert c.get(f"/api/admin/verifications/{result.json()['id']}/media", headers=ah).json()["face"] == image
+    assert result.status_code == 422, result.text
 
 
 def test_verification_rejects_unaccepted_bucket_reference(env, monkeypatch):
@@ -458,6 +516,21 @@ def test_submission_validation_and_status(env):
     assert second_page["next_cursor"] is None
     assert c.get("/api/admin/forms/agm_rsvp/submissions?limit=201", headers=ah).status_code == 422
     assert c.get("/api/admin/forms/agm_rsvp/submissions?cursor=%21", headers=ah).status_code == 422
+    status_path = f"/api/admin/submissions/agm_rsvp/{uid}/status"
+    reopen_path = f"/api/admin/submissions/agm_rsvp/{uid}/reopen"
+    assert c.post(status_path, json={"status": "rejected"}, headers=ah).status_code == 409
+    assert c.post(reopen_path, json={"reason": "  "}, headers=ah).status_code == 422
+    assert c.post(reopen_path, json={"reason": "Correcting the decision"}, headers=uh).status_code == 403
+    assert c.post(reopen_path, json={"reason": "Correcting the decision"}, headers=ah).json() == {
+        "status": "under_review"
+    }
+    history = ctx.store.get("submissions", key)["history"]
+    assert history[-1]["note"] == "Correcting the decision"
+    assert history[-1]["by"] == ctx.uid("boss")
+    assert c.post(reopen_path, json={"reason": "again"}, headers=ah).status_code == 409
+    assert c.post(status_path, json={"status": "rejected"}, headers=ah).status_code == 200
+    assert c.post(status_path, json={"status": "submitted"}, headers=ah).status_code == 409
+    assert "submission.reopened" in {entry["action"] for entry in ctx.audit.entries()}
 
 
 def test_form_versioning_and_publish(env):

@@ -1,5 +1,9 @@
 # Unified Observability, File Handling, and Audit Compliance
 
+> Historical design notes: the FileHandler and its streamed storage adapters have been removed.
+> For current storage configuration, see [Encrypted direct-to-bucket files](Deployment.md#encrypted-direct-to-bucket-files);
+> for current telemetry, see [Docker development](../docs/development/docker.md#application-telemetry).
+
 This document explains the three new production-grade systems added to the UTSU Portal microservice architecture:
 
 1. **Unified Observability** - Distributed tracing, metrics, and structured logging across all clouds
@@ -21,138 +25,51 @@ This document explains the three new production-grade systems added to the UTSU 
 
 ### Overview
 
-The observability module provides distributed tracing, metrics collection, and structured logging using **OpenTelemetry** - a vendor-agnostic standard that works identically across Kubernetes, Azure Container Apps, GCP Cloud Run, and AWS Fargate.
+The supported observability module provides opt-in, privacy-preserving tracing, metrics,
+and correlated structured logging. See [Local observability](../docs/development/docker.md#local-observability)
+for startup, configuration, retention, dashboards, and ingestion verification.
 
 ### Architecture
 
 ```
 Application Code
     ↓
-OpenTelemetry SDK (automatic instrumentation)
+OpenTelemetry SDK (explicit shared-boundary instrumentation)
     ↓
-┌─────────────────────────────────────────┐
-│  Jaeger (distributed tracing)           │  Trace context propagated
-│  Prometheus (metrics)                   │  across all services
-│  JSON Structured Logs (logs)            │
-└─────────────────────────────────────────┘
+OpenTelemetry Collector (OTLP/HTTP)
     ↓
-Jaeger UI (trace visualization)
-Prometheus UI (metrics dashboards)
-Cloud logging (ELK, Datadog, Cloud Logging)
+Elasticsearch (logs) / Jaeger (traces) / Prometheus (metrics)
+    ↓
+Grafana (Portal operations dashboard and log-to-trace links)
 ```
 
-### Key Components
+### Instrumentation and privacy
 
-#### 1. Distributed Tracing (Jaeger)
+Shared bootstrap initializes telemetry once per process. Explicit instrumentation covers
+requests and shared database, storage, mail, outbound-auth, and maintenance boundaries.
+W3C trace context propagates across split-auth requests.
 
-Every request is assigned a unique `trace_id` that propagates across all services:
-
-```python
-from core.observability import get_tracer, get_logger
-
-tracer = get_tracer(__name__)
-logger = get_logger(__name__)
-
-# Start a span (traces a unit of work)
-with tracer.start_as_current_span("send_email_to_students"):
-    logger.info("Starting email campaign")
-    
-    # Logs automatically include trace_id and span_id
-    # {"timestamp": "2024-11-09...", "trace_id": "abc123...", "span_id": "def456...", "message": "Starting..."}
-```
-
-**Benefits:**
-- Follow a user request through all 4 microservices (portal → authsvc → mailsvc → filesvc)
-- Identify which service is slow
-- Correlate errors across services
-
-#### 2. Metrics (Prometheus)
-
-Automatic collection of:
-- HTTP request latency and error rates
-- Database query performance
-- Service-specific business metrics
-- Memory/CPU usage
-
-```
-# Example Prometheus query (in Grafana dashboard):
-histogram_quantile(0.95, rate(http_request_duration_ms_bucket[5m]))
-# Shows p95 latency of HTTP requests over last 5 minutes
-```
-
-#### 3. Structured JSON Logging
-
-All logs are JSON for easy ingestion by centralized logging systems:
-
-```json
-{
-  "timestamp": "2024-11-09T23:25:00.123Z",
-  "level": "INFO",
-  "logger": "core.mailsvc",
-  "message": "Email sent",
-  "trace_id": "abc123def456...",
-  "span_id": "def456ghi789...",
-  "user_id": "user-42",
-  "email_address": "student@utsu.ca",
-  "module": "mailsvc",
-  "function": "send_email"
-}
-```
-
-**Compatible with:**
-- ELK Stack (Elasticsearch, Logstash, Kibana)
-- Datadog
-- GCP Cloud Logging
-- Azure Monitor
-- Splunk
+Providers remain private: do not register global providers or add FastAPI/SQLAlchemy
+auto-instrumentation. Request attributes use route templates, never raw URLs.
+Logs omit arbitrary messages, extras, and exception text; they retain approved operation
+names, outcomes, code locations, and active trace/span IDs. Never add user identifiers,
+email addresses, request bodies, credentials, file paths, or signed URLs to telemetry.
+Application audit records remain separate.
 
 ### Configuration
 
-Environment variables (same across all clouds):
+Outside the dev override, install `.[observability]` and explicitly enable telemetry:
 
 ```bash
-# Jaeger configuration
-export JAEGER_AGENT_HOST=jaeger-collector.monitoring.svc.cluster.local
-export JAEGER_AGENT_PORT=6831
-
-# Logging level
-export OTEL_LOG_LEVEL=INFO
-
-# Service metadata
-export OTEL_SERVICE_NAMESPACE=utsu-portal
+export PORTAL_TELEMETRY_ENABLED=1
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+export PORTAL_LOG_LEVEL=INFO
 ```
 
-### Usage in Your Services
-
-**In authsvc:**
-```python
-from core.observability import setup_observability, instrument_fastapi
-
-app = FastAPI()
-setup_observability(service_name="authsvc")
-instrument_fastapi(app)
-```
-
-**In mailsvc:**
-```python
-from core.observability import setup_observability
-
-setup_observability(service_name="mailsvc")
-tracer = get_tracer(__name__)
-
-async def send_email(to: str, subject: str):
-    with tracer.start_as_current_span("send_email"):
-        # Implementation
-```
-
-### Monitoring Dashboards
-
-In production, you'll have:
-
-1. **Service Health Dashboard** - Latency, error rates, throughput per service
-2. **Distributed Trace Explorer** - Follow requests through all services
-3. **Performance Analysis** - Which operations are slow?
-4. **Error Analysis** - Which services are failing and why?
+Use a Collector address reachable by the process (`http://otel-collector:4318` inside
+the dev Compose network). The local stack is not a production deployment template:
+production requires TLS/authentication, private networking, durable capacity and
+retention, and access controls.
 
 ---
 

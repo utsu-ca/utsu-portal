@@ -9,9 +9,9 @@ afterEach(() => { api.mockReset(); vi.restoreAllMocks(); });
 const pdf = (bytes, name = "cheque.pdf") => new File([bytes], name, { type: "application/pdf" });
 
 describe("void cheque", () => {
-  it("accepts a PDF and returns it as a data URL", async () => {
+  it("rejects uploads when the bucket is disabled", async () => {
     api.mockResolvedValue({ enabled: false });
-    expect(await readVoidCheque(pdf("%PDF-1.4\n%%EOF"))).toMatch(/^data:application\/pdf;base64,/);
+    await expect(readVoidCheque(pdf("%PDF-1.4\n%%EOF"))).rejects.toThrow("not configured");
   });
 
   it("returns an encrypted cheque reference after validating the PDF", async () => {

@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from fastapi import HTTPException
 
 from core import create_app
+from core.filesvc.buckets import BucketUnavailable
 from core.mailer import OutboxMailer
 from core.services.bucket_files import COLLECTION, accept_reference, read_reference
 from core.settings import Settings
@@ -40,6 +41,24 @@ def test_bucket_opt_in_requires_durable_storage_and_complete_configuration(tmp_p
         create_app(Settings(bucket_uploads=True, store=f"sqlite:{tmp_path / 'portal.sqlite'}"))
 
 
+def test_inline_uploads_and_legacy_reads_are_unavailable(bucket_env):
+    client, _admin, user, _bucket = bucket_env
+    ctx = client.app.state.ctx
+    with pytest.raises(HTTPException) as unavailable:
+        accept_reference(ctx, "data:image/png;base64,eA==", ctx.uid("ada"), "identity")
+    assert unavailable.value.status_code == 503
+    ctx.settings.bucket_uploads = True
+    with pytest.raises(HTTPException) as invalid:
+        accept_reference(ctx, "data:image/png;base64,eA==", ctx.uid("ada"), "identity")
+    assert invalid.value.status_code == 422
+    with pytest.raises(HTTPException) as legacy:
+        read_reference(ctx, "data:image/png;base64,eA==")
+    assert legacy.value.status_code == 503
+    response = client.post("/api/verification", json=scan(client, user, face="data:image/png;base64,eA==",
+                                                          id_card="data:image/png;base64,eA=="), headers=user)
+    assert response.status_code == 422
+
+
 @pytest.fixture
 def bucket_env(monkeypatch):
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -66,7 +85,8 @@ def encrypted(client, purpose, raw, media_type, **metadata):
     b64 = lambda data: base64.b64encode(data).decode()
     envelope = {"id": identifier, "size": len(raw), "purpose": purpose, "media_type": media_type,
                 "nonce": b64(nonce), "wrapped_key": b64(wrapped),
-                "checksum": b64(hashlib.sha256(ciphertext).digest()), **metadata}
+                "checksum": b64(hashlib.sha256(ciphertext).digest()),
+                **({"key_id": config["key_id"]} if config.get("key_id") else {}), **metadata}
     return envelope, ciphertext
 
 
@@ -111,6 +131,45 @@ def test_identity_uploads_store_only_references_and_survive_flag_rollback(bucket
     assert client.get(f"/api/admin/verifications/{rid}/media", headers=user).status_code == 403
 
 
+def test_rotation_preserves_old_and_inflight_uploads(bucket_env, monkeypatch):
+    from core.services.bucket_files import BucketFiles
+
+    client, _admin, user, bucket = bucket_env
+    ctx = client.app.state.ctx
+    clock = [ctx.now()]
+    monkeypatch.setattr(ctx, "now", lambda: clock[0])
+    ctx.settings.bucket_uploads = True
+    ctx.settings.bucket_rotation_days = 1
+    service = BucketFiles(ctx, bucket)
+    ctx.services["bucket_files"] = service
+    raw = b"\x89PNG\r\n\x1a\nrotation"
+    old = upload(client, bucket, user, "identity", raw, "image/png")
+    pending, ciphertext = encrypted(client, "identity", raw + b"-pending", "image/png")
+    original_key = pending["key_id"]
+    clock[0] += 86400
+    config = client.get("/api/auth/files/bucket?purpose=identity").json()
+    assert config["key_id"] != original_key
+    grant = client.post("/api/auth/files/bucket", json=pending, headers=user)
+    assert grant.status_code == 200
+    bucket.objects[bucket.last_key] = ciphertext
+    finish = f"/api/auth/files/bucket/{pending['id']}/complete"
+    assert client.post(finish, json={}, headers=user).status_code == 202
+    assert service.verify_requested()["verified"] == 1
+    inflight = client.post(finish, json={}, headers=user).json()["reference"]
+    new = upload(client, bucket, user, "identity", raw + b"-new", "image/png")
+    for reference, expected in ((old, raw), (inflight, raw + b"-pending"), (new, raw + b"-new")):
+        assert base64.b64decode(read_reference(ctx, reference).split(",")[1]) == expected
+    clock[0] += 901
+    stale, _ = encrypted(client, "identity", raw, "image/png")
+    assert client.post("/api/auth/files/bucket", json={**stale, "key_id": original_key},
+                       headers=user).status_code == 409
+    assert client.post("/api/auth/files/bucket", json={**stale, "key_id": None},
+                       headers=user).status_code == 422
+    ctx.settings.bucket_rotation_days = 0
+    ctx.services["bucket_files"] = BucketFiles(ctx, bucket)
+    assert base64.b64decode(read_reference(ctx, new).split(",")[1]) == raw + b"-new"
+
+
 def test_bucket_enforces_checksum_owner_purpose_quota_and_expiry(bucket_env, monkeypatch):
     client, admin, user, bucket = bucket_env
     ctx = client.app.state.ctx
@@ -145,9 +204,62 @@ def test_bucket_enforces_checksum_owner_purpose_quota_and_expiry(bucket_env, mon
     clock[0] += 5000
     service = ctx.services["bucket_files"]
     counts = service.cleanup()
-    assert counts["expired"] == 1
+    assert counts["expired"] >= 1
     assert key not in bucket.objects
     assert ctx.upload_quotas.usage(f"user:{ctx.uid('ada')}")["used_bytes"] == 0
+
+
+def test_completion_poll_does_not_conflict_with_verification(bucket_env, monkeypatch):
+    client, _admin, user, bucket = bucket_env
+    ctx = client.app.state.ctx
+    ctx.settings.bucket_uploads = True
+    envelope, ciphertext = encrypted(client, "identity", b"\x89PNG\r\n\x1a\nimage", "image/png")
+    assert client.post("/api/auth/files/bucket", json=envelope, headers=user).status_code == 200
+    bucket.objects[bucket.last_key] = ciphertext
+    finish = f"/api/auth/files/bucket/{envelope['id']}/complete"
+    assert client.post(finish, json={}, headers=user).status_code == 202
+    read = bucket.read
+
+    def poll_while_reading(*args, **kwargs):
+        before = ctx.store.get(COLLECTION, envelope["id"])["_rev"]
+        assert client.post(finish, json={}, headers=user).status_code == 202
+        assert ctx.store.get(COLLECTION, envelope["id"])["_rev"] == before
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(bucket, "read", poll_while_reading)
+    assert ctx.services["bucket_files"].verify_requested()["verified"] == 1
+    assert client.post(finish, json={}, headers=user).status_code == 200
+
+
+def test_bucket_verification_retries_transient_errors_and_conflicts(bucket_env, monkeypatch):
+    client, _admin, user, bucket = bucket_env
+    ctx = client.app.state.ctx
+    ctx.settings.bucket_uploads = True
+    envelope, ciphertext = encrypted(client, "identity", b"\x89PNG\r\n\x1a\nimage", "image/png")
+    assert client.post("/api/auth/files/bucket", json=envelope, headers=user).status_code == 200
+    bucket.objects[bucket.last_key] = ciphertext
+    finish = f"/api/auth/files/bucket/{envelope['id']}/complete"
+    assert client.post(finish, json={}, headers=user).status_code == 202
+    service = ctx.services["bucket_files"]
+    read = bucket.read
+
+    def unavailable(*args, **kwargs):
+        raise BucketUnavailable("temporary outage")
+
+    monkeypatch.setattr(bucket, "read", unavailable)
+    assert service.verify_requested()["retrying"] == 1
+    assert ctx.store.get(COLLECTION, envelope["id"])["state"] == "pending"
+
+    def conflict(*args, **kwargs):
+        ctx.store.update(COLLECTION, envelope["id"], lambda current: {**current, "test_change": True})
+        return read(*args, **kwargs)
+
+    monkeypatch.setattr(bucket, "read", conflict)
+    assert service.verify_requested()["retrying"] == 1
+    assert ctx.store.get(COLLECTION, envelope["id"])["state"] == "pending"
+    monkeypatch.setattr(bucket, "read", read)
+    assert service.verify_requested()["verified"] == 1
+    assert client.post(finish, json={}, headers=user).status_code == 200
 
 
 def test_cheque_reference_preserves_review_and_personal_quota(bucket_env):

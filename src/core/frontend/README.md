@@ -99,10 +99,12 @@ The helpers use `/auth/files/bucket` for identity/recovery and `/files/bucket` f
 the existing `/api` client. They encrypt each file with a fresh
 AES-GCM-256 key and 12-byte nonce, bind it to `utsu-file-v1:${purpose}:${id}`, and wrap its key
 with the configured DER-SPKI RSA-OAEP/SHA-256 public key. Only ciphertext is PUT to the signed
-URL, without credentials or redirects. Only an explicitly disabled configuration preserves data
-URLs; configuration, encryption, upload, or completion failures never downgrade to plaintext.
+URL, without credentials or redirects. A disabled configuration or any configuration, encryption, upload,
+or completion failure stops the upload; there is no plaintext fallback.
 Generic uploads and receipts share `encryptBucketFile(file, publicKey, aadPrefix)`, which returns
 the grant envelope plus a `ciphertext` Blob; receipts retain their `utsu-receipt-v1:${id}` AAD.
+When configuration includes a rotation `key_id`, the client includes it in the grant so uploads
+already in progress can use the key they fetched.
 
 Recovery supplies `options.authorization = { challenge, username, student_number_trunc }`.
 These fields accompany only the grant and completion POST bodies so the server can authorize

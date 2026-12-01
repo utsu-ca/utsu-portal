@@ -74,7 +74,16 @@
   const setStatus = submission => act.run(async () => {
     await api(`/admin/submissions/${id}/${submission.uuid}/status`, { method: "POST",
       body: { status: submission.newStatus, note: submission.note } });
+    submission.status = submission.newStatus;
+    submission.note = "";
   }, "updated");
+  const reopen = submission => act.run(async () => {
+    const result = await api(`/admin/submissions/${id}/${submission.uuid}/reopen`, { method: "POST",
+      body: { reason: submission.note } });
+    submission.status = result.status;
+    submission.newStatus = result.status;
+    submission.note = "";
+  }, "reopened");
 </script>
 
 <Status action={load} />
@@ -101,10 +110,16 @@
   <div class="card">
     <strong>{a.first_name} {a.last_name} ({a.preferred_name}) ***{a.student_number}</strong>
     <pre>{JSON.stringify(submission.data, null, 2)}</pre>
-    <select aria-label="Status" bind:value={submission.newStatus}>
-      {#each STATUSES as status}<option value={status}>{status}</option>{/each}
-    </select>
-    <input placeholder="note" bind:value={submission.note} />
-    <button class="primary" onclick={() => setStatus(submission)}>Set status</button>
+    {#if ["accepted", "rejected"].includes(submission.status)}
+      <p>Final status: {submission.status}</p>
+      <input aria-label="Reason for reopening" placeholder="Reason for reopening" bind:value={submission.note} />
+      <button class="secondary" disabled={!submission.note.trim()} onclick={() => reopen(submission)}>Reopen submission</button>
+    {:else}
+      <select aria-label="Status" bind:value={submission.newStatus}>
+        {#each STATUSES as status}<option value={status}>{status}</option>{/each}
+      </select>
+      <input placeholder="note" bind:value={submission.note} />
+      <button class="primary" onclick={() => setStatus(submission)}>Set status</button>
+    {/if}
   </div>
 {/each}

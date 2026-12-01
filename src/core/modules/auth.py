@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import base64
 import hmac
 import logging
 import re
@@ -108,15 +107,7 @@ class RecoveryOtp(Recover):
 
 
 def _image(ctx: Context, data_url: str, uid: str, purpose: str) -> str:
-    data_url = accept_reference(ctx, data_url, uid, purpose)
-    if data_url.startswith("bucket:v1:"):
-        return data_url
-    m = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", data_url or "")
-    if not m:
-        raise HTTPException(422, "image must be a base64 jpeg/png/webp data URL")
-    if len(base64.b64decode(m.group(2), validate=True)) > ctx.settings.max_image_bytes:
-        raise HTTPException(413, "image too large")
-    return data_url
+    return accept_reference(ctx, data_url, uid, purpose)
 
 
 def _divisions(ctx: Context, codes: list[str]) -> list[str]:

@@ -55,19 +55,20 @@ class Settings:
     user_storage_bytes: int = 15_000_000
     club_storage_year_bytes: int = 1024 ** 3
     quota_store: str | None = None
-    receipt_storage_path: str | None = None
-    receipt_cold_remote: str | None = None
-    receipt_archive_enabled: bool = False
     receipt_bucket_uploads: bool = False
     receipt_bucket: str | None = None
     receipt_bucket_region: str = "us-east-1"
     receipt_bucket_endpoint: str | None = None
+    receipt_bucket_internal_endpoint: str | None = None
     receipt_bucket_key: str | None = field(default=None, repr=False)
+    receipt_bucket_rotation_days: int = 0
     bucket_uploads: bool = False
     bucket_name: str | None = None
     bucket_region: str = "us-east-1"
     bucket_endpoint: str | None = None
+    bucket_internal_endpoint: str | None = None
     bucket_key: str | None = field(default=None, repr=False)
+    bucket_rotation_days: int = 0
     dev_admin: bool = False  # seed local-development accounts (localhost only; see devadmin.py)
     commit: str | None = None  # source revision of this deployment, shown in the footer (git checkout is used when unset)
     branding_dir: str | None = None  # folder holding theme.json and logos, served at /branding (default: the bundled one)
@@ -83,7 +84,7 @@ class Settings:
     agm_grant_ttl: int = 12 * 3600
     sap_review_enabled: bool = False  # experimental review; not a substitute for the committee process
     redis_url: str | None = None  # shared realtime bus + rate limits across replicas; in-process when unset
-    data_key: str | None = None  # Fernet key(s), comma separated, for encrypting scans/receipts/audit; derived from secret if unset
+    data_key: str | None = None  # Fernet key(s), comma separated, for encrypted records; derived from secret if unset
     rate_limit_auth: int = 30  # requests per window per client IP on auth/recovery/token/mail endpoints (0 disables)
     rate_window: int = 60
     mail_recipient_rate_limit: int = 5  # queue/retry requests per recipient per rate window (0 disables)
@@ -152,19 +153,20 @@ class Settings:
                    user_storage_bytes=int(env("PORTAL_USER_STORAGE_BYTES", "15000000")),
                    club_storage_year_bytes=int(env("PORTAL_CLUB_STORAGE_YEAR_BYTES", str(1024 ** 3))),
                    quota_store=env("PORTAL_QUOTA_STORE"),
-                   receipt_storage_path=env("PORTAL_RECEIPT_STORAGE_PATH"),
-                   receipt_cold_remote=env("PORTAL_RECEIPT_COLD_REMOTE"),
-                   receipt_archive_enabled=env("PORTAL_RECEIPT_ARCHIVE_ENABLED", "0") == "1",
                    receipt_bucket_uploads=env("PORTAL_RECEIPT_BUCKET_UPLOADS", "0") == "1",
                    receipt_bucket=env("PORTAL_RECEIPT_BUCKET"),
                    receipt_bucket_region=env("PORTAL_RECEIPT_BUCKET_REGION") or "us-east-1",
                    receipt_bucket_endpoint=env("PORTAL_RECEIPT_BUCKET_ENDPOINT"),
+                   receipt_bucket_internal_endpoint=env("PORTAL_RECEIPT_BUCKET_INTERNAL_ENDPOINT"),
                    receipt_bucket_key=env("PORTAL_RECEIPT_BUCKET_KEY"),
+                   receipt_bucket_rotation_days=int(env("PORTAL_RECEIPT_BUCKET_ROTATION_DAYS", "0")),
                    bucket_uploads=env("PORTAL_BUCKET_UPLOADS", "0") == "1",
                    bucket_name=env("PORTAL_BUCKET"),
                    bucket_region=env("PORTAL_BUCKET_REGION") or "us-east-1",
                    bucket_endpoint=env("PORTAL_BUCKET_ENDPOINT"),
+                   bucket_internal_endpoint=env("PORTAL_BUCKET_INTERNAL_ENDPOINT"),
                    bucket_key=env("PORTAL_BUCKET_KEY"),
+                   bucket_rotation_days=int(env("PORTAL_BUCKET_ROTATION_DAYS", "0")),
                    redis_url=env("PORTAL_REDIS_URL"), data_key=env("PORTAL_DATA_KEY"),
                    rate_limit_auth=int(env("PORTAL_RATE_LIMIT_AUTH", "30")),
                    mail_recipient_rate_limit=int(env("PORTAL_MAIL_RECIPIENT_RATE_LIMIT", "5")),

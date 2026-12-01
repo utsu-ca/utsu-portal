@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from dataclasses import replace
 
 from test_portal import activate, setup_admin_and_user
 from core import create_app
@@ -29,7 +30,7 @@ def test_admin_publishes_public_copy_with_revision_guard_and_audit():
     next_copy = {**copy, "deadlines": ["February 1"]}
     assert client.put(route, headers=admin, json={"base_rev": 1, "copy": next_copy}).status_code == 200
 
-    reopened = TestClient(create_app(settings, store, mail))
+    reopened = TestClient(create_app(replace(settings, bucket_uploads=False, bucket_name=None, bucket_key=None), store, mail))
     assert reopened.get("/api/content").json() == {"pages": {"bursaries": {"rev": 2, "copy": next_copy}}}
     entries = client.get("/api/admin/audit?action=content.published", headers=admin).json()
     assert len(entries["entries"]) == 2

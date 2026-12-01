@@ -62,6 +62,9 @@ same way at startup. Submissions record the version and hash and are rejected if
   (`/api/admin/forms/{id}/events`, an in-process bus; replace `EventBus` for multi-worker deployments).
 - Applicants see a status page (`/api/me/submissions`); admins set statuses (`submitted`, `under_review`,
   `needs_info`, `accepted`, `rejected`).
+- Accepted and rejected generic submissions are final. An administrator may reopen one into `under_review`
+  using a separate action that requires a reason and records it in the submission history and audit log;
+  program-specific review policies may restrict reopening.
 
 ## Financial profiles and payments
 

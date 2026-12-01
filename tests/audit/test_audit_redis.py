@@ -13,7 +13,7 @@ import fakeredis.aioredis
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_portal import IMG, activate, login, register, setup_admin_and_user  # noqa: E402
+from test_portal import IMG, activate, login, register, scan, setup_admin_and_user  # noqa: E402
 
 from core import audit as A, create_app
 from core.crypto import Crypter, EncryptingStore
@@ -120,8 +120,7 @@ def test_scans_encrypted_at_rest_and_readable_through_app():
     c, mail, store = boot()
     ah, uh = setup_admin_and_user(c, mail)
     inner = store.inner if hasattr(store, "inner") else store
-    ch = c.get("/api/verification/challenge").json()["challenge"]
-    r = c.post("/api/verification", json={"first_name": "Ada", "last_name": "Lovelace", "division_codes": ["UTSG"], "face": IMG, "id_card": IMG, "challenge": ch}, headers=uh)
+    r = c.post("/api/verification", json=scan(c, uh), headers=uh)
     vid = r.json()["id"]
     m = c.get(f"/api/admin/verifications/{vid}/media", headers=ah)
     assert m.status_code == 200 and IMG in m.text

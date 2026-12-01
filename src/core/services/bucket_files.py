@@ -13,10 +13,11 @@ from fastapi import APIRouter, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .. import security
-from ..filesvc.buckets import Bucket, BucketError
+from ..filesvc.buckets import Bucket, BucketError, BucketUnavailable
 from ..permissions import PERM_AGM_RSVP
 from ..pagination import PageOrder
 from .bucket_refs import PREFIX, parse_reference, references
+from .bucket_keys import key_id
 from .receipt_bucket import LIFETIME, ReceiptBucket, ReceiptGrantIn, _decode
 
 if TYPE_CHECKING:
@@ -46,13 +47,15 @@ class BucketFiles(ReceiptBucket):
         if not s.bucket_name or not s.bucket_key:
             raise RuntimeError("bucket uploads require PORTAL_BUCKET and PORTAL_BUCKET_KEY_FILE")
         settings = replace(s, receipt_bucket=s.bucket_name, receipt_bucket_key=s.bucket_key,
+                           receipt_bucket_rotation_days=s.bucket_rotation_days,
                            receipt_bucket_endpoint=s.bucket_endpoint, receipt_bucket_region=s.bucket_region,
+                           receipt_bucket_internal_endpoint=s.bucket_internal_endpoint,
                            receipt_bucket_uploads=s.bucket_uploads)
         super().__init__(settings, ctx.upload_quotas, ctx.now, bucket)
 
     def configuration(self) -> dict:
         return {"enabled": self.ctx.settings.bucket_uploads,
-                **({"public_key": self.public_key} if self.ctx.settings.bucket_uploads else {})}
+                **(self.upload_key() if self.ctx.settings.bucket_uploads else {})}
 
     def authorize(self, data: FileGrantIn, uid: str) -> dict:
         if not self.ctx.settings.bucket_uploads:
@@ -64,15 +67,16 @@ class BucketFiles(ReceiptBucket):
             raise HTTPException(422, "a scan must be JPEG, PNG or WebP")
         if data.purpose == "cheque" and data.media_type != "application/pdf":
             raise HTTPException(422, "the void cheque must be a PDF file")
+        key = self.grant_key(data.key_id)
         try:
             _decode(data.nonce, 12)
             _decode(data.checksum, 32)
-            _decode(data.wrapped_key, self.key.key_size // 8)
+            _decode(data.wrapped_key, key.key_size // 8)
         except ValueError as exc:
             raise HTTPException(422, "invalid file encryption envelope") from exc
         rid, now = str(data.id), self.ctx.now()
         record = {**data.model_dump(mode="json", exclude={"challenge", "username", "student_number_trunc", "completion_token"}),
-                  "uuid": uid, "key": f"files/v1/{rid}", "key_id": self.key_id, "state": "pending",
+                  "uuid": uid, "key": f"files/v1/{rid}", "key_id": key_id(key), "state": "pending",
                   "aad": f"utsu-file-v1:{data.purpose}:{rid}", "expires": now + LIFETIME}
         try:
             signed = self.bucket.sign(record["key"], data.checksum, data.size + 16, LIFETIME)
@@ -102,21 +106,25 @@ class BucketFiles(ReceiptBucket):
         if record["expires"] <= self.ctx.now():
             raise HTTPException(410, "file upload expired")
         def request(current):
-            if not current or current["state"] != "pending":
+            if not current or current["state"] != "pending" or current.get("requested"):
                 return None
             return {**current, "requested": True}
         self.store.update(COLLECTION, record["id"], request)
         return {"status": "verifying"}
 
     def verify_requested(self, limit: int = 50) -> dict[str, int]:
-        counts = {"verified": 0, "failed": 0}
+        counts = {"verified": 0, "failed": 0, "retrying": 0}
         for record in self.store.page(
             COLLECTION, order_by=(PageOrder("expires", int), PageOrder("id", str)), after=None, limit=limit,
             equals={"state": "pending", "requested": True},
         ):
             try:
                 self.verify(record)
-            except HTTPException:
+            except HTTPException as exc:
+                if exc.status_code in (409, 503):
+                    log.warning("bucket file verification will retry for %s", record["id"])
+                    counts["retrying"] += 1
+                    continue
                 def fail(current):
                     if not current or current["state"] != "pending":
                         return None
@@ -133,6 +141,8 @@ class BucketFiles(ReceiptBucket):
             raise HTTPException(410, "file upload expired")
         try:
             version, raw = self.decrypt(record)
+        except BucketUnavailable as exc:
+            raise HTTPException(503, "bucket upload verification temporarily unavailable") from exc
         except BucketError as exc:
             log.warning("bucket upload verification failed for %s", record["id"])
             raise HTTPException(422, "file upload could not be verified") from exc
@@ -211,9 +221,9 @@ def get_bucket_files(ctx: Context) -> BucketFiles | None:
 
 def accept_reference(ctx: Context, value: str, uid: str, purpose: str) -> str:
     if not value.startswith(PREFIX):
-        if ctx.settings.bucket_uploads:
-            raise HTTPException(409, "use an encrypted file upload grant")
-        return value
+        if not ctx.settings.bucket_uploads:
+            raise HTTPException(503, "encrypted file uploads are not configured")
+        raise HTTPException(422, "use an encrypted file upload grant")
     service = get_bucket_files(ctx)
     if service is None:
         raise HTTPException(503, "bucket storage is not configured")
@@ -227,7 +237,7 @@ def accept_reference(ctx: Context, value: str, uid: str, purpose: str) -> str:
 
 def read_reference(ctx: Context, value: str) -> str:
     if not value.startswith(PREFIX):
-        return value
+        raise HTTPException(503, "legacy file storage is no longer supported")
     service = get_bucket_files(ctx)
     if service is None:
         raise HTTPException(503, "bucket storage is not configured")

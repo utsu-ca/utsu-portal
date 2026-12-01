@@ -2,11 +2,33 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import AdminRoster from "./AdminRoster.svelte";
 import AdminMembers from "./AdminMembers.svelte";
+import FormEditor from "./FormEditor.svelte";
 
-vi.mock("../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), downloadReport: vi.fn() }));
-import { api } from "../lib/api.js";
+vi.mock("../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), apiAllPages: vi.fn(), downloadReport: vi.fn() }));
+vi.mock("../lib/stream.js", () => ({ openStream: vi.fn(() => ({ close: vi.fn() })) }));
+import { api, apiAllPages } from "../lib/api.js";
 
-afterEach(() => { cleanup(); api.mockReset(); vi.restoreAllMocks(); });
+afterEach(() => { cleanup(); api.mockReset(); apiAllPages.mockReset(); vi.restoreAllMocks(); });
+
+it("reopens a final submission with a reason before allowing status changes", async () => {
+  apiAllPages.mockResolvedValue([{ uuid: "student", status: "accepted", data: {},
+    applicant: { first_name: "Ada", last_name: "Lovelace", preferred_name: "Ada", student_number: "7890" } }]);
+  api.mockImplementation((path, options) => {
+    if (path === "/admin/forms/agm_rsvp") return Promise.resolve({ rev: 1, draft_yaml: "id: agm_rsvp" });
+    if (path === "/admin/forms/convert") return Promise.resolve({ schema: { id: "agm_rsvp", title: "RSVP", fields: [] } });
+    if (path.endsWith("/reopen")) return Promise.resolve({ status: "under_review" });
+    if (options?.method === "POST") return Promise.resolve({ status: "rejected" });
+    throw new Error(`Unexpected request: ${path}`);
+  });
+  render(FormEditor, { id: "agm_rsvp" });
+  const reopen = await screen.findByRole("button", { name: "Reopen submission" });
+  expect(reopen).toBeDisabled();
+  await fireEvent.input(screen.getByLabelText("Reason for reopening"), { target: { value: "Review correction" } });
+  await fireEvent.click(reopen);
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/admin/submissions/agm_rsvp/student/reopen",
+    { method: "POST", body: { reason: "Review correction" } }));
+  expect(await screen.findByLabelText("Status")).toHaveValue("under_review");
+});
 
 describe("roster upload", () => {
   it("needs a file and an explicit confirmation to replace the roster", async () => {

@@ -584,9 +584,11 @@ MAIL_SERVICE_URL=http://mailsvc:8080
 PORTAL_SERVICE_URL=http://portal:8000
 
 # Observability
-OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
-LOG_LEVEL=INFO
-TRACE_SAMPLE_RATE=0.1
+PORTAL_TELEMETRY_ENABLED=1
+OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+PORTAL_LOG_LEVEL=INFO
+OTEL_TRACES_SAMPLER=parentbased_traceidratio
+OTEL_TRACES_SAMPLER_ARG=0.1
 ```
 
 **Azure `.env.azure`:**
@@ -623,45 +625,19 @@ AWS_REGION=us-east-1
 
 ### OpenTelemetry (Works on All Clouds)
 
-```python
-# Same instrumentation code on all clouds
-from opentelemetry import trace, metrics
-from opentelemetry.exporter.otlp.proto.grpc.trace_exporter import OTLPSpanExporter
-from opentelemetry.exporter.otlp.proto.grpc.metric_exporter import OTLPMetricExporter
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
+Install the `observability` extra and configure the OTLP/HTTP endpoint above.
+Shared bootstrap already initializes private providers and explicitly instruments
+shared boundaries. Do not register global providers or add framework/database
+auto-instrumentation: those can duplicate spans and export raw URLs or query details.
 
-# Setup
-trace.set_tracer_provider(TracerProvider())
-trace.get_tracer_provider().add_span_processor(
-    BatchSpanProcessor(OTLPSpanExporter())
-)
+The supported [Collector configuration](../config/observability/collector.yaml)
+routes logs to Elasticsearch, traces to Jaeger, and metrics to Prometheus.
+[Docker development](../docs/development/docker.md#local-observability) documents
+the local stack, Grafana dashboard, privacy rules, and synthetic ingestion check.
 
-# Auto-instrument
-FastAPIInstrumentor.instrument_app(app)
-SQLAlchemyInstrumentor().instrument()
-```
-
-**Same OTEL collector works on all clouds:**
-```yaml
-# Local or cloud deployment
-exporters:
-  prometheus:
-    endpoint: "0.0.0.0:8888"
-  jaeger:
-    endpoint: "jaeger-collector:14250"
-
-processors:
-  batch:
-
-receivers:
-  otlp:
-    protocols:
-      grpc:
-        endpoint: 0.0.0.0:4317
-```
+Use the same application instrumentation across clouds, but separately configure
+production TLS/authentication, private networking, durable capacity, retention, and
+access controls. The local backend configuration is for synthetic development data only.
 
 ---
 

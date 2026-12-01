@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 from fastapi.testclient import TestClient
 
 sys.path.insert(0, str(Path(__file__).parent))
-from test_portal import activate, login, register, scan  # noqa: E402
+from test_portal import _upload_test_file, activate, login, register, scan  # noqa: E402
 
 from core import create_app
 from core.crypto import PREFIX
@@ -310,9 +310,11 @@ def test_plaintext_legacy_submission_is_readable_and_encrypted_when_updated():
 
 
 def test_legacy_account_reconfirms_roster_number_after_restart():
+    from dataclasses import replace
     inner, mail = MemoryStore(), OutboxMailer()
     settings = Settings(secret="s" * 32, admin_emails=("boss@x.ca",))
-    c = TestClient(create_app(settings, store=inner, mailer=mail))
+    c = TestClient(create_app(replace(settings, bucket_uploads=False, bucket_name=None, bucket_key=None),
+                              store=inner, mailer=mail))
     register(c, mail, "boss", "boss@x.ca", sn="9999999999", first="Bo", last="Ss")
     admin = login(c, mail, "boss")
     register(c, mail, "ada", "ada@x.ca", sn="1234567890")
@@ -370,7 +372,7 @@ def test_sap_banking_is_encrypted_private_and_irreversibly_destroyed():
 
     # The holder may submit new details over the tombstone; the overwritten destruction is kept in the audit log.
     destroyed = dict(inner.get("financial_profiles", uid))
-    replacement = {**banking, "account_number": "7777"}
+    replacement = {**banking, "account_number": "777777777777"}
     assert c.put("/api/sap/banking", json=replacement, headers=user).json() == {"status": "on_file"}
     assert c.get(path, headers=admin).json() == replacement
     assert c.put("/api/sap/banking", json=banking, headers=user).status_code == 409
@@ -378,7 +380,7 @@ def test_sap_banking_is_encrypted_private_and_irreversibly_destroyed():
     assert entry["actor"] == uid and entry["target"] == f"user:{uid}"
     assert entry["meta"] == {"replaced_destroyed_at": destroyed["destroyed_at"],
                              "replaced_destroyed_by": destroyed["destroyed_by"]}
-    assert all("7777" not in str(e) for e in c.app.state.ctx.audit.entries())
+    assert all(replacement["account_number"] not in str(e) for e in c.app.state.ctx.audit.entries())
 
 
 def test_banking_reverification_is_single_use_encrypted_and_requires_acceptance(monkeypatch):
@@ -410,10 +412,11 @@ def test_banking_reverification_is_single_use_encrypted_and_requires_acceptance(
     link = mail.outbox[-1][2].splitlines()[-1]
     token = parse_qs(urlsplit(link).fragment)["sap-banking"][0]
     assert token not in str(inner.get("financial_profiles", uid))
-    assert c.put("/api/sap/banking/reverify", json={**new, "token": "wrong", "void_cheque": CHEQUE}, headers=user).status_code == 409
+    cheque_ref = _upload_test_file(c, user, "cheque", CHEQUE)
+    assert c.put("/api/sap/banking/reverify", json={**new, "token": "wrong", "void_cheque": cheque_ref}, headers=user).status_code == 409
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(pool.map(lambda _: c.put("/api/sap/banking/reverify",
-                             json={**new, "token": token, "void_cheque": CHEQUE}, headers=user), range(2)))
+                             json={**new, "token": token, "void_cheque": cheque_ref}, headers=user), range(2)))
     assert sorted(response.status_code for response in responses) == [200, 409]
     assert c.get("/api/sap/banking", headers=user).json() == {"status": "reverify_received"}
     raw = inner.get("financial_profiles", uid)
@@ -432,11 +435,11 @@ def test_banking_reverification_is_single_use_encrypted_and_requires_acceptance(
     assert all("999888" not in str(entry) for entry in c.app.state.ctx.audit.entries())
     assert c.post(path + "/reverify", headers=admin).status_code == 200
     token = parse_qs(urlsplit(mail.outbox[-1][2].splitlines()[-1]).fragment)["sap-banking"][0]
-    expires = c.app.state.ctx.store.get("financial_profiles", uid)["request_expires"]
-    monkeypatch.setattr(c.app.state.ctx, "now", lambda: expires)
-    assert c.put("/api/sap/banking/reverify", json={**old, "token": token, "void_cheque": CHEQUE}, headers=user).status_code == 409
+    c.app.state.ctx.store.update("financial_profiles", uid, lambda item: {**item, "request_expires": c.app.state.ctx.now()})
+    cheque_ref = _upload_test_file(c, user, "cheque", CHEQUE)
+    assert c.put("/api/sap/banking/reverify", json={**old, "token": token, "void_cheque": cheque_ref}, headers=user).status_code == 409
     assert c.request("DELETE", path, json={"confirm": True}, headers=admin).status_code == 200
-    assert c.put("/api/sap/banking/reverify", json={**old, "token": token, "void_cheque": CHEQUE}, headers=user).status_code == 409
+    assert c.put("/api/sap/banking/reverify", json={**old, "token": token, "void_cheque": cheque_ref}, headers=user).status_code == 409
 
 
 def test_finance_controller_flags_failed_validation_and_reviews_the_void_cheque():
@@ -488,8 +491,9 @@ def test_finance_controller_flags_failed_validation_and_reviews_the_void_cheque(
     assert c.get("/api/sap/banking", headers=user).json()["status"] == "reverify_requested"  # can try again
     big = "data:application/pdf;base64," + base64.b64encode(b"%PDF-" + b"0" * 3_000_001).decode()
     assert c.put("/api/sap/banking/reverify", json={**new, "token": token, "void_cheque": big},
-                 headers=user).status_code == 413
-    assert c.put("/api/sap/banking/reverify", json={**new, "token": token, "void_cheque": CHEQUE},
+                 headers=user).status_code == 422
+    cheque_ref = _upload_test_file(c, user, "cheque", CHEQUE)
+    assert c.put("/api/sap/banking/reverify", json={**new, "token": token, "void_cheque": cheque_ref},
                  headers=user).json() == {"status": "reverify_received"}
     raw = inner.get("financial_profiles", uid)
     assert raw["pending"].startswith(PREFIX) and "JVBERi" not in str(raw)  # the cheque is encrypted at rest

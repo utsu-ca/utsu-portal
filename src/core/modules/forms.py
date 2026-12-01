@@ -15,6 +15,7 @@ from ..services.submissions import get_submission_policy, validate_submission_el
 
 name = "forms"
 STATUSES = ("submitted", "under_review", "needs_info", "accepted", "rejected")
+FINAL_STATUSES = ("accepted", "rejected")
 
 
 class DraftIn(BaseModel):
@@ -34,6 +35,10 @@ class SubmitIn(BaseModel):
 class StatusIn(BaseModel):
     status: str
     note: str = ""
+
+
+class ReopenIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=500)
 
 
 class FormsModule:
@@ -103,7 +108,7 @@ class FormsModule:
                 if policy is not None and policy.save is not None:
                     result = policy.save(prev, candidate)
                 else:
-                    if prev and prev.get("status") in ("accepted", "rejected"):
+                    if prev and prev.get("status") in FINAL_STATUSES:
                         raise HTTPException(409, "submission is final")
                     result = candidate
                 seen["prev"] = prev
@@ -271,6 +276,8 @@ class FormsModule:
                     raise HTTPException(404, "no such submission")
                 if policy is not None and policy.validate_status_change is not None:
                     policy.validate_status_change(s)
+                if s["status"] in FINAL_STATUSES:
+                    raise HTTPException(409, "submission is final; reopen it before changing its status")
                 seen["old"] = s["status"]
                 s["history"].append({"at": ctx.now(), "status": b.status, "note": b.note[:500]})
                 return {**s, "status": b.status, "updated_at": ctx.now()}
@@ -279,5 +286,32 @@ class FormsModule:
             old_status = seen["old"]
             ctx.audit.record(a["uuid"], "submission.status", f"form:{fid}", {"status": old_status}, {"status": b.status}, {"applicant": uid, "note": b.note[:200]})
             return {"status": b.status}
+
+        @r.post("/admin/submissions/{fid}/{uid}/reopen")
+        def reopen(fid: str, uid: str, b: ReopenIn, a: dict = admin):
+            _ensure(fid)
+            reason = b.reason.strip()
+            if not reason:
+                raise HTTPException(422, "a reason is required to reopen a submission")
+            policy = get_submission_policy(ctx, fid)
+            seen = {}
+
+            def change(s):
+                if not s:
+                    raise HTTPException(404, "no such submission")
+                if policy is not None and policy.validate_status_change is not None:
+                    policy.validate_status_change(s)
+                if s["status"] not in FINAL_STATUSES:
+                    raise HTTPException(409, "only a final submission can be reopened")
+                seen["old"] = s["status"]
+                now = ctx.now()
+                return {**s, "status": "under_review", "updated_at": now,
+                        "history": [*s["history"], {"at": now, "status": "under_review",
+                                                    "note": reason, "by": a["uuid"]}]}
+
+            forms.update_submission(fid, uid, change)
+            ctx.audit.record(a["uuid"], "submission.reopened", f"form:{fid}", {"status": seen["old"]},
+                             {"status": "under_review"}, {"applicant": uid, "reason": reason[:200]})
+            return {"status": "under_review"}
 
         return r

@@ -8,6 +8,10 @@ class BucketError(RuntimeError):
     pass
 
 
+class BucketUnavailable(BucketError):
+    """A provider failure that may succeed on a later attempt."""
+
+
 class Bucket(Protocol):
     def sign(self, key: str, checksum: str, size: int, lifetime: int) -> dict[str, Any]: ...
     def read(self, key: str, size: int, version: str | None = None) -> tuple[str, bytes]: ...
@@ -15,23 +19,27 @@ class Bucket(Protocol):
 
 
 class S3Bucket:
-    def __init__(self, bucket: str, region: str, endpoint: str | None):
+    def __init__(self, bucket: str, region: str, endpoint: str | None, internal_endpoint: str | None = None):
         import boto3
         from botocore.config import Config
         from botocore.exceptions import BotoCoreError, ClientError
 
         self.errors = (BotoCoreError, ClientError, OSError)
+        self.client_error = ClientError
         self.bucket = bucket
-        self.client = boto3.client(
-            "s3", region_name=region, endpoint_url=endpoint,
-            config=Config(signature_version="s3v4", connect_timeout=3, read_timeout=8,
-                          retries={"total_max_attempts": 2},
-                          s3={"addressing_style": "path"} if endpoint else None),
-        )
+        def client(url: str | None):
+            return boto3.client(
+                "s3", region_name=region, endpoint_url=url,
+                config=Config(signature_version="s3v4", connect_timeout=3, read_timeout=8,
+                              retries={"total_max_attempts": 2},
+                              s3={"addressing_style": "path"} if url else None),
+            )
+        self.signer = client(endpoint)
+        self.client = client(internal_endpoint) if internal_endpoint else self.signer
 
     def sign(self, key: str, checksum: str, size: int, lifetime: int) -> dict[str, Any]:
         try:
-            url = self.client.generate_presigned_url(
+            url = self.signer.generate_presigned_url(
                 "put_object", Params={"Bucket": self.bucket, "Key": key, "ChecksumSHA256": checksum,
                                       "ContentLength": size, "ContentType": "application/octet-stream",
                                       "IfNoneMatch": "*"}, ExpiresIn=lifetime,
@@ -58,8 +66,12 @@ class S3Bucket:
                 return actual, data
             finally:
                 body.close()
-        except self.errors:
-            raise BucketError("bucket object unavailable") from None
+        except self.client_error as exc:
+            if exc.response.get("Error", {}).get("Code") in ("NoSuchKey", "NoSuchVersion", "404"):
+                raise BucketError("bucket object not found") from exc
+            raise BucketUnavailable("bucket object unavailable") from exc
+        except self.errors as exc:
+            raise BucketUnavailable("bucket object unavailable") from exc
 
     def purge(self, key: str) -> None:
         try:

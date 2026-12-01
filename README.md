@@ -32,9 +32,8 @@ registered for the Turnstile widget.
   download a private registration CSV including accessibility and proxy details, and check a person against
   the roster.
 - **Upload storage:** personal uploads share a 15 MB allocation. Clubs start with 1 GiB, growing by 1 GiB for each
-  additional approved academic year, capped at 10 GiB; archived receipts still count. Club receipts can use
-  encrypted local hot storage and a nightly, report-only-by-default rclone cold-storage worker.
-  See [storage deployment](wiki/Deployment.md#upload-quotas-and-cold-receipt-storage).
+  additional approved academic year, capped at 10 GiB. Uploads require an explicitly configured encrypted S3 bucket.
+  See [storage deployment](wiki/Deployment.md#encrypted-direct-to-bucket-files).
 - **Senate:** administrators configure seats, inspect applications, run seeded previews and publish the reviewed
   result. Applicants must provide all seating preferences, including explicit "Not interested" choices. Public
   results show names only when the applicant consented. Administrators can see eligibility and

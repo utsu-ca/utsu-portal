@@ -368,12 +368,11 @@ class _ClubReceiptsAdapter:
                 bucket_store=ctx.store,
             )
             ctx.services["receipt_storage"] = storage
-        if not all(callable(getattr(storage, name, None)) for name in ("create", "read", "migrate", "archive")):
+        if not all(callable(getattr(storage, name, None)) for name in (
+            "read", "bucket_configuration", "grant_bucket", "complete_bucket"
+        )):
             raise TypeError("core receipt storage service is invalid")
         self._storage = storage
-
-    def create(self, receipt: dict[str, Any]) -> None:
-        self._storage.create(receipt)
 
     def read(self, reference: str, club_id: str) -> bytes | None:
         return self._storage.read(reference, club_id)

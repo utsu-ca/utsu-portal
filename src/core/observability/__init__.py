@@ -184,7 +184,3 @@ class RequestTelemetryMiddleware:
                 runtime.request_duration.record(perf_counter() - started, attributes)
                 log.info("request", extra={"event_action": "http.request",
                                           "event_outcome": "failure" if failed else "success"})
-
-
-def get_logger(module_name: str) -> logging.Logger:
-    return logging.getLogger(module_name)

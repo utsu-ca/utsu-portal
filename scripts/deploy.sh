@@ -69,6 +69,14 @@ fi
   [ -n "$PORTAL_PLUGIN_CONFIG" ] && echo "      PORTAL_PLUGIN_CONFIG: '$PORTAL_PLUGIN_CONFIG'"
   echo "    volumes:"
   echo "      - $PORTAL_BRANDING_PATH:/app/branding:ro"
+  if [ "$dev" = 1 ]; then
+    for service in bucket-worker bucket-cleanup; do
+      echo "  $service:"
+      echo "    environment:"
+      echo "      PORTAL_ENABLED_PLUGINS: \"$PORTAL_ENABLED_PLUGINS\""
+      [ -n "$PORTAL_PLUGIN_CONFIG" ] && echo "      PORTAL_PLUGIN_CONFIG: '$PORTAL_PLUGIN_CONFIG'"
+    done
+  fi
 } > "$override"
 
 echo "Deploying $image"
@@ -76,4 +84,4 @@ echo "  enabled:   ${PORTAL_ENABLED_PLUGINS:-none (core only)}"
 echo "  branding:  $PORTAL_BRANDING_PATH"
 # The portal image comes from scripts/build.sh. The dev-only Vite container is built here, from its own Dockerfile.
 [ "$dev" = 1 ] && "${compose[@]}" -f "$override" build web
-"${compose[@]}" -f "$override" up -d --no-build
+PORTAL_DEV_IMAGE="$image" "${compose[@]}" -f "$override" up -d --no-build

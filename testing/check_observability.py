@@ -5,21 +5,18 @@ Run with PYTHONPATH=src and the observability extra plus httpx installed.
 from __future__ import annotations
 
 import argparse
-import io
 import json
 import logging
 import os
 import time
 import urllib.parse
 import urllib.request
-from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.crypto import Crypter, EncryptingStore
-from core.filesvc import FileHandler, LocalFileStorage
 from core.observability import flush_telemetry, instrument_fastapi, operation, setup_observability
 from core.store import MemoryStore
 
@@ -77,33 +74,33 @@ def main() -> None:
     setup_observability()
     trace_id, secret = uuid4().hex, "synthetic-private-" + uuid4().hex
     store = EncryptingStore(MemoryStore(), Crypter(None, "synthetic-key-not-for-real-data"))
-    with TemporaryDirectory(prefix="portal-telemetry-") as directory:
-        storage = FileHandler(LocalFileStorage(directory))
-        app = FastAPI()
+    storage = {}
+    app = FastAPI()
 
-        @app.post("/observability-check/{key}")
-        def check(key: str):
-            storage.upload(io.BytesIO(secret.encode()), key)
-            store.put("observability_check", key, {"value": secret})
-            with storage.download(key) as content:
-                assert content.read() == secret.encode()
-            with operation("mail.send"):
-                pass
-            logging.getLogger("core.check").error("must omit %s", secret, extra={"private": secret})
-            return {"ok": True}
+    @app.post("/observability-check/{key}")
+    def check(key: str):
+        with operation("storage.upload"):
+            storage[key] = secret.encode()
+        store.put("observability_check", key, {"value": secret})
+        with operation("storage.download"):
+            assert storage[key] == secret.encode()
+        with operation("mail.send"):
+            pass
+        logging.getLogger("core.check").error("must omit %s", secret, extra={"private": secret})
+        return {"ok": True}
 
-        instrument_fastapi(app)
-        with TestClient(app) as client:
-            started = time.monotonic()
-            response = client.post(
-                f"/observability-check/{secret}?private={secret}",
-                json={"private": secret},
-                headers={"Authorization": f"Bearer {secret}",
-                         "traceparent": f"00-{trace_id}-1234567890123456-01"},
-            )
-            elapsed = time.monotonic() - started
-            if response.status_code != 200 or elapsed >= args.max_request_seconds:
-                raise AssertionError(f"request failed or blocked: status={response.status_code}, seconds={elapsed}")
+    instrument_fastapi(app)
+    with TestClient(app) as client:
+        started = time.monotonic()
+        response = client.post(
+            f"/observability-check/{secret}?private={secret}",
+            json={"private": secret},
+            headers={"Authorization": f"Bearer {secret}",
+                     "traceparent": f"00-{trace_id}-1234567890123456-01"},
+        )
+        elapsed = time.monotonic() - started
+        if response.status_code != 200 or elapsed >= args.max_request_seconds:
+            raise AssertionError(f"request failed or blocked: status={response.status_code}, seconds={elapsed}")
     flush_telemetry()
     print(json.dumps({"trace_id": trace_id, "request_seconds": round(elapsed, 4)}))
     if not args.emit_only:

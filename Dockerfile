@@ -26,7 +26,6 @@ RUN npm --prefix src/core/frontend run build:core \
 
 # Stage 2: build the distributions and install core plus the selected programs.
 FROM python:3.12-slim
-RUN apt-get update && apt-get install -y --no-install-recommends rclone && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
@@ -47,7 +46,6 @@ RUN pip install --no-cache-dir setuptools wheel \
       ${programs} "psycopg[binary]>=3" pymysql \
  && rm -rf /tmp/wheels /tmp/core-dist /app/src /app/tools
 RUN useradd --system --no-create-home --uid 10001 app
-RUN mkdir -p /app/receipt-files && chown app /app/receipt-files
 USER 10001
 LABEL ca.utsu.portal.programs="${PORTAL_PROGRAMS}"
 ENV PORT=8080 PORTAL_APP=core:create_app PORTAL_STATIC_DIR=/opt/portal-static

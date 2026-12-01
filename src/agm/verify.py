@@ -1,10 +1,7 @@
 """Separate ID verifier for AGM registrants who join online on the day."""
 from __future__ import annotations
 
-import base64
-import re
 import secrets
-from binascii import Error as Base64Error
 from typing import Any, cast
 
 from fastapi import APIRouter, HTTPException
@@ -87,19 +84,7 @@ class AgmVerifyModule:
             }
 
         def img(data_url: str, uid: str) -> str:
-            data_url = services.files.prepare_upload("agm", data_url, uid)
-            if data_url.startswith("bucket:v1:"):
-                return data_url
-            match = re.fullmatch(r"data:image/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)", data_url or "")
-            if not match:
-                raise HTTPException(422, "image must be a base64 jpeg/png/webp data URL")
-            try:
-                size = len(base64.b64decode(match.group(2), validate=True))
-            except Base64Error as exc:
-                raise HTTPException(422, "image could not be decoded; capture it again") from exc
-            if size > services.agm_image_limits.max_scan_image_bytes:
-                raise HTTPException(413, "image too large")
-            return data_url
+            return services.files.prepare_upload("agm", data_url, uid)
 
         @router.get("/agm/verify/challenge")
         def challenge(_: dict = verified):

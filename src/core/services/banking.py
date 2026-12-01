@@ -17,7 +17,6 @@ from ..pagination import PageOrder, paginate_store
 from ..permissions import PERM_PROFILE_FINANCE
 from .email import EmailDeliveryUnknown, EmailNotConfigured
 from .bucket_files import accept_reference, get_bucket_files, read_reference
-from .bucket_refs import PREFIX
 
 BANKING_FIELDS = ("institution_number", "transit_number", "account_number")
 BANKING_ACTIVE = ("on_file", "reverify_requested", "reverify_received")
@@ -44,26 +43,13 @@ class AcceptBankingIn(BaseModel):
 
 
 def parse_void_cheque(ctx: Context, data_url: str, uid: str) -> dict[str, Any]:
-    """A void cheque must be a PDF (data URL): checked for type, signature and size before anything is stored."""
+    """Accept an authorized, verified bucket upload as a void cheque."""
     data_url = accept_reference(ctx, data_url, uid, "cheque")
-    if data_url.startswith(PREFIX):
-        service = get_bucket_files(ctx)
-        assert service is not None
-        record = service.record(data_url)
-        return {"data_url": data_url, "sha256": record["sha256"], "size": record["size"],
-                "uploaded_at": ctx.now()}
-    match = CHEQUE_DATA_URL.fullmatch(data_url)
-    if not match:
-        raise HTTPException(422, "the void cheque must be a PDF file")
-    try:
-        raw = base64.b64decode(match.group(1), validate=True)
-    except ValueError as exc:
-        raise HTTPException(422, "the void cheque could not be read") from exc
-    if not raw.startswith(b"%PDF-"):
-        raise HTTPException(422, "the void cheque must be a PDF file")
-    if len(raw) > ctx.plugin_setting("profile", "max_cheque_bytes"):
-        raise HTTPException(413, "the void cheque is too large")
-    return {"data_url": data_url, "sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw),
+    service = get_bucket_files(ctx)
+    if service is None:
+        raise HTTPException(503, "encrypted file uploads are not configured")
+    record = service.record(data_url)
+    return {"data_url": data_url, "sha256": record["sha256"], "size": record["size"],
             "uploaded_at": ctx.now()}
 
 

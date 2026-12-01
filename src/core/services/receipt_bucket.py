@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 
 from ..filesvc.buckets import Bucket, BucketError, S3Bucket
 from ..settings import Settings
+from .bucket_keys import BucketKeys, key_id, public_key
 from .upload_quota import QuotaStore
 
 COLLECTION = "receipt_bucket_grants"
@@ -29,6 +30,7 @@ class ReceiptGrantIn(BaseModel):
     nonce: str = Field(min_length=16, max_length=16)
     wrapped_key: str = Field(max_length=1024)
     checksum: str = Field(min_length=44, max_length=44)
+    key_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
 
 def _b64(data: bytes) -> str:
@@ -62,35 +64,66 @@ class ReceiptBucket:
                         url.scheme == "http" and url.hostname in ("localhost", "127.0.0.1", "::1")
                     ))):
                 raise RuntimeError("receipt bucket endpoint must be HTTPS (HTTP is allowed only for loopback tests)")
+        internal = settings.receipt_bucket_internal_endpoint
+        if internal:
+            url = urlsplit(internal)
+            if (not endpoint or not url.hostname or url.username or url.password or url.path not in ("", "/")
+                    or url.query or url.fragment or (url.scheme != "https" and not (
+                        url.scheme == "http" and settings.dev_admin and url.hostname == "bucket"
+                    ))):
+                raise RuntimeError("internal bucket endpoint must be HTTPS (HTTP is allowed for the dev bucket only)")
         key = serialization.load_pem_private_key(settings.receipt_bucket_key.encode(), password=None)
         if not isinstance(key, rsa.RSAPrivateKey) or key.key_size not in (2048, 3072, 4096):
             raise RuntimeError("receipt bucket requires a 2048, 3072 or 4096-bit RSA private key")
+        if settings.receipt_bucket_rotation_days < 0:
+            raise RuntimeError("bucket key rotation interval cannot be negative")
         self.key = key
-        self.public_key = _b64(key.public_key().public_bytes(serialization.Encoding.DER,
-                                                            serialization.PublicFormat.SubjectPublicKeyInfo))
-        self.key_id = hashlib.sha256(self.public_key.encode("ascii")).hexdigest()
-        self.bucket = bucket if bucket is not None else S3Bucket(settings.receipt_bucket, settings.receipt_bucket_region, endpoint)
+        self.public_key = public_key(key)
+        self.key_id = key_id(key)
+        self.keys = BucketKeys(store, key, settings.receipt_bucket_rotation_days * 86400, now)
+        self.bucket = bucket if bucket is not None else S3Bucket(
+            settings.receipt_bucket, settings.receipt_bucket_region, endpoint, internal
+        )
 
     def configuration(self) -> dict:
         if not self.settings.receipt_bucket_uploads:
             return {"enabled": False}
-        return {"enabled": True, "public_key": self.public_key}
+        return {"enabled": True, **self.upload_key()}
+
+    def upload_key(self) -> dict:
+        if not self.settings.receipt_bucket_rotation_days:
+            return {"public_key": self.public_key}
+        key = self.keys.current()
+        return {"public_key": public_key(key), "key_id": key_id(key)}
+
+    def grant_key(self, identifier: str | None) -> rsa.RSAPrivateKey:
+        if self.settings.receipt_bucket_rotation_days:
+            if not identifier:
+                raise HTTPException(422, "upload encryption key ID is required")
+            key = self.keys.for_grant(identifier)
+            if key is None:
+                raise HTTPException(409, "upload encryption key expired; retry the upload")
+            return key
+        if identifier and identifier != self.key_id:
+            raise HTTPException(409, "upload encryption key expired; retry the upload")
+        return self.key
 
     def grant(self, club: str, actor: str, data: ReceiptGrantIn) -> dict:
         if not self.settings.receipt_bucket_uploads:
             raise HTTPException(404, "bucket uploads disabled")
         if data.size > self.settings.max_receipt_bytes:
             raise HTTPException(413, "receipt too large")
+        key = self.grant_key(data.key_id)
         try:
             _decode(data.nonce, 12)
             _decode(data.checksum, 32)
-            _decode(data.wrapped_key, self.key.key_size // 8)
+            _decode(data.wrapped_key, key.key_size // 8)
         except ValueError as exc:
             raise HTTPException(422, "invalid receipt encryption envelope") from exc
         upload_id = str(data.id)
         now = self.now()
         record = {**data.model_dump(mode="json"), "club_id": club, "by": actor,
-                  "key_id": self.key_id, "key": f"receipts/v1/{upload_id}", "expires": now + LIFETIME}
+                  "key_id": key_id(key), "key": f"receipts/v1/{upload_id}", "expires": now + LIFETIME}
         try:
             signed = self.bucket.sign(record["key"], data.checksum, data.size + 16, LIFETIME)
         except BucketError as exc:
@@ -136,13 +169,14 @@ class ReceiptBucket:
         return counts
 
     def decrypt(self, record: dict, version: str | None = None) -> tuple[str, bytes]:
-        if record["key_id"] != self.key_id:
+        key = self.keys.for_read(record["key_id"])
+        if key is None:
             raise BucketError("receipt encryption key unavailable")
         actual_version, ciphertext = self.bucket.read(record["key"], record["size"] + 16, version)
         if _b64(hashlib.sha256(ciphertext).digest()) != record["checksum"]:
             raise BucketError("receipt ciphertext checksum mismatch")
         try:
-            raw_key = self.key.decrypt(_decode(record["wrapped_key"], self.key.key_size // 8),
+            raw_key = key.decrypt(_decode(record["wrapped_key"], key.key_size // 8),
                                        padding.OAEP(mgf=padding.MGF1(hashes.SHA256()),
                                                     algorithm=hashes.SHA256(), label=None))
             if len(raw_key) != 32:
