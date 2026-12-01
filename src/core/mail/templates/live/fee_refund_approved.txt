@@ -1,0 +1,7 @@
+Subject: Your UTSU fee refund has been approved
+
+Your refund of {{ amount }} for {{ fee_name }} ({{ session_label }}) has been approved. It will be paid to the banking information in your UTSU financial profile, and we will email you again when the payment has been sent.
+
+You can follow your request in the UTSU portal:
+
+{{ link }}

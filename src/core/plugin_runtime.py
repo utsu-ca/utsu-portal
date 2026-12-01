@@ -365,6 +365,7 @@ class _ClubReceiptsAdapter:
                 lambda: ctx.now(),
                 ctx.audit,
                 academic_year=academic_year,
+                bucket_store=ctx.store,
             )
             ctx.services["receipt_storage"] = storage
         if not all(callable(getattr(storage, name, None)) for name in ("create", "read", "migrate", "archive")):
@@ -376,6 +377,15 @@ class _ClubReceiptsAdapter:
 
     def read(self, reference: str, club_id: str) -> bytes | None:
         return self._storage.read(reference, club_id)
+
+    def bucket_configuration(self) -> dict[str, Any]:
+        return self._storage.bucket_configuration()
+
+    def grant_bucket(self, club: str, actor: str, envelope: dict[str, Any]) -> dict[str, Any]:
+        return self._storage.grant_bucket(club, actor, envelope)
+
+    def complete_bucket(self, club: str, actor: str, upload_id: str) -> dict[str, Any]:
+        return self._storage.complete_bucket(club, actor, upload_id)
 
 
 class _ClubInvitationLinkAdapter:

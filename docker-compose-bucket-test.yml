@@ -1,0 +1,12 @@
+# Standalone, disposable object storage for synthetic integration fixtures only.
+services:
+  bucket:
+    image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: portal-test
+      MINIO_ROOT_PASSWORD: portal-test-only
+    ports:
+      - '127.0.0.1:19000:9000'
+    tmpfs:
+      - /data

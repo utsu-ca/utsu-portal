@@ -1,0 +1,9 @@
+Subject: Your UTSU fee refund request
+
+We could not approve your refund request of {{ amount }} for {{ fee_name }} ({{ session_label }}).
+
+Reason: {{ reason }}
+
+You can review your requests in the UTSU portal:
+
+{{ link }}

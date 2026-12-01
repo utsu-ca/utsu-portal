@@ -107,6 +107,18 @@ than loading and sorting the collection again. The suite runs the same store con
 Firestore may require composite indexes for some equality-filter/order combinations; provision the indexes indicated
 by Firestore before enabling those list endpoints in production.
 
+## Proposed encrypted direct uploads (not implemented)
+
+Club receipts, identity scans, and banking cheques currently send file bytes through their respective application APIs. This requires the existing application runtime, not a separate serverless function. The proposed workflow would keep the current API paths as the default and enable direct uploads only through an explicit configuration setting after a bucket and a trusted key service are configured. The existing `FILE_STORAGE=s3` adapter does not enable this workflow.
+
+1. **Authorize.** The application checks the caller, file purpose, and access to the target record, and reserves quota. It issues a short-lived grant for one server-assigned object key and caps the ciphertext size using an upload policy (such as an S3 presigned POST with a `content-length-range` condition). A pending upload is not yet attached to a record.
+2. **Encrypt and upload.** The trusted portal client generates a fresh random data key per file and encrypts the file with an authenticated cipher such as AES-GCM. It binds the ciphertext to the upload ID, owner or resource, file purpose, and format version using authenticated associated data. It wraps the data key to a trusted service's public key using a reviewed envelope format, such as HPKE. The private key stays outside the bucket under the auth service or a dedicated key service backed by KMS. The client sends only ciphertext to the bucket and submits the wrapped key and completion metadata to the application API. Do not derive file keys from passwords, OTPs, session tokens, or bucket credentials.
+3. **Verify and commit.** A trusted application component reads the exact uploaded object version, authenticates and decrypts it, and checks the actual size and file type before finalizing the record. Apply the existing authorization, audit, duplicate, and quota rules for each workflow; make completion idempotent and expire abandoned uploads and quota reservations. Pin the committed version so a still-valid upload grant cannot change what reviewers later read. Reads require application authorization before decryption; a bucket URL alone must never grant plaintext access.
+
+A presigned grant can constrain the object key and size, but **cannot prove that a client uploaded encrypted data**. A modified client could still send plaintext to an untrusted bucket; trusted verification prevents accepting such an upload but does not undo disclosure. If that must be prevented even for modified clients, use a trusted upload gateway that encrypts before writing to S3. The gateway receives the file bytes; a direct upload does not. Both approaches require a trusted client delivery origin if encryption is expected to happen in the browser. Bucket-side encryption is useful as an additional control, not as a replacement for encrypting before the bucket receives the file.
+
+For testing, run an isolated S3-compatible service (for example, MinIO) with synthetic fixtures, separate buckets and credentials, and test encryption keys outside the bucket. Check that the bucket sees only ciphertext from the supported client, that tampered files and cross-user completion are rejected, and that replay, expiry, quota release, and authorized reads behave correctly. Keep this service out of the default production deployment.
+
 ## Upload quotas and cold receipt storage
 
 The portal, not rclone, owns authorization, audit records, file IDs and quota reservations.

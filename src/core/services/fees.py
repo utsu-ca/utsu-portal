@@ -15,9 +15,19 @@ DEFAULT_WINDOWS = {
     "summer": {"start_month": 5, "length_months": 1},
 }
 
-OPTED_OUT, REFUND_REQUESTED, REFUNDED, DENIED, WITHDRAWN = (
-    "opted_out", "refund_requested", "refunded", "denied", "withdrawn",
+# A refund request is approved (payout confirmed) before the payout goes out (refunded); a returned payout goes back
+# to approved until it is sent again.
+OPTED_OUT, REFUND_REQUESTED, REFUND_APPROVED, REFUNDED, DENIED, WITHDRAWN = (
+    "opted_out", "refund_requested", "refund_approved", "refunded", "denied", "withdrawn",
 )
+
+
+def format_cents(cents: int) -> str:
+    """
+    >>> format_cents(1000), format_cents(123456)
+    ('$10.00', '$1,234.56')
+    """
+    return f"${cents / 100:,.2f}"
 
 
 def window_months(config: Mapping[str, Any]) -> range:
@@ -82,32 +92,33 @@ def window_state(window_id: str, config: Mapping[str, Any], now: int) -> dict[st
 def levy_summary(fee: Mapping[str, Any], window_id: str, records: Iterable[Mapping[str, Any]],
                  enrolment: int | None) -> dict[str, Any]:
     """
-    One fee's levy picture for a session. Opt-outs before payment and granted refunds reduce the levy; requested refunds
-    are assumed granted in the prediction but not in the confirmed figure; denied refunds leave the levy untouched.
+    One fee's levy picture for a session. Opt-outs before payment and approved or paid refunds reduce the levy; requested
+    refunds are assumed granted in the prediction but not in the confirmed figure; denied refunds leave it untouched.
 
     >>> fee = {"id": "f", "name": "Fee", "amounts_cents": {"fall": 1000}}
     >>> rows = [{"status": "opted_out", "amount_cents": 1000}, {"status": "refund_requested", "amount_cents": 1000},
-    ...         {"status": "refunded", "amount_cents": 900}, {"status": "withdrawn", "amount_cents": 1000}]
+    ...         {"status": "refunded", "amount_cents": 900}, {"status": "withdrawn", "amount_cents": 1000},
+    ...         {"status": "refund_approved", "amount_cents": 1000}]
     >>> s = levy_summary(fee, "fall", rows, 100)
-    >>> (s["gross_cents"], s["confirmed_net_cents"], s["predicted_net_cents"], s["opt_out_count"])
-    (100000, 98100, 97100, 3)
+    >>> (s["gross_cents"], s["confirmed_net_cents"], s["predicted_net_cents"], s["opt_out_count"], s["refund_approved"])
+    (100000, 97100, 96100, 4, 1)
     """
     amount = (fee.get("amounts_cents") or {}).get(window_id)
-    totals = {OPTED_OUT: [0, 0], REFUND_REQUESTED: [0, 0], REFUNDED: [0, 0], DENIED: [0, 0]}
+    totals = {status: [0, 0] for status in (OPTED_OUT, REFUND_REQUESTED, REFUND_APPROVED, REFUNDED, DENIED)}
     for record in records:
         bucket = totals.get(record.get("status"))
         if bucket is not None:
             bucket[0] += 1
             bucket[1] += record["amount_cents"]
-    confirmed = totals[OPTED_OUT][1] + totals[REFUNDED][1]
+    confirmed = totals[OPTED_OUT][1] + totals[REFUND_APPROVED][1] + totals[REFUNDED][1]
     pending = totals[REFUND_REQUESTED][1]
-    opt_outs = totals[OPTED_OUT][0] + totals[REFUND_REQUESTED][0] + totals[REFUNDED][0]
+    opt_outs = sum(totals[status][0] for status in (OPTED_OUT, REFUND_REQUESTED, REFUND_APPROVED, REFUNDED))
     gross = None if enrolment is None or amount is None else enrolment * amount
     return {
         "fee_id": fee["id"], "name": fee["name"], "amount_cents": amount, "enrolment": enrolment,
         "gross_cents": gross,
         "opted_out": totals[OPTED_OUT][0], "refund_requested": totals[REFUND_REQUESTED][0],
-        "refunded": totals[REFUNDED][0], "denied": totals[DENIED][0], "opt_out_count": opt_outs,
+        "refund_approved": totals[REFUND_APPROVED][0], "refunded": totals[REFUNDED][0], "denied": totals[DENIED][0], "opt_out_count": opt_outs,
         "opt_out_rate": None if not enrolment else round(opt_outs / enrolment, 4),
         "confirmed_reduction_cents": confirmed, "pending_reduction_cents": pending,
         "confirmed_net_cents": None if gross is None else gross - confirmed,

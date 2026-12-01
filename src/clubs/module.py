@@ -465,6 +465,21 @@ class ClubsModule:
             return {"status": c["status"], "approvals": len(c["approvals"]), "approval_year": c.get("approval_year")}
 
         # ---------------- receipts ----------------
+        @r.get("/clubs/{cid}/receipts/bucket")
+        def receipt_bucket_configuration(cid: str, a: dict = verified):
+            member(club(cid), a["uuid"], FINANCE_ROLES)
+            return services.club_receipts.bucket_configuration()
+
+        @r.post("/clubs/{cid}/receipts/bucket")
+        def authorize_receipt_bucket(cid: str, envelope: dict, a: dict = verified):
+            member(club(cid), a["uuid"], FINANCE_ROLES)
+            return services.club_receipts.grant_bucket(cid, a["uuid"], envelope)
+
+        @r.post("/clubs/{cid}/receipts/bucket/{upload_id}/complete", status_code=201)
+        def complete_receipt_bucket(cid: str, upload_id: str, a: dict = verified):
+            member(club(cid), a["uuid"], FINANCE_ROLES)
+            return services.club_receipts.complete_bucket(cid, a["uuid"], upload_id)
+
         @r.post("/clubs/{cid}/receipts", status_code=201)
         def upload_receipt(cid: str, b: ReceiptIn, a: dict = verified):
             c = club(cid)

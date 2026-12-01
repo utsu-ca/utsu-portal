@@ -555,7 +555,8 @@ class QuotaStore(Store):
         used = sum(item["size"] for item in record["items"].values())
         limit = self.limit(owner)
         return {"used_bytes": used, "limit_bytes": limit, "remaining_bytes": max(0, limit - used),
-                "reserved_files": sum(bool(item.get("token")) for item in record["items"].values())}
+                "reserved_files": sum(bool(item.get("token") or item.get("bucket_expires"))
+                                      for item in record["items"].values())}
 
     def backfill(self) -> None:
         owners = {
@@ -593,8 +594,45 @@ class QuotaStore(Store):
         self._initialized.add(owner)
         return self.usage(owner)
 
+    def reserve_bucket_receipt(self, club: str, key: str, size: int, now: int, expires: int) -> None:
+        self._check_epoch()
+        owner, item = f"club:{club}", f"receipts:{key}"
+        self._initialize(owner)
+        limit = self.limit(owner)
+
+        def reserve(current):
+            items = current["items"]
+            for stale in [k for k, entry in items.items() if entry.get("bucket_expires", now + 1) <= now]:
+                del items[stale]
+            if item in items:
+                raise HTTPException(409, "receipt upload ID already used")
+            if size + sum(entry["size"] for entry in items.values()) > limit:
+                raise HTTPException(413, "total storage allocation exceeded")
+            items[item] = {"size": size, "bucket_expires": expires}
+            return current
+
+        self.usage_store.update("upload_quotas", owner, reserve)
+
+    def release_bucket_receipt(self, club: str, key: str, now: int) -> bool:
+        owner, item = f"club:{club}", f"receipts:{key}"
+
+        def release(current):
+            if current is None:
+                return None
+            entry = current["items"].get(item)
+            if entry and entry.get("bucket_expires", now + 1) <= now:
+                del current["items"][item]
+                return current
+            return None
+
+        current = self.usage_store.update("upload_quotas", owner, release)
+        return current is None or item not in current["items"]
+
+    def create_bucket_receipt(self, key: str, doc: Doc, now: int) -> bool:
+        return self._write("receipts", key, doc, lambda: self.inner.create("receipts", key, doc), bucket_now=now)
+
     def _write(
-        self, col: str, key: str, doc: Doc | None, operation: Callable[[], Any]
+        self, col: str, key: str, doc: Doc | None, operation: Callable[[], Any], *, bucket_now: int | None = None,
     ) -> Any:
         policy = self._policy_by_collection.get(col)
         if policy is None:
@@ -619,6 +657,11 @@ class QuotaStore(Store):
             entry = current["items"].get(item, {"size": 0})
             if entry.get("token"):
                 raise HTTPException(409, "upload write is in progress; check storage reservations before retrying")
+            expires = entry.get("bucket_expires")
+            if bucket_now is not None and (expires is None or expires <= bucket_now or entry["size"] != size):
+                raise HTTPException(410, "receipt upload reservation expired")
+            if expires is not None and bucket_now is None:
+                raise HTTPException(409, "receipt upload is reserved")
             previous = entry["size"]
             total = sum(value["size"] for value in current["items"].values())
             if size > previous and total + size - previous > limit:

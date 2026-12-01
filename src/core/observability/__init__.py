@@ -1,210 +1,144 @@
-"""Unified observability module for OpenTelemetry tracing, metrics, and logging.
+"""Opt-in, privacy-preserving telemetry. Importing this module needs no OTel SDK."""
+from __future__ import annotations
 
-This module provides a vendor-agnostic observability stack that works identically
-across Kubernetes, Azure Container Apps, GCP Cloud Run, and AWS Fargate.
-
-Key Features:
-- Distributed tracing (trace context propagated across services)
-- Metrics collection (CPU, memory, request latency, business metrics)
-- Structured logging (JSON format with trace IDs)
-- Automatic instrumentation of HTTP, database, and async operations
-- Cloud-agnostic configuration via environment variables
-
-Usage:
-    from core.observability import setup_observability, get_tracer, get_logger
-    
-    setup_observability(service_name="mailsvc")
-    tracer = get_tracer(__name__)
-    logger = get_logger(__name__)
-    
-    with tracer.start_as_current_span("send_email"):
-        logger.info("Sending email", extra={"user_id": 123})
-"""
-
-import os
 import json
 import logging
-from typing import Optional
-from logging.config import dictConfig
+import os
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from threading import Lock
+from typing import TYPE_CHECKING, Iterator
 
-from opentelemetry import trace, metrics
-from opentelemetry.sdk.trace import TracerProvider
-from opentelemetry.sdk.trace.export import BatchSpanProcessor
-from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
-from opentelemetry.exporter.jaeger.thrift import JaegerExporter
-from opentelemetry.exporter.prometheus import PrometheusMetricReader
-from opentelemetry.instrumentation.flask import FlaskInstrumentor
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
-from opentelemetry.instrumentation.sqlalchemy import SQLAlchemyInstrumentor
-from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
-from opentelemetry.instrumentation.requests import RequestsInstrumentor
-from opentelemetry.instrumentation.logging import LoggingInstrumentor
-from opentelemetry.instrumentation.asyncio import AsyncioInstrumentor
-from opentelemetry.sdk.resources import Resource
-from opentelemetry.propagate import set_global_textmap
-from opentelemetry.propagators.jaeger import JaegerPropagator
+if TYPE_CHECKING:
+    from ._sdk import Telemetry
+
+_runtime: Telemetry | None = None
+_lock = Lock()
+log = logging.getLogger("core.telemetry")
+_ACTIONS = frozenset({
+    "http.request", "http.client", "db.get", "db.put", "db.delete", "db.create", "db.replace",
+    "db.list", "db.page", "storage.upload", "storage.download", "storage.delete", "storage.exists",
+    "storage.sign", "mail.send", "worker.audit", "worker.receipts",
+})
+
+
+def safe_fields(record: logging.LogRecord) -> dict[str, str | int]:
+    """Unstructured messages/exceptions can contain secrets; never export their text."""
+    action = getattr(record, "event_action", None)
+    trusted = record.name == log.name and action in _ACTIONS
+    fields: dict[str, str | int] = {
+        "@timestamp": datetime.fromtimestamp(record.created, timezone.utc).isoformat(),
+        "log.level": record.levelname,
+        "log.logger": record.name,
+        "event.action": action if trusted else "application.log",
+        "message": "Operation completed" if trusted else "Application log (message omitted)",
+    }
+    if trusted:
+        outcome = getattr(record, "event_outcome", "")
+        fields["event.outcome"] = outcome if outcome in {"success", "failure"} else "unknown"
+    if record.exc_info and record.exc_info[0]:
+        fields["error.type"] = record.exc_info[0].__name__
+    if _runtime is not None:
+        fields.update(_runtime.identity)
+        fields.update(_runtime.trace_fields())
+    return fields
 
 
 class JSONFormatter(logging.Formatter):
-    """Format logs as JSON for ELK/Datadog/Cloud Logging ingestion."""
-
     def format(self, record: logging.LogRecord) -> str:
-        """Convert log record to JSON."""
-        log_data = {
-            "timestamp": self.formatTime(record),
-            "level": record.levelname,
-            "logger": record.name,
-            "message": record.getMessage(),
-            "module": record.module,
-            "function": record.funcName,
-            "line": record.lineno,
-        }
-        
-        # Add trace context if available
-        span_context = trace.get_current_span().get_span_context()
-        if span_context.is_valid:
-            log_data["trace_id"] = format(span_context.trace_id, "032x")
-            log_data["span_id"] = format(span_context.span_id, "016x")
-        
-        # Add exception info if present
-        if record.exc_info:
-            log_data["exception"] = self.formatException(record.exc_info)
-        
-        # Add extra fields (custom context data)
-        if hasattr(record, "extra_fields"):
-            log_data.update(record.extra_fields)
-        
-        return json.dumps(log_data)
+        return json.dumps(safe_fields(record))
 
 
-class ContextFilter(logging.Filter):
-    """Add extra fields to log records."""
+def setup_observability(service_name: str = "utsu-portal") -> None:
+    """Initialize once per process when PORTAL_TELEMETRY_ENABLED=1."""
+    global _runtime
+    if os.getenv("PORTAL_TELEMETRY_ENABLED", "0") != "1":
+        return
+    with _lock:
+        if _runtime is not None:
+            return
+        from ._sdk import Telemetry
 
-    def filter(self, record: logging.LogRecord) -> bool:
-        """Add context fields if they exist."""
-        # This gets populated by loggers using extra={"key": "value"}
-        if not hasattr(record, "extra_fields"):
-            record.extra_fields = {}
-        return True
-
-
-def setup_observability(
-    service_name: str,
-    service_version: str = "1.0.0",
-    jaeger_enabled: bool = True,
-    prometheus_enabled: bool = True,
-) -> None:
-    """
-    Initialize unified observability stack.
-    
-    Configuration via environment variables:
-    - JAEGER_AGENT_HOST: Jaeger agent host (default: localhost)
-    - JAEGER_AGENT_PORT: Jaeger agent port (default: 6831)
-    - OTEL_LOG_LEVEL: Logging level (default: INFO)
-    
-    Args:
-        service_name: Name of the service (e.g., "authsvc", "mailsvc")
-        service_version: Service version for resource tracking
-        jaeger_enabled: Enable Jaeger distributed tracing
-        prometheus_enabled: Enable Prometheus metrics export
-    """
-    
-    # 1. Create resource identifying the service
-    resource = Resource.create({
-        "service.name": service_name,
-        "service.version": service_version,
-        "service.namespace": os.getenv("OTEL_SERVICE_NAMESPACE", "utsu-portal"),
-    })
-    
-    # 2. Setup distributed tracing with Jaeger
-    if jaeger_enabled:
-        jaeger_exporter = JaegerExporter(
-            agent_host_name=os.getenv("JAEGER_AGENT_HOST", "localhost"),
-            agent_port=int(os.getenv("JAEGER_AGENT_PORT", "6831")),
-        )
-        trace_provider = TracerProvider(resource=resource)
-        trace_provider.add_span_processor(BatchSpanProcessor(jaeger_exporter))
-        trace.set_tracer_provider(trace_provider)
-    
-    # 3. Setup metrics with Prometheus
-    if prometheus_enabled:
-        prometheus_reader = PrometheusMetricReader()
-        metrics_provider = MeterProvider(resource=resource, metric_readers=[prometheus_reader])
-        metrics.set_meter_provider(metrics_provider)
-    
-    # 4. Setup W3C trace context propagation (cross-service tracing)
-    set_global_textmap(JaegerPropagator())
-    
-    # 5. Auto-instrument common libraries
-    LoggingInstrumentor().instrument()
-    HTTPXClientInstrumentor().instrument()
-    RequestsInstrumentor().instrument()
-    AsyncioInstrumentor().instrument()
-    SQLAlchemyInstrumentor().instrument()
-    
-    # 6. Setup structured JSON logging
-    logging_config = {
-        "version": 1,
-        "disable_existing_loggers": False,
-        "formatters": {
-            "json": {
-                "()": JSONFormatter,
-            },
-            "standard": {
-                "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
-            },
-        },
-        "filters": {
-            "context": {
-                "()": ContextFilter,
-            },
-        },
-        "handlers": {
-            "default": {
-                "level": os.getenv("OTEL_LOG_LEVEL", "INFO"),
-                "class": "logging.StreamHandler",
-                "formatter": "json",
-                "filters": ["context"],
-            },
-        },
-        "loggers": {
-            "": {
-                "handlers": ["default"],
-                "level": os.getenv("OTEL_LOG_LEVEL", "INFO"),
-                "propagate": True,
-            }
-        }
-    }
-    dictConfig(logging_config)
+        _runtime = Telemetry(service_name)
+        _runtime.configure_logging()
 
 
-def get_tracer(module_name: str) -> trace.Tracer:
-    """Get a tracer instance for a module."""
-    return trace.get_tracer(module_name)
+def flush_telemetry() -> None:
+    if _runtime is not None:
+        _runtime.flush()
 
 
-def get_logger(module_name: str) -> logging.Logger:
-    """Get a logger instance for a module."""
-    return logging.getLogger(module_name)
+@contextmanager
+def operation(action: str) -> Iterator[None]:
+    """Measure a fixed operation name; never capture arguments, results or exception text."""
+    if action not in _ACTIONS:
+        raise ValueError("unknown telemetry operation")
+    if _runtime is None:
+        yield
+    else:
+        with _runtime.operation(action):
+            yield
 
 
 def instrument_fastapi(app) -> None:
-    """Instrument a FastAPI application."""
-    FastAPIInstrumentor.instrument_app(app)
+    if _runtime is not None and not getattr(app.state, "telemetry_instrumented", False):
+        app.add_middleware(RequestTelemetryMiddleware)
+        app.state.telemetry_instrumented = True
 
 
-def instrument_flask(app) -> None:
-    """Instrument a Flask application."""
-    FlaskInstrumentor().instrument_app(app)
+class RequestTelemetryMiddleware:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        runtime = _runtime
+        if runtime is None or scope["type"] != "http" or scope["path"] in {"/healthz", "/readyz"}:
+            await self.app(scope, receive, send)
+            return
+        from opentelemetry import trace
+        from opentelemetry.trace import SpanKind, StatusCode
+        from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapPropagator
+
+        carrier = {
+            key.decode("ascii"): value.decode("ascii", errors="ignore")
+            for key, value in scope["headers"] if key in {b"traceparent", b"tracestate"}
+        }
+        method = scope["method"] if scope["method"] in {
+            "GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS", "CONNECT", "TRACE"
+        } else "OTHER"
+        status = 500
+
+        async def send_response(message):
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        with runtime.tracer.start_as_current_span(
+            method, context=TraceContextTextMapPropagator().extract(carrier),
+            kind=SpanKind.SERVER, record_exception=False, set_status_on_exception=False,
+        ) as span:
+            from time import perf_counter
+
+            started = perf_counter()
+            try:
+                await self.app(scope, receive, send_response)
+            finally:
+                route = getattr(scope.get("route"), "path", "unmatched")
+                # Mounted static paths can contain user-chosen filenames.
+                if route in {"/static", "/branding"}:
+                    route += "/{path}"
+                attributes = {"http.request.method": method, "http.route": route,
+                              "http.response.status_code": status}
+                span.update_name(f"{method} {route}")
+                span.set_attributes(attributes)
+                if status >= 500:
+                    span.set_status(StatusCode.ERROR)
+                runtime.requests.add(1, attributes)
+                runtime.request_duration.record(perf_counter() - started, attributes)
+                log.info("request", extra={"event_action": "http.request",
+                                          "event_outcome": "failure" if status >= 500 else "success"})
 
 
-__all__ = [
-    "setup_observability",
-    "get_tracer",
-    "get_logger",
-    "instrument_fastapi",
-    "instrument_flask",
-    "JSONFormatter",
-    "ContextFilter",
-]
+def get_logger(module_name: str) -> logging.Logger:
+    return logging.getLogger(module_name)

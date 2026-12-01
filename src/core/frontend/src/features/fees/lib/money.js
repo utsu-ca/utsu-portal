@@ -15,6 +15,20 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
   "October", "November", "December"];
 
 export const STATUS_LABELS = {
-  opted_out: "Opted out", refund_requested: "Refund requested", refunded: "Refunded", denied: "Refund denied",
-  withdrawn: "Withdrawn",
+  opted_out: "Opted out", refund_requested: "Refund requested", refund_approved: "Refund approved",
+  refunded: "Refund sent", denied: "Refund denied", withdrawn: "Withdrawn",
+};
+
+// Banking states that hold a refund payout, and what to tell the member about each.
+export const BANKING_HOLDS = {
+  reverify_requested: "We could not verify your banking information, so your refund is on hold. Open the link we emailed you to re-enter your details.",
+  reverify_received: "We received your new banking details and will pay your refund once our finance team has checked them.",
+  destroyed: "Your banking information was removed, so we cannot pay your refund until you submit it again.",
+  not_submitted: "We need your banking information to pay your refund.",
+};
+
+export const EMAIL_OUTCOMES = {
+  sent: "member emailed", not_configured: "email not sent: delivery is not configured",
+  unknown: "email delivery could not be confirmed", no_email: "email not sent: no verified address",
+  duplicate: "email already sent",
 };

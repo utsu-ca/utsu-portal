@@ -108,6 +108,25 @@ services:
     volumes:
       - dev-prometheus-data:/prometheus
 
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.8
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.enrollment.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    mem_limit: 1g
+    ports:
+      - "127.0.0.1:${PORTAL_ELASTICSEARCH_PORT:-9200}:9200"
+    volumes:
+      - dev-elasticsearch-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 12
+
   grafana:
     image: grafana/grafana:12.1.1
     environment:
@@ -121,8 +140,12 @@ services:
     volumes:
       - dev-grafana-data:/var/lib/grafana
     depends_on:
-      - prometheus
-      - jaeger
+      prometheus:
+        condition: service_started
+      jaeger:
+        condition: service_started
+      elasticsearch:
+        condition: service_healthy
 
 configs:
   dev-grafana-datasources:
@@ -138,7 +161,17 @@ configs:
           type: jaeger
           url: http://jaeger:16686
           access: proxy
+        - name: Elasticsearch
+          type: elasticsearch
+          url: http://elasticsearch:9200
+          access: proxy
+          jsonData:
+            index: "logs-*"
+            timeField: "@timestamp"
+            logMessageField: message
+            logLevelField: log.level
 
 volumes:
   dev-prometheus-data:
   dev-grafana-data:
+  dev-elasticsearch-data:

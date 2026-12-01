@@ -1,10 +1,12 @@
+import base64
 from datetime import datetime
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.mailer import OutboxMailer
+from core.mailer import Mailer, OutboxMailer
 from core.services.fees import TORONTO
 from core.settings import Settings
 from test_financial_profiles import BANK, account
@@ -136,12 +138,102 @@ def test_refund_requests_use_core_banking_and_finance_decides(env):
 
     decision = f"/api/finance/fees/refunds/{rid}/decision"
     assert c.post(decision, headers=people["finance"], json={"decision": "denied"}).status_code == 422
-    paid = c.post(decision, headers=people["finance"], json={"decision": "refunded", "note": "e-transfer"})
-    assert paid.json()["status"] == "refunded"
-    assert c.post(decision, headers=people["finance"], json={"decision": "refunded"}).status_code == 409
+    assert c.post(f"/api/finance/fees/refunds/{rid}/payout", headers=people["finance"], json={}).status_code == 409
+    approved = c.post(decision, headers=people["finance"], json={"decision": "approved"}).json()
+    assert approved["status"] == "refund_approved" and approved["emails"]["approved"]["status"] == "sent"
+    to, subject, text = ctx.email.transport.outbox[-1]
+    assert (to, subject) == ("ann@example.test", "Your UTSU fee refund has been approved")
+    assert "$10.00 for Radio levy (Fall-Winter Session 2027-28)" in text and text.rstrip().endswith("#fee-optouts")
+    assert c.post(decision, headers=people["finance"], json={"decision": "approved"}).status_code == 409
     assert c.delete(f"/api/fees/optout/{rid}", headers=people["ann"]).status_code == 409
+
+    paid = c.post(f"/api/finance/fees/refunds/{rid}/payout", headers=people["finance"], json={"reference": "EFT-42"})
+    assert paid.json()["status"] == "refunded" and paid.json()["payout_reference"] == "EFT-42"
+    assert ctx.email.transport.outbox[-1][1] == "Your UTSU fee refund has been sent"
+    assert c.post(f"/api/finance/fees/refunds/{rid}/payout", headers=people["finance"], json={}).status_code == 409
+    mine = c.get("/api/fees/optout", headers=people["ann"]).json()["requests"][0]
+    assert mine["status"] == "refunded" and mine["paid_at"] == ctx.now()
     assert c.get("/api/finance/fees/refunds?status=refunded", headers=people["finance"]).json()["items"][0]["id"] == rid
     assert c.get("/api/finance/fees/refunds", headers=people["finance"]).json()["items"] == []
+    actions = [e["action"] for e in ctx.audit.entries()]
+    assert {"fees.refund_approved", "fees.refund_paid"} <= set(actions)
+
+
+def test_denials_are_emailed_and_email_failures_do_not_undo_decisions(env):
+    c, ctx, people = env
+    _, fee, _ = setup_fees(c, people)
+    body = {"window": "fall", "items": [{"fee_id": fee["id"], "already_paid": True}]}
+    for uid in ("ann", "bob"):
+        c.put("/api/profile/financial", headers=people[uid], json=BANK)
+        c.post("/api/fees/optout", headers=people[uid], json=body)
+    ann, bob = (f"fall:2027:{fee['id']}:{uid}" for uid in ("ann", "bob"))
+    denied = c.post(f"/api/finance/fees/refunds/{ann}/decision", headers=people["finance"],
+                    json={"decision": "denied", "note": "Paid after the deadline"}).json()
+    assert denied["status"] == "denied"
+    assert "Reason: Paid after the deadline" in ctx.email.transport.outbox[-1][2]
+    assert c.get("/api/fees/optout", headers=people["ann"]).json()["requests"][0]["reason"] == "Paid after the deadline"
+
+    outbox = ctx.email.transport
+    ctx.email.transport = Mailer()
+    approved = c.post(f"/api/finance/fees/refunds/{bob}/decision", headers=people["finance"],
+                      json={"decision": "approved"})
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "refund_approved"
+    assert approved.json()["emails"]["approved"]["status"] == "not_configured"
+    ctx.email.transport = outbox
+
+
+def test_incorrect_banking_is_reverified_from_the_refund_queue_before_payout(env):
+    c, ctx, people = env
+    _, fee, _ = setup_fees(c, people)
+    mail = ctx.email.transport
+    c.put("/api/profile/financial", headers=people["ann"], json=BANK)
+    c.post("/api/fees/optout", headers=people["ann"],
+           json={"window": "fall", "items": [{"fee_id": fee["id"], "already_paid": True}]})
+    rid = f"fall:2027:{fee['id']}:ann"
+    base = f"/api/finance/fees/refunds/{rid}"
+    assert c.post(base + "/banking/reverify", headers=people["ann"]).status_code == 403
+    ctx.email.transport = Mailer()
+    assert c.post(base + "/banking/reverify", headers=people["finance"]).status_code == 503
+    assert c.get("/api/fees/optout", headers=people["ann"]).json()["banking_status"] == "on_file"
+    ctx.email.transport = mail
+
+    def reverify_token():
+        to, subject, text = mail.outbox[-1]
+        assert to == "ann@example.test" and "update your banking information" in subject and "$10.00" in text
+        return parse_qs(urlsplit(text.rstrip().splitlines()[-1]).fragment)["sap-banking"][0]
+
+    flagged = c.post(base + "/banking/reverify", headers=people["finance"])
+    assert flagged.status_code == 200 and flagged.json()["banking"]["status"] == "reverify_requested"
+    token = reverify_token()
+    c.post(base + "/decision", headers=people["finance"], json={"decision": "approved"})
+    assert c.post(base + "/payout", headers=people["finance"], json={}).status_code == 409  # held
+    assert c.get(base + "/banking", headers=people["finance"]).json() == BANK
+
+    new = {"institution_number": "002", "transit_number": "54321", "account_number": "111222"}
+    cheque = b"%PDF-1.4\n%%EOF"
+    submitted = c.put("/api/profile/financial/reverify", headers=people["ann"], json={
+        **new, "token": token, "void_cheque": "data:application/pdf;base64," + base64.b64encode(cheque).decode()})
+    assert submitted.json() == {"status": "reverify_received"}
+    queue = c.get("/api/finance/fees/refunds?status=refund_approved", headers=people["finance"]).json()["items"]
+    assert queue[0]["banking_status"] == "reverify_received"
+    comparison = c.get(base + "/banking/pending", headers=people["finance"]).json()
+    assert comparison["active"] == BANK and comparison["pending"] == new
+    assert c.get(base + "/banking/cheque", headers=people["finance"]).content == cheque
+    assert c.post(base + "/banking/accept", headers=people["finance"],
+                  json={"revision": comparison["revision"], "confirm": True}).json()["banking_status"] == "on_file"
+    assert c.get(base + "/banking", headers=people["finance"]).json() == new
+
+    assert c.post(base + "/payout", headers=people["finance"], json={}).json()["status"] == "refunded"
+    assert c.post(base + "/banking/reverify", headers=people["finance"]).status_code == 409  # already paid
+    returned = c.post(base + "/payout/returned", headers=people["finance"], json={"note": "Bounced by bank"})
+    assert returned.json()["status"] == "refund_approved" and returned.json()["payout_returned_at"]
+    assert returned.json()["banking_status"] == "reverify_requested"
+    reverify_token()
+    actions = {e["action"] for e in ctx.audit.entries()}
+    assert {"fees.banking_reverify_requested", "fees.banking_pending_accessed", "fees.void_cheque_accessed",
+            "fees.banking_reverify_accepted", "fees.refund_payout_returned"} <= actions
+    assert all("111222" not in str(entry) for entry in ctx.audit.entries())
 
 
 def test_levy_groups_see_their_own_opt_outs_and_predicted_payments(env):

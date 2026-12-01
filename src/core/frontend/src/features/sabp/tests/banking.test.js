@@ -88,6 +88,19 @@ describe("banking information verification page", () => {
       method: "PUT", body: { institution_number: "002", transit_number: "12345", account_number: "999888" },
     }));
   });
+
+  it("lets a member whose details were removed submit new ones", async () => {
+    session.token = "t";
+    session.me = member;
+    api.mockImplementation(async (path, opts) => opts?.method === "PUT" ? { status: "on_file" } : { status: "destroyed" });
+    render(BankingView);
+    await screen.findByText(/Your banking details were removed/);
+    await fill();
+    await fireEvent.click(screen.getByRole("button", { name: "Submit banking details" }));
+    await waitFor(() => expect(api).toHaveBeenCalledWith("/profile/financial", {
+      method: "PUT", body: { institution_number: "002", transit_number: "12345", account_number: "999888" },
+    }));
+  });
 });
 
 it("ignores a banking response from a session that signed out while it was pending", async () => {

@@ -99,6 +99,8 @@ may raise `required_reviews` for that application.
 - Banking details are stored encrypted in `sap_banking` and are **available until an admin destroys them**,
   from the admin's per-application view (`DELETE /api/admin/sap/applications/{id}/banking`, confirm step,
   audited, irreversible; the application keeps a `banking_destroyed_at` fact). No automatic retention timer.
+  The destroyed numbers cannot be recovered, but the applicant may submit new details over the tombstone; the
+  audit log keeps the replaced destruction (`sap.banking_resubmitted`).
 - **Re-verification:** a button on the application (`POST /api/admin/sap/applications/{id}/banking/reverify`)
   emails the applicant a single-use, expiring link to re-enter and confirm their banking details. The new
   details are stored as a pending version; an admin compares and accepts, which replaces the active details

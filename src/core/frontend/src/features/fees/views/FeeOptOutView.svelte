@@ -4,7 +4,7 @@
   import { Action } from "../../../lib/action.svelte.js";
   import { api } from "../../../lib/api.js";
   import { go } from "../../../lib/nav.svelte.js";
-  import { formatCents, formatDate, STATUS_LABELS } from "../lib/money.js";
+  import { BANKING_HOLDS, formatCents, formatDate, STATUS_LABELS } from "../lib/money.js";
 
   // Members opt out of optional fees while a window is open, and ask for a refund of any fee they have already paid.
   // Refunds are paid to the banking information in the member's financial profile.
@@ -16,6 +16,9 @@
 
   const chosen = window => window.fees.filter(fee => picked[`${window.id}:${fee.id}`]);
   const wantsRefund = window => chosen(window).some(fee => paid[`${window.id}:${fee.id}`]);
+  // A refund waiting for its payout is held while the member's banking information is being re-verified or is missing.
+  const awaitingPayout = () => data.requests.some(request => ["refund_requested", "refund_approved"].includes(request.status));
+  const hold = () => (awaitingPayout() ? BANKING_HOLDS[data.banking_status] : undefined);
   const needsBanking = window => wantsRefund(window) && !["on_file", "reverify_requested", "reverify_received"].includes(data.banking_status);
 
   const send = window => submit.run(async () => {
@@ -90,9 +93,16 @@
 
   <div class="card">
     <h3>Your requests</h3>
+    {#if hold()}
+      <p class="err" role="alert">{hold()}</p>
+      <button class="secondary" onclick={() => go("banking", { shared: true })}>Open banking information</button>
+    {/if}
     {#each data.requests.filter(request => request.status !== "withdrawn") as request (request.id)}
       <p><strong>{request.fee_name}</strong>, {request.session_label}: {formatCents(request.amount_cents)}
-        <span class="badge">{STATUS_LABELS[request.status]}</span></p>
+        <span class="badge">{STATUS_LABELS[request.status]}</span>
+        {#if request.status === "refund_approved"}<span class="help">Payout confirmed; we will email you when it is sent.</span>{/if}
+        {#if request.paid_at}<span class="help">Sent {formatDate(request.paid_at)}.</span>{/if}
+        {#if request.reason}<span class="help">Reason: {request.reason}</span>{/if}</p>
     {:else}
       <p>You have not opted out of any fees.</p>
     {/each}

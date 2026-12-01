@@ -16,8 +16,7 @@ dev = ["pytest", "httpx", "fakeredis", "sqlalchemy>=2", "email-validator>=2", "e
 portal = []  # retained for existing deployment configurations
 container-dev = [
     "httpx",
-    "opentelemetry-distro==0.59b0",
-    "opentelemetry-instrumentation-fastapi==0.59b0",
+    "opentelemetry-sdk==1.38.0",
     "opentelemetry-exporter-otlp-proto-http==1.38.0",
 ]
 firestore = ["google-cloud-firestore"]
@@ -25,18 +24,10 @@ sql = ["sqlalchemy>=2"]  # + a driver: psycopg (PostgreSQL/Supabase), pyodbc (Az
 mailsvc = ["sqlalchemy>=2", "email-validator>=2"]
 evm = ["eth-account>=0.13"]  # PORTAL_ANCHOR=evm: sign anchor transactions locally
 observability = [
-    "opentelemetry-api>=1.20",
-    "opentelemetry-sdk>=1.20",
-    "opentelemetry-exporter-jaeger>=1.20",
-    "opentelemetry-exporter-prometheus>=0.41b0",
-    "opentelemetry-instrumentation-fastapi>=0.41b0",
-    "opentelemetry-instrumentation-flask>=0.41b0",
-    "opentelemetry-instrumentation-sqlalchemy>=0.41b0",
-    "opentelemetry-instrumentation-httpx>=0.41b0",
-    "opentelemetry-instrumentation-requests>=0.41b0",
-    "opentelemetry-instrumentation-asyncio>=0.41b0",
-    "opentelemetry-propagators-jaeger>=1.20"
+    "opentelemetry-sdk==1.38.0",
+    "opentelemetry-exporter-otlp-proto-http==1.38.0",
 ]
+buckets = ["boto3>=1.36"]
 filesvc = [
     "boto3>=1.26",  # AWS S3
     "google-cloud-storage>=2.10",  # Google Cloud Storage

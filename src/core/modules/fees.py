@@ -11,10 +11,12 @@ from ..context import Context
 from ..pagination import PageOrder, paginate_store
 from ..permissions import PERM_FEES_LEVY, PERM_FEES_MANAGE, PERM_FEES_REFUNDS
 from ..security import clean_text
-from ..services.banking import BANKING_ACTIVE, BANKING_FIELDS
+from ..services.banking import BANKING_ACTIVE, AcceptBankingIn, BankingOperations
+from ..services.email import EmailDeliveryConflict, EmailDeliveryUnknown, EmailNotConfigured
 from ..services.fees import (
-    DEFAULT_WINDOWS, DENIED, OPTED_OUT, REFUNDED, REFUND_REQUESTED, SESSION_KEY, WINDOW_IDS, WITHDRAWN,
-    levy_summary, session_label, session_order, valid_window_config, window_months, window_state,
+    DEFAULT_WINDOWS, DENIED, OPTED_OUT, REFUND_APPROVED, REFUNDED, REFUND_REQUESTED, SESSION_KEY, WINDOW_IDS,
+    WITHDRAWN, format_cents, levy_summary, session_label, session_order, valid_window_config, window_months,
+    window_state,
 )
 
 WindowId = Literal["fall", "summer"]
@@ -62,8 +64,20 @@ class OptOutIn(Strict):
 
 
 class DecisionIn(Strict):
-    decision: Literal["refunded", "denied"]
+    decision: Literal["approved", "denied"]
     note: str = Field("", max_length=500)
+
+
+class PayoutIn(Strict):
+    reference: str = Field("", max_length=120)
+
+
+class PayoutReturnedIn(Strict):
+    note: str = Field("", max_length=500)
+
+
+# Refunds still awaiting their payout; banking may be re-verified for these.
+UNPAID = (REFUND_REQUESTED, REFUND_APPROVED)
 
 
 def public(doc: dict[str, Any]) -> dict[str, Any]:
@@ -94,9 +108,8 @@ class FeesModule:
             name = f"{user.get('first_name', '')} {user.get('last_name', '')}".strip()
             return name or user.get("preferred_name") or ""
 
-        def banking_status(uid: str) -> str:
-            bank = S.get("financial_profiles", uid)
-            return bank["status"] if bank else "not_submitted"
+        bank_ops = BankingOperations(ctx, audit_owner="fees", email_template="fee_refund_banking_reverify")
+        banking_status = bank_ops.status
 
         def get_fee(fee_id: str) -> dict[str, Any]:
             fee = S.get("fees", fee_id)
@@ -229,8 +242,8 @@ class FeesModule:
         def request_view(record: dict[str, Any]) -> dict[str, Any]:
             return {key: record.get(key) for key in (
                 "id", "fee_id", "fee_name", "window", "session_key", "session_label", "amount_cents",
-                "already_paid", "status", "requested_at", "decided_at",
-            )}
+                "already_paid", "status", "requested_at", "decided_at", "paid_at",
+            )} | ({"reason": record.get("note", "")} if record.get("status") == DENIED else {})
 
         def offers(window: dict[str, Any], uid: str) -> list[dict[str, Any]]:
             mine = {record["fee_id"]: record
@@ -317,20 +330,66 @@ class FeesModule:
                              {"status": WITHDRAWN})
             return request_view(record)
 
-        # ---- finance: refund queue, payout banking and decisions ------------------------------------------------
+        # ---- finance: refund queue, payouts, member emails and banking re-verification -------------------------
         def refund_view(record: dict[str, Any]) -> dict[str, Any]:
             return {**request_view(record), "uuid": record["uuid"], "name": display_name(record["uuid"]),
                     "banking_status": banking_status(record["uuid"]), "note": record.get("note", ""),
-                    "decided_by": record.get("decided_by")}
+                    "decided_by": record.get("decided_by"), "paid_by": record.get("paid_by"),
+                    "payout_reference": record.get("payout_reference", ""),
+                    "payout_returned_at": record.get("payout_returned_at"),
+                    "banking_flagged_at": record.get("banking_flagged_at"), "emails": record.get("emails", {})}
 
-        def get_refund(request_id: str) -> dict[str, Any]:
+        def get_refund(request_id: str, statuses: tuple[str, ...] | None = None) -> dict[str, Any]:
             record = S.get("fee_optouts", request_id)
             if not record or not record.get("already_paid"):
                 raise HTTPException(404, "no such refund request")
+            if statuses is not None and record["status"] not in statuses:
+                raise HTTPException(409, "this refund is not awaiting a payout")
             return record
 
+        def email_params(record: dict[str, Any]) -> dict[str, Any]:
+            return {"amount": format_cents(record["amount_cents"]), "fee_name": record["fee_name"],
+                    "session_label": record["session_label"]}
+
+        def notify(record: dict[str, Any], event: str, template: str, actor: dict,
+                   extra: dict[str, Any] | None = None) -> str:
+            """
+            Email the member about their refund. The decision is already saved, so delivery problems are recorded on
+            the request (and by the email service's audit trail) for finance to follow up rather than undoing it.
+            """
+            uid = record["uuid"]
+            user, account = ctx.identity.user(uid) or {}, ctx.identity.account(uid) or {}
+            if not account.get("email_verified") or not user.get("email"):
+                outcome = "no_email"
+            else:
+                params = {**email_params(record), "link": f"{ctx.settings.sso_issuer}/static/index.html#fee-optouts",
+                          **(extra or {})}
+                try:
+                    ctx.email.send_template(user["email"], template, params,
+                                            dedupe_key=f"fees:{record['id']}:{event}:{record.get('_rev', 0)}",
+                                            actor=actor["uuid"])
+                    outcome = "sent"
+                except EmailNotConfigured:
+                    outcome = "not_configured"
+                except EmailDeliveryUnknown:
+                    outcome = "unknown"
+                except EmailDeliveryConflict:
+                    outcome = "duplicate"
+
+            def remember(current):
+                if not current:
+                    return None
+                return {**current, "emails": {**current.get("emails", {}), event: {"status": outcome, "at": ctx.now()}}}
+
+            S.update("fee_optouts", record["id"], remember)
+            return outcome
+
+        def refreshed(request_id: str) -> dict[str, Any]:
+            return refund_view(S.get("fee_optouts", request_id))
+
         @router.get("/finance/fees/refunds")
-        def refund_queue(status: Literal["refund_requested", "refunded", "denied", "withdrawn"] = REFUND_REQUESTED,
+        def refund_queue(status: Literal["refund_requested", "refund_approved", "refunded", "denied",
+                                         "withdrawn"] = REFUND_REQUESTED,
                          cursor: str = Query("", max_length=2048), limit: int = Query(100, ge=1, le=200),
                          _: dict = refunds):
             page, next_cursor = paginate_store(
@@ -342,32 +401,95 @@ class FeesModule:
         @router.get("/finance/fees/refunds/{request_id}/banking")
         def refund_banking(request_id: str, actor: dict = refunds):
             record = get_refund(request_id)
-            bank = S.get("financial_profiles", record["uuid"])
-            if not bank or bank["status"] not in BANKING_ACTIVE:
-                raise HTTPException(404, "banking details unavailable")
-            ctx.audit.record(actor["uuid"], "fees.banking_accessed", f"user:{record['uuid']}", None,
-                             {"fee_optout": request_id})
-            return {field: bank[field] for field in BANKING_FIELDS}
+            return bank_ops.numbers(record["uuid"], actor, {"fee_optout": request_id})
 
         @router.post("/finance/fees/refunds/{request_id}/decision")
         def decide_refund(request_id: str, body: DecisionIn, actor: dict = refunds):
-            record = get_refund(request_id)
+            get_refund(request_id)
             note = clean_text(body.note)
-            if body.decision == DENIED and not note:
+            if body.decision == "denied" and not note:
                 raise HTTPException(422, "explain why the refund is denied")
-            if body.decision == REFUNDED and banking_status(record["uuid"]) != "on_file":
-                raise HTTPException(409, "verified banking details on file are required to pay a refund")
+            status = REFUND_APPROVED if body.decision == "approved" else DENIED
 
             def decide(current):
                 if not current or current["status"] != REFUND_REQUESTED:
                     raise HTTPException(409, "this refund request has already been decided or withdrawn")
-                return {**current, "status": body.decision, "note": note, "decided_by": actor["uuid"],
+                return {**current, "status": status, "note": note, "decided_by": actor["uuid"],
                         "decided_at": ctx.now()}
 
             updated = S.update("fee_optouts", request_id, decide)
             ctx.audit.record(actor["uuid"], f"fees.refund_{body.decision}", f"fee_optout:{request_id}",
-                             {"status": REFUND_REQUESTED}, {"status": body.decision})
-            return refund_view(updated)
+                             {"status": REFUND_REQUESTED}, {"status": status})
+            if status == DENIED:
+                notify(updated, "denied", "fee_refund_denied", actor, {"reason": note})
+            else:
+                notify(updated, "approved", "fee_refund_approved", actor)
+            return refreshed(request_id)
+
+        @router.post("/finance/fees/refunds/{request_id}/payout")
+        def send_payout(request_id: str, body: PayoutIn, actor: dict = refunds):
+            record = get_refund(request_id, (REFUND_APPROVED,))
+            if banking_status(record["uuid"]) != "on_file":
+                raise HTTPException(409, "the payout is on hold until verified banking details are on file")
+            reference = clean_text(body.reference)
+
+            def pay(current):
+                if not current or current["status"] != REFUND_APPROVED:
+                    raise HTTPException(409, "this refund is not awaiting a payout")
+                return {**current, "status": REFUNDED, "paid_by": actor["uuid"], "paid_at": ctx.now(),
+                        "payout_reference": reference}
+
+            updated = S.update("fee_optouts", request_id, pay)
+            ctx.audit.record(actor["uuid"], "fees.refund_paid", f"fee_optout:{request_id}",
+                             {"status": REFUND_APPROVED}, {"status": REFUNDED, "reference": reference})
+            notify(updated, "sent", "fee_refund_sent", actor)
+            return refreshed(request_id)
+
+        @router.post("/finance/fees/refunds/{request_id}/payout/returned")
+        def payout_returned(request_id: str, body: PayoutReturnedIn, actor: dict = refunds):
+            """A sent payout bounced: the refund goes back to approved and the member is asked to fix their banking."""
+            record = get_refund(request_id, (REFUNDED,))
+            note = clean_text(body.note)
+            bank_ops.request_reverification(record["uuid"], actor, params=email_params(record),
+                                            meta={"fee_optout": request_id})
+
+            def returned(current):
+                if not current or current["status"] != REFUNDED:
+                    raise HTTPException(409, "this refund has not been paid")
+                return {**current, "status": REFUND_APPROVED, "payout_returned_at": ctx.now(),
+                        "banking_flagged_at": ctx.now(), "returned_payouts": current.get("returned_payouts", 0) + 1,
+                        "note": note or current.get("note", "")}
+
+            S.update("fee_optouts", request_id, returned)
+            ctx.audit.record(actor["uuid"], "fees.refund_payout_returned", f"fee_optout:{request_id}",
+                             {"status": REFUNDED}, {"status": REFUND_APPROVED}, {"note": note})
+            return refreshed(request_id)
+
+        @router.post("/finance/fees/refunds/{request_id}/banking/reverify")
+        def refund_banking_incorrect(request_id: str, actor: dict = refunds):
+            """The details on file look wrong: hold the payout and email the member a single-use link to replace them."""
+            record = get_refund(request_id, UNPAID)
+            result = bank_ops.request_reverification(record["uuid"], actor, params=email_params(record),
+                                                     meta={"fee_optout": request_id})
+            S.update("fee_optouts", request_id,
+                     lambda current: {**current, "banking_flagged_at": ctx.now()} if current else None)
+            return {**refreshed(request_id), "banking": result}
+
+        @router.get("/finance/fees/refunds/{request_id}/banking/pending")
+        def refund_banking_pending(request_id: str, actor: dict = refunds):
+            record = get_refund(request_id, UNPAID)
+            return bank_ops.compare_pending(record["uuid"], actor, {"fee_optout": request_id})
+
+        @router.get("/finance/fees/refunds/{request_id}/banking/cheque")
+        def refund_banking_cheque(request_id: str, actor: dict = refunds):
+            record = get_refund(request_id, UNPAID)
+            return bank_ops.pending_cheque(record["uuid"], actor, {"fee_optout": request_id})
+
+        @router.post("/finance/fees/refunds/{request_id}/banking/accept")
+        def refund_banking_accept(request_id: str, body: AcceptBankingIn, actor: dict = refunds):
+            record = get_refund(request_id, UNPAID)
+            bank_ops.accept(record["uuid"], body, actor, {"fee_optout": request_id})
+            return refreshed(request_id)
 
         # ---- levy groups: who opted out and what the levy is predicted to bring in -----------------------------
         def visible_groups(actor: dict) -> list[dict[str, Any]]:

@@ -12,11 +12,18 @@ import tempfile
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Protocol
+from uuid import UUID
 from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException
+from pydantic import ValidationError
 
 from ..crypto import Crypter
 from ..contracts import AuditService
+from ..filesvc.buckets import BucketError
 from ..settings import Settings
+from .receipt_bucket import ReceiptBucket, ReceiptGrantIn
+from .upload_quota import QuotaStore
 
 log = logging.getLogger(__name__)
 YEAR = 365 * 24 * 3600
@@ -43,9 +50,14 @@ class ReceiptStore(Protocol):
 
 class ReceiptStorage:
     def __init__(self, store: ReceiptStore, settings: Settings, now: Callable[[], int], audit: AuditService,
-                 *, academic_year: Callable[[int], int]):
+                 *, academic_year: Callable[[int], int], bucket_store: QuotaStore | None = None):
         self.store, self.settings, self.now, self.audit = store, settings, now, audit
         self.academic_year = academic_year
+        self.bucket = None
+        if settings.receipt_bucket_uploads or settings.receipt_bucket:
+            if bucket_store is None:
+                raise RuntimeError("receipt bucket requires an application store")
+            self.bucket = ReceiptBucket(settings, bucket_store, now)
         self.crypter = Crypter(settings.data_key, settings.secret)
         self.root = Path(settings.receipt_storage_path) if settings.receipt_storage_path else None
         if self.root is not None:
@@ -125,6 +137,58 @@ class ReceiptStorage:
         finally:
             self._discard_unreferenced(external)
 
+    def bucket_configuration(self) -> dict:
+        return self.bucket.configuration() if self.bucket else {"enabled": False}
+
+    def grant_bucket(self, club: str, actor: str, envelope: dict) -> dict:
+        if not self.bucket:
+            raise HTTPException(404, "bucket uploads disabled")
+        try:
+            data = ReceiptGrantIn.model_validate(envelope)
+        except ValidationError as exc:
+            raise HTTPException(422, "invalid receipt encryption envelope") from exc
+        return self.bucket.grant(club, actor, data)
+
+    def complete_bucket(self, club: str, actor: str, upload_id: str) -> dict:
+        if not self.bucket:
+            raise HTTPException(404, "bucket uploads disabled")
+        try:
+            reference = UUID(upload_id)
+        except ValueError as exc:
+            raise HTTPException(404, "unknown receipt upload") from exc
+        record = self.bucket.pending(club, actor, reference)
+        rid = str(reference)
+        current = self.store.get("receipts", rid)
+        if current and current.get("storage", {}).get("tier") == "bucket" and current["club_id"] == club:
+            return {"id": rid, "sha256": current["sha256"]}
+        if record.get("cleaned") or record["expires"] <= self.now():
+            raise HTTPException(410, "receipt upload expired")
+        try:
+            version, raw = self.bucket.decrypt(record)
+        except BucketError as exc:
+            raise HTTPException(422, "receipt upload could not be verified") from exc
+        digest = hashlib.sha256(raw).hexdigest()
+        for old in self.store.list("receipts", club_id=club, sha256=digest):
+            if old["id"] == rid:
+                return {"id": rid, "sha256": digest}
+            raise HTTPException(409, {"error": "duplicate receipt", "id": old["id"]})
+        now = self.now()
+        receipt = {"id": rid, "club_id": club, "sha256": digest, "by": actor, "at": now,
+                   "transaction_id": None, "size": len(raw), "media_type": record["media_type"],
+                   "academic_year": self.academic_year(now), "last_accessed_at": now,
+                   "storage": {"tier": "bucket", "version": version,
+                               "envelope": {key: record[key] for key in (
+                                   "id", "key", "key_id", "wrapped_key", "nonce", "checksum", "size", "media_type"
+                               )}}}
+        if self.bucket.store.create_bucket_receipt(rid, receipt, now):
+            self.audit.record(actor, "receipt.uploaded", f"club:{club}", None, None, {"receipt": rid, "sha256": digest})
+        else:
+            current = self.store.get("receipts", rid)
+            if not current or current.get("storage", {}).get("tier") != "bucket" or current["club_id"] != club:
+                raise HTTPException(409, "receipt upload conflict")
+            digest = current["sha256"]
+        return {"id": rid, "sha256": digest}
+
     def migrate(self) -> list[str]:
         if self.root is None:
             raise RuntimeError("receipt migration requires PORTAL_RECEIPT_STORAGE_PATH")
@@ -149,6 +213,16 @@ class ReceiptStorage:
         storage = receipt.get("storage")
         if not storage:
             content = receipt["data_url"]
+        elif storage["tier"] == "bucket":
+            if not self.bucket:
+                raise ReceiptIntegrityError("receipt bucket is not configured")
+            try:
+                _, raw = self.bucket.decrypt(storage["envelope"], storage["version"])
+            except BucketError as exc:
+                raise ReceiptIntegrityError("bucket receipt could not be verified") from exc
+            if len(raw) != receipt["size"] or hashlib.sha256(raw).hexdigest() != receipt["sha256"]:
+                raise ReceiptIntegrityError("receipt content checksum mismatch")
+            content = f"data:{receipt['media_type']};base64,{base64.b64encode(raw).decode('ascii')}"
         else:
             if storage["tier"] == "hot":
                 try:
@@ -184,6 +258,8 @@ class ReceiptStorage:
         results = []
         for receipt in self.store.list("receipts"):
             storage = receipt.get("storage")
+            if storage and storage["tier"] == "bucket":
+                continue
             if storage and storage["tier"] == "cold":
                 # Recover an interrupted deletion only after re-verifying the cold copy.
                 if apply and self._path(storage["key"]).exists():

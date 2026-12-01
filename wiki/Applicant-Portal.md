@@ -71,7 +71,8 @@ same way at startup. Submissions record the version and hash and are rejected if
 - **Profile → Financial information** uses `GET/PUT /api/profile/financial`. Verified users can submit details
   once, and see status without exposing account numbers. Staff with `profile_finance` (or `admin`) use
   `GET /api/finance/profiles` and `GET/DELETE /api/finance/profiles/{uid}`. A deletion requires `{"confirm":true}`
-  and retains a destroyed tombstone. Re-verification uses `POST .../{uid}/reverify`, an emailed single-use token,
+  and retains a destroyed tombstone until the user submits new details over it with `PUT /api/profile/financial`
+  (audited as `<owner>.banking_resubmitted` with the replaced `destroyed_at`/`destroyed_by`). Re-verification uses `POST .../{uid}/reverify`, an emailed single-use token,
   `PUT /api/profile/financial/reverify`, and staff `GET .../{uid}/pending`, `GET .../{uid}/cheque`,
   `POST .../{uid}/accept` with `revision` and `confirm`. Banking numbers and cheque payloads are encrypted at rest.
 - Existing SAP banking URLs remain compatibility adapters, including the initial active-application requirement

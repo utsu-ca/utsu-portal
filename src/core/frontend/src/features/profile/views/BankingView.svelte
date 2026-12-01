@@ -57,14 +57,16 @@
       {#if bank.status === "reverify_received"}
         <p>Thank you. We received your new details and void cheque; our finance team will review them.</p>
       {/if}
-      {#if bank.status === "destroyed"}<p>Your banking details were removed. Contact the UTSU if this is unexpected.</p>{/if}
+      {#if bank.status === "destroyed"}
+        <p>Your banking details were removed. Contact the UTSU if this is unexpected, or submit new details below.</p>
+      {/if}
       {#if bank.status === "not_submitted"}
         <p>{initialMessage}
           Later changes need a re-verification request from the UTSU.</p>
       {/if}
     {/if}
 
-    {#if bank.status === "not_submitted" || (bank.status === "reverify_requested" && token)}
+    {#if ["not_submitted", "destroyed"].includes(bank.status) || (bank.status === "reverify_requested" && token)}
       <label for="bank-institution">Institution number (3 digits)</label>
       <input id="bank-institution" inputmode="numeric" maxlength="3" bind:value={institution} />
       <label for="bank-transit">Transit number (5 digits)</label>

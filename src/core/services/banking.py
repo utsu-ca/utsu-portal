@@ -58,6 +58,122 @@ def parse_void_cheque(ctx: Context, data_url: str) -> dict[str, Any]:
             "uploaded_at": ctx.now()}
 
 
+class BankingOperations:
+    """
+    Banking actions shared by every module that pays people out of `financial_profiles`: reading the details on file,
+    asking the holder to re-verify incorrect details by emailing a single-use link, and comparing/accepting the
+    replacement. Callers authorise the actor; audit actions are namespaced by `audit_owner`.
+    """
+
+    def __init__(self, ctx: Context, *, audit_owner: str = "profile",
+                 email_template: str = "financial_banking_reverify") -> None:
+        self.ctx, self.audit_owner, self.email_template = ctx, audit_owner, email_template
+
+    def status(self, uid: str) -> str:
+        bank = self.ctx.store.get("financial_profiles", uid)
+        return bank["status"] if bank else "not_submitted"
+
+    def numbers(self, uid: str, actor: dict, meta: dict | None = None) -> dict:
+        ctx = self.ctx
+        bank = ctx.store.get("financial_profiles", uid)
+        if not bank or bank["status"] not in BANKING_ACTIVE:
+            raise HTTPException(404, "banking details unavailable")
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.banking_accessed", f"user:{uid}", None, None, meta)
+        return {field: bank[field] for field in BANKING_FIELDS}
+
+    def destroy(self, uid: str, body: DestroyBankingIn, actor: dict) -> dict:
+        ctx = self.ctx
+        if not body.confirm:
+            raise HTTPException(422, "confirmation required")
+        def destroy(current):
+            if not current or current.get("status") not in BANKING_ACTIVE:
+                raise HTTPException(404, "banking details unavailable")
+            return {"uuid": uid, "status": "destroyed", "destroyed_at": ctx.now(), "destroyed_by": actor["uuid"]}
+        ctx.store.update("financial_profiles", uid, destroy)
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.banking_destroyed", f"user:{uid}", {"status": "on_file"},
+                         {"status": "destroyed"})
+        return {"status": "destroyed"}
+
+    def request_reverification(self, uid: str, actor: dict, *, template: str | None = None,
+                               params: dict[str, Any] | None = None, meta: dict | None = None) -> dict:
+        """One click: the holder is emailed a single-use link to the banking verification page."""
+        ctx = self.ctx
+        if not ctx.email.is_configured:
+            raise HTTPException(503, "email delivery is not configured")
+        user = ctx.identity.user(uid)
+        account = ctx.identity.account(uid)
+        if not user or not account or not account.get("email_verified") or not user.get("email"):
+            raise HTTPException(409, "verified applicant email unavailable")
+        token = secrets.token_urlsafe(32)
+        digest = hmac.new(ctx.settings.secret.encode(), f"sap-banking:{uid}:{token}".encode(), hashlib.sha256).hexdigest()
+        expires = ctx.now() + 48 * 3600
+        def request(current):
+            if not current or current.get("status") not in ("on_file", "reverify_requested"):
+                raise HTTPException(409, "active banking details without a pending replacement are required")
+            return {**current, "status": "reverify_requested", "request_hash": digest, "request_expires": expires}
+        ctx.store.update("financial_profiles", uid, request)
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.banking_reverify_requested", f"user:{uid}", None,
+                         {"expires_at": expires}, meta)
+        link = f"{ctx.settings.sso_issuer}/static/index.html#sap-banking={token}"
+        try:
+            ctx.email.send_template(
+                user["email"], template or self.email_template,
+                {**(params or {}), "link": link}, actor=actor["uuid"]
+            )
+        except EmailNotConfigured as exc:
+            raise HTTPException(503, "email delivery is not configured") from exc
+        except EmailDeliveryUnknown as exc:
+            raise HTTPException(502, "delivery could not be confirmed; do not retry without checking") from exc
+        return {"status": "reverify_requested", "expires_at": expires}
+
+    def compare_pending(self, uid: str, actor: dict, meta: dict | None = None) -> dict:
+        ctx = self.ctx
+        bank = ctx.store.get("financial_profiles", uid)
+        if not bank or bank.get("status") != "reverify_received":
+            raise HTTPException(404, "pending banking details unavailable")
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.banking_pending_accessed", f"user:{uid}", None, None, meta)
+        cheque = bank["pending"]["void_cheque"]
+        return {"active": {field: bank[field] for field in BANKING_FIELDS},
+                "pending": {field: bank["pending"][field] for field in BANKING_FIELDS},
+                "void_cheque": {key: cheque[key] for key in ("sha256", "size", "uploaded_at")},
+                "revision": bank.get("_rev", 0)}
+
+    def accept(self, uid: str, body: AcceptBankingIn, actor: dict, meta: dict | None = None) -> dict:
+        ctx = self.ctx
+        if not body.confirm:
+            raise HTTPException(422, "confirmation required")
+        def accept(current):
+            if not current or current.get("status") != "reverify_received":
+                raise HTTPException(409, "no pending banking details")
+            if current.get("_rev", 0) != body.revision:
+                raise HTTPException(409, "banking details changed; compare again")
+            return {**{k: v for k, v in current.items() if k not in ("pending", "received_at")},
+                    **current["pending"], "status": "on_file", "accepted_at": ctx.now(), "accepted_by": actor["uuid"]}
+        ctx.store.update("financial_profiles", uid, accept)
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.banking_reverify_accepted", f"user:{uid}", None, None, meta)
+        return {"status": "on_file"}
+
+    def pending_cheque(self, uid: str, actor: dict, meta: dict | None = None) -> Response:
+        """The void cheque sent with replacement details, for callers outside the profile file-kind permission."""
+        ctx = self.ctx
+        bank = ctx.store.get("financial_profiles", uid)
+        stored = (bank or {}).get("status") in BANKING_ACTIVE and (
+            (bank.get("pending") or {}).get("void_cheque") or bank.get("void_cheque"))
+        match = stored and CHEQUE_DATA_URL.fullmatch(stored["data_url"])
+        if not match:
+            raise HTTPException(404, "no void cheque on file")
+        raw = base64.b64decode(match.group(1), validate=True)
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.void_cheque_accessed", f"user:{uid}", None,
+                         {"sha256": hashlib.sha256(raw).hexdigest()}, meta)
+        return pdf_response(raw)
+
+
+def pdf_response(raw: bytes) -> Response:
+    return Response(raw, media_type="application/pdf",
+                    headers={"Cache-Control": "no-store", "Content-Disposition": 'inline; filename="void-cheque.pdf"',
+                             "X-Content-Type-Options": "nosniff"})
+
+
 def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
                    legacy: bool = False) -> APIRouter:
     if legacy:
@@ -77,12 +193,22 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
         uid = actor["uuid"]
         if policy.validate_submission is not None:
             policy.validate_submission(uid)
+        replaced: dict[str, Any] | None = None
         def save(current):
-            if current:
-                raise HTTPException(409, "banking details already submitted or destroyed")
+            nonlocal replaced
+            # Destroyed details leave a tombstone; the holder may submit new details over it. The tombstone itself is
+            # overwritten, so what it recorded is carried into the audit entry below.
+            if current and current.get("status") != "destroyed":
+                raise HTTPException(409, "banking details already submitted")
+            replaced = {key: current.get(key) for key in ("status", "destroyed_at", "destroyed_by")} if current else None
             return {"uuid": uid, **body.model_dump(), "status": "on_file", "submitted_at": ctx.now()}
         ctx.store.update("financial_profiles", uid, save)
-        ctx.audit.record(uid, f"{audit_owner}.banking_submitted", f"user:{uid}", None, {"status": "on_file"})
+        if replaced:
+            ctx.audit.record(uid, f"{audit_owner}.banking_resubmitted", f"user:{uid}", replaced, {"status": "on_file"},
+                             {"replaced_destroyed_at": replaced["destroyed_at"],
+                              "replaced_destroyed_by": replaced["destroyed_by"]})
+        else:
+            ctx.audit.record(uid, f"{audit_owner}.banking_submitted", f"user:{uid}", None, {"status": "on_file"})
         return {"status": "on_file"}
 
     @router.get(mine)
@@ -93,79 +219,9 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
             result["expires_at"] = bank.get("request_expires")
         return result
 
-    def banking_numbers(uid: str, actor: dict) -> dict:
-        bank = ctx.store.get("financial_profiles", uid)
-        if not bank or bank["status"] not in BANKING_ACTIVE:
-            raise HTTPException(404, "banking details unavailable")
-        ctx.audit.record(actor["uuid"], f"{audit_owner}.banking_accessed", f"user:{uid}", None, None)
-        return {field: bank[field] for field in BANKING_FIELDS}
-
-    def destroy_details(uid: str, body: DestroyBankingIn, actor: dict) -> dict:
-        if not body.confirm:
-            raise HTTPException(422, "confirmation required")
-        def destroy(current):
-            if not current or current.get("status") not in BANKING_ACTIVE:
-                raise HTTPException(404, "banking details unavailable")
-            return {"uuid": uid, "status": "destroyed", "destroyed_at": ctx.now(), "destroyed_by": actor["uuid"]}
-        ctx.store.update("financial_profiles", uid, destroy)
-        ctx.audit.record(actor["uuid"], f"{audit_owner}.banking_destroyed", f"user:{uid}", {"status": "on_file"},
-                         {"status": "destroyed"})
-        return {"status": "destroyed"}
-
-    def flag_validation_failed(uid: str, actor: dict) -> dict:
-        """One click: the applicant is emailed a single-use link to the banking verification page."""
-        if not ctx.email.is_configured:
-            raise HTTPException(503, "email delivery is not configured")
-        user = ctx.identity.user(uid)
-        account = ctx.identity.account(uid)
-        if not user or not account or not account.get("email_verified") or not user.get("email"):
-            raise HTTPException(409, "verified applicant email unavailable")
-        token = secrets.token_urlsafe(32)
-        digest = hmac.new(ctx.settings.secret.encode(), f"sap-banking:{uid}:{token}".encode(), hashlib.sha256).hexdigest()
-        expires = ctx.now() + 48 * 3600
-        def request(current):
-            if not current or current.get("status") not in ("on_file", "reverify_requested"):
-                raise HTTPException(409, "active banking details without a pending replacement are required")
-            return {**current, "status": "reverify_requested", "request_hash": digest, "request_expires": expires}
-        ctx.store.update("financial_profiles", uid, request)
-        ctx.audit.record(actor["uuid"], f"{audit_owner}.banking_reverify_requested", f"user:{uid}", None,
-                         {"expires_at": expires})
-        link = f"{ctx.settings.sso_issuer}/static/index.html#sap-banking={token}"
-        try:
-            ctx.email.send_template(
-                user["email"], policy.email_template,
-                {"link": link}, actor=actor["uuid"]
-            )
-        except EmailNotConfigured as exc:
-            raise HTTPException(503, "email delivery is not configured") from exc
-        except EmailDeliveryUnknown as exc:
-            raise HTTPException(502, "delivery could not be confirmed; do not retry without checking") from exc
-        return {"status": "reverify_requested", "expires_at": expires}
-
-    def compare_pending(uid: str, actor: dict) -> dict:
-        bank = ctx.store.get("financial_profiles", uid)
-        if not bank or bank.get("status") != "reverify_received":
-            raise HTTPException(404, "pending banking details unavailable")
-        ctx.audit.record(actor["uuid"], f"{audit_owner}.banking_pending_accessed", f"user:{uid}", None, None)
-        cheque = bank["pending"]["void_cheque"]
-        return {"active": {field: bank[field] for field in BANKING_FIELDS},
-                "pending": {field: bank["pending"][field] for field in BANKING_FIELDS},
-                "void_cheque": {key: cheque[key] for key in ("sha256", "size", "uploaded_at")},
-                "revision": bank.get("_rev", 0)}
-
-    def accept_pending(uid: str, body: AcceptBankingIn, actor: dict) -> dict:
-        if not body.confirm:
-            raise HTTPException(422, "confirmation required")
-        def accept(current):
-            if not current or current.get("status") != "reverify_received":
-                raise HTTPException(409, "no pending banking details")
-            if current.get("_rev", 0) != body.revision:
-                raise HTTPException(409, "banking details changed; compare again")
-            return {**{k: v for k, v in current.items() if k not in ("pending", "received_at")},
-                    **current["pending"], "status": "on_file", "accepted_at": ctx.now(), "accepted_by": actor["uuid"]}
-        ctx.store.update("financial_profiles", uid, accept)
-        ctx.audit.record(actor["uuid"], f"{audit_owner}.banking_reverify_accepted", f"user:{uid}", None, None)
-        return {"status": "on_file"}
+    ops = BankingOperations(ctx, audit_owner=audit_owner, email_template=policy.email_template)
+    banking_numbers, destroy_details = ops.numbers, ops.destroy
+    flag_validation_failed, compare_pending, accept_pending = ops.request_reverification, ops.compare_pending, ops.accept
 
     def void_cheque_pdf(uid: str, actor: dict) -> Response:
         try:
@@ -174,9 +230,7 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
             raise HTTPException(404, "no void cheque on file") from exc
         except PermissionError as exc:
             raise HTTPException(403, "not permitted to read void cheque") from exc
-        return Response(raw, media_type="application/pdf",
-                        headers={"Cache-Control": "no-store", "Content-Disposition": 'inline; filename="void-cheque.pdf"',
-                                 "X-Content-Type-Options": "nosniff"})
+        return pdf_response(raw)
 
     @router.get(staff)
     def get_banking(uid: str, actor: dict = admin):

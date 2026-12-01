@@ -43,7 +43,7 @@ RUN pip install --no-cache-dir setuptools wheel \
  && python tools/build_split_distributions.py --version "${PORTAL_VERSION}" --out-dir /tmp/wheels --core-static-dir /tmp/core-dist \
  && programs="$(echo "${PORTAL_PROGRAMS}" | tr ',' '\n' | grep -v '^$' | sed "s/.*/utsu-program-&==${PORTAL_VERSION}/" | tr '\n' ' ')" \
  && pip install --no-cache-dir --find-links /tmp/wheels \
-      "utsu-core[portal,firestore,sql${PORTAL_EXTRA_DEPS}]==${PORTAL_VERSION}" "utsu-branding==${PORTAL_VERSION}" \
+      "utsu-core[portal,firestore,sql,buckets${PORTAL_EXTRA_DEPS}]==${PORTAL_VERSION}" "utsu-branding==${PORTAL_VERSION}" \
       ${programs} "psycopg[binary]>=3" pymysql \
  && rm -rf /tmp/wheels /tmp/core-dist /app/src /app/tools
 RUN useradd --system --no-create-home --uid 10001 app

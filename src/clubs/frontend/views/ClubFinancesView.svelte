@@ -2,7 +2,7 @@
   import { onMount } from "svelte";
   import { Action, api, apiAllPages, Status } from "@utsu/portal";
   import { formatCents, parseDollars } from "../lib/money.js";
-  import { readReceipt } from "../lib/receipt.js";
+  import { uploadReceipts } from "../lib/receipt.js";
 
   // A club's ledger: balance and tax summary, transactions, and (owner or treasurer) a new transaction with receipts.
   const load = new Action(), detail = new Action(), add = new Action();
@@ -30,16 +30,13 @@
     const cents = parseDollars(amount);
     if (cents === null) throw new Error("Enter the amount in dollars, for example 25.50.");
     if (!files.length) throw new Error("Attach at least one receipt.");
-    const receiptIds = [];
-    for (const file of files) {
-      const dataUrl = await readReceipt(file);
-      receiptIds.push((await api(`/clubs/${selected}/receipts`, { method: "POST", body: { data_url: dataUrl } })).id);
-    }
-    await api(`/clubs/${selected}/transactions`, { method: "POST", body: {
+    const clubId = selected;
+    const receiptIds = await uploadReceipts(clubId, files);
+    await api(`/clubs/${clubId}/transactions`, { method: "POST", body: {
       kind, amount_cents: cents, tax_inclusive: taxInclusive, category, description, date, receipt_ids: receiptIds } });
     amount = category = description = date = "";
     files = [];
-    await choose(selected);
+    await choose(clubId);
   }, "Transaction recorded. Expenses count once approved.");
 </script>
 
@@ -50,7 +47,7 @@
     <p>You do not belong to an approved club yet. Register one under Clubs → Registration.</p>
   {:else if clubs.length}
     <label for="club-pick">Club</label>
-    <select id="club-pick" value={selected} onchange={e => choose(e.currentTarget.value)}>
+    <select id="club-pick" value={selected} disabled={add.busy} onchange={e => choose(e.currentTarget.value)}>
       {#each clubs as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
     </select>
   {/if}

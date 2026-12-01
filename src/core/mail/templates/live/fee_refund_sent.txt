@@ -1,0 +1,7 @@
+Subject: Your UTSU fee refund has been sent
+
+We have sent your refund of {{ amount }} for {{ fee_name }} ({{ session_label }}) to the banking information in your UTSU financial profile. Depending on your bank, it may take a few business days to arrive.
+
+If it has not arrived within 10 business days, or the banking information we hold is out of date, reply to this email or check your request in the UTSU portal:
+
+{{ link }}

@@ -58,6 +58,11 @@ class Settings:
     receipt_storage_path: str | None = None
     receipt_cold_remote: str | None = None
     receipt_archive_enabled: bool = False
+    receipt_bucket_uploads: bool = False
+    receipt_bucket: str | None = None
+    receipt_bucket_region: str = "us-east-1"
+    receipt_bucket_endpoint: str | None = None
+    receipt_bucket_key: str | None = field(default=None, repr=False)
     dev_admin: bool = False  # seed local-development accounts (localhost only; see devadmin.py)
     commit: str | None = None  # source revision of this deployment, shown in the footer (git checkout is used when unset)
     branding_dir: str | None = None  # folder holding theme.json and logos, served at /branding (default: the bundled one)
@@ -145,6 +150,11 @@ class Settings:
                    receipt_storage_path=env("PORTAL_RECEIPT_STORAGE_PATH"),
                    receipt_cold_remote=env("PORTAL_RECEIPT_COLD_REMOTE"),
                    receipt_archive_enabled=env("PORTAL_RECEIPT_ARCHIVE_ENABLED", "0") == "1",
+                   receipt_bucket_uploads=env("PORTAL_RECEIPT_BUCKET_UPLOADS", "0") == "1",
+                   receipt_bucket=env("PORTAL_RECEIPT_BUCKET"),
+                   receipt_bucket_region=env("PORTAL_RECEIPT_BUCKET_REGION") or "us-east-1",
+                   receipt_bucket_endpoint=env("PORTAL_RECEIPT_BUCKET_ENDPOINT"),
+                   receipt_bucket_key=env("PORTAL_RECEIPT_BUCKET_KEY"),
                    redis_url=env("PORTAL_REDIS_URL"), data_key=env("PORTAL_DATA_KEY"),
                    rate_limit_auth=int(env("PORTAL_RATE_LIMIT_AUTH", "30")),
                    mail_recipient_rate_limit=int(env("PORTAL_MAIL_RECIPIENT_RATE_LIMIT", "5")),

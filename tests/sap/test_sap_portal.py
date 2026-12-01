@@ -365,8 +365,20 @@ def test_sap_banking_is_encrypted_private_and_irreversibly_destroyed():
     assert c.request("DELETE", path, json={"confirm": True}, headers=admin).json() == {"status": "destroyed"}
     assert not any(field in inner.get("financial_profiles", uid) for field in banking)
     assert c.get(path, headers=admin).status_code == 404
-    assert c.put("/api/sap/banking", json=banking, headers=user).status_code == 409
+    assert c.get("/api/sap/banking", headers=user).json() == {"status": "destroyed"}
     assert all("0000456" not in str(entry) for entry in c.app.state.ctx.audit.entries())
+
+    # The holder may submit new details over the tombstone; the overwritten destruction is kept in the audit log.
+    destroyed = dict(inner.get("financial_profiles", uid))
+    replacement = {**banking, "account_number": "7777"}
+    assert c.put("/api/sap/banking", json=replacement, headers=user).json() == {"status": "on_file"}
+    assert c.get(path, headers=admin).json() == replacement
+    assert c.put("/api/sap/banking", json=banking, headers=user).status_code == 409
+    entry = next(e for e in c.app.state.ctx.audit.entries() if e["action"] == "sap.banking_resubmitted")
+    assert entry["actor"] == uid and entry["target"] == f"user:{uid}"
+    assert entry["meta"] == {"replaced_destroyed_at": destroyed["destroyed_at"],
+                             "replaced_destroyed_by": destroyed["destroyed_by"]}
+    assert all("7777" not in str(e) for e in c.app.state.ctx.audit.entries())
 
 
 def test_banking_reverification_is_single_use_encrypted_and_requires_acceptance(monkeypatch):
