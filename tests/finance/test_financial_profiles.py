@@ -2,9 +2,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.crypto import Crypter, EncryptingStore, PREFIX
-from core.identity import RemoteIdentity
-from core.mailer import OutboxMailer
+from core.store.crypto import Crypter, EncryptingStore, PREFIX
+from core.access.identity import RemoteIdentity
+from core.mail.live import OutboxMailer
 from core.services.banking import BankingRoutePolicy, banking_router
 from core.settings import Settings
 from core.store import MemoryStore
@@ -112,7 +112,7 @@ def test_program_banking_policy_controls_routes_validation_and_listing():
 
 
 def test_legacy_shared_banking_router_remains_compatible():
-    from core.programs.sap.banking import banking_router as sap_banking_router
+    from sabp.banking import banking_router as sap_banking_router
 
     app = create_app(Settings(secret="s" * 32), mailer=OutboxMailer())
     ctx = app.state.ctx

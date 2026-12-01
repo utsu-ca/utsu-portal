@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException
 
 from core.context import Context
 from core.contracts import FormsService
-from core.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_FINANCE
+from core.access.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_FINANCE
 from core.services.banking import (
     BANKING_ACTIVE, BANKING_FIELDS, CHEQUE_DATA_URL,
     AcceptBankingIn, BankingIn, BankingRoutePolicy, DestroyBankingIn, ReverifyBankingIn,

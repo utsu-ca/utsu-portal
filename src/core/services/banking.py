@@ -14,9 +14,9 @@ from pydantic import BaseModel, Field
 from ..context import Context
 from ..contracts import BankingRoutePolicy
 from ..pagination import PageOrder, paginate_store
-from ..permissions import PERM_PROFILE_FINANCE
+from ..access.permissions import PERM_PROFILE_FINANCE
 from .email import EmailDeliveryUnknown, EmailNotConfigured
-from .bucket_files import accept_reference, get_bucket_files, read_reference
+from .uploads.bucket_files import accept_reference, get_bucket_files, read_reference
 
 BANKING_FIELDS = ("institution_number", "transit_number", "account_number")
 BANKING_ACTIVE = ("on_file", "reverify_requested", "reverify_received")
@@ -175,7 +175,7 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
         if policy is not None:
             raise ValueError("legacy banking routes cannot be combined with a policy")
         # Compatibility for callers of the old shared-router API.
-        from ..programs.sap.banking import legacy_banking_policy
+        from sabp.banking import legacy_banking_policy
         policy = legacy_banking_policy(ctx)
     policy = policy or BankingRoutePolicy()
     router = APIRouter(prefix="/api")

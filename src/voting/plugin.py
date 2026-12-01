@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from core.contracts import MessageRateLimited, PluginManifest, PluginServices, RegistrationContext
-from core.permissions import PERM_ELECTIONS_ADMIN, PERM_VOTING_VOTE
+from core.access.permissions import PERM_ELECTIONS_ADMIN, PERM_VOTING_VOTE
 from chat.contracts import DiscussionService, TopicKind
 
 from .contracts import MEMBERS, METHODS, THRESHOLDS, VISIBILITIES, BallotSpec, Electorate

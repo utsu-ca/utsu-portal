@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.mailer import Mailer, OutboxMailer
+from core.mail.live import Mailer, OutboxMailer
 from core.services.fees import TORONTO
 from core.settings import Settings
 from test_financial_profiles import BANK, account

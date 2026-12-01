@@ -16,8 +16,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 from test_portal import _TEST_PEM, _TestBucket, activate, code, login, register  # noqa: F401
 from core import create_app
-from core.mailer import OutboxMailer
-from core.modules.clubs import split_tax
+from core.mail.live import OutboxMailer
+from clubs.module import split_tax
 from core.settings import Settings
 
 PDF = lambda b: "data:application/pdf;base64," + base64.b64encode(b).decode()

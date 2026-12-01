@@ -94,6 +94,10 @@ notice. SMTP must be configured. This is individual messaging, not the historica
 - `src/core/audit/` groups the audit log, anchoring and maintenance; `src/core/security/` groups security helpers
   and storage-protection declarations. The former `core.anchor`, `core.maintenance` and `core.protection` imports
   remain available.
+- `src/core/access/` contains the shared identity and authorization boundaries; `src/core/plugins/` contains
+  plug-in discovery and runtime adapters. Their former root-level imports remain available.
+- `src/core/store/` contains the storage interface, backends, and encrypted wrapper. Upload services live in
+  `src/core/services/uploads/`, with file maintenance workers in `src/core/filesvc/`.
 - `src/core/pipeline/` groups historical processing, roster verification and selection; existing `core.selection`,
   `core.spec`, `core.integrity`, `core.verification` and `core.importing_data` imports remain available.
 - `src/{agm,senate,sabp}/forms/` contains owner-contributed form definitions;
@@ -126,6 +130,22 @@ notice. SMTP must be configured. This is individual messaging, not the historica
 - [Architecture implementation plan](docs/design/06-architecture-implementation.md) tracks the approved
   reorganization, acceptance criteria, verification, and remaining work. Earlier
   [design documents](docs/design/00-overview.md) are historical proposals, not the current implementation.
+
+The old import paths and worker commands listed below are **deprecated** and retained for compatibility; no removal
+date has been set. Migrate external integrations to the grouped paths:
+
+| Deprecated | Replacement |
+| --- | --- |
+| `core.programs.agm`, `.sap`, `.senate`, `.clubs`, `.discussion`, `.voting` | `agm`, `sabp`, `senate`, `clubs`, `chat`, `voting`, respectively |
+| `core.modules.clubs` | `clubs.module` |
+| `core.anchor`, `core.maintenance`, `core.protection` | `core.audit.anchor`, `core.audit.maintenance`, `core.security.protection` |
+| `core.mailer` | `core.mail.live` |
+| `core.importing_data`, `core.integrity`, `core.selection`, `core.spec`, `core.verification` | `core.pipeline.importing_data`, `.integrity`, `.selection`, `.specifications`, `.verification`, respectively |
+| `core.crypto` | `core.store.crypto` |
+| `core.identity`, `core.permissions`, `core.role_catalogue` | `core.access.identity`, `.permissions`, `.role_catalogue`, respectively |
+| `core.plugin_host`, `core.plugin_runtime` | `core.plugins.host`, `core.plugins.runtime` |
+| `core.services.bucket_files`, `.bucket_keys`, `.bucket_refs` | `core.services.uploads.bucket_files`, `.bucket_keys`, `.bucket_refs`, respectively |
+| `python -m core.bucket_verify`, `core.bucket_maintenance`, `core.receipt_maintenance` | `python -m core.filesvc.verify`, `core.filesvc.maintenance`, `core.filesvc.quota_maintenance`, respectively |
 
 Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `pyproject.toml`). Some integration
 tests additionally require Node.js. Install only the extras needed for the deployment; see `pyproject.toml` for

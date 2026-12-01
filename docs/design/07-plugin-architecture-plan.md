@@ -64,7 +64,7 @@ The previous extraction provides useful seams, but these still prevent genuine p
 | [bootstrap.py](../../src/core/bootstrap.py) | Seeds all bundled forms before module configuration; serves the combined program asset bundle from core. |
 | [context.py](../../src/core/context.py) | Hard-coded program role catalogue; unrestricted settings/store/service dictionary handed to modules. |
 | [roles.py](../../src/core/modules/roles.py) | Request limits, validation and effective role handling depend on that global catalogue. |
-| [crypto.py](../../src/core/crypto.py) | Encryption metadata explicitly names AGM media, club receipts and SABP submission/banking fields. |
+| [crypto.py](../../src/core/store/crypto.py) | Encryption metadata explicitly names AGM media, club receipts and SABP submission/banking fields. |
 | [settings.py](../../src/core/settings.py) | Contains AGM/Zoom, clubs and SABP configuration. |
 | [forms.py](../../src/core/modules/forms.py), [formdef.py](../../src/core/formdef.py), [submission policies](../../src/core/services/submissions.py) | Generic forms already live in core, but all bundled program form resources are seeded globally and programs read/write the shared submissions collection directly. |
 | [notices.py](../../src/core/modules/notices.py) | Fixed AGM/Senate/SABP form/role table. Its generic preview-hash/confirm/uncertain-delivery ledger is the starting point for core notifications. |

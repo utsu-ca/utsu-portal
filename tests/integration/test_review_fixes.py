@@ -11,16 +11,16 @@ import pytest
 from test_agm import students_db
 from test_mail import SETTINGS
 from test_sap import LC_ROW, fill_sheet, form_csv as sap_form, students_db as sap_students
-from core import importing_data
-from core.programs.agm import program as agm
-from core.programs.sap import program as sap, wfni
+from core.pipeline import importing_data
+from agm import program as agm
+from sabp import program as sap, wfni
 from core.mail.campaign import Prepared, send_all
 from core.mail.notices import DIVISION_FIELD, NUMBER_FIELD, diagnose
 from core.mail.templates import RenderedMessage
 from core.mail.transport import SmtpSender
 from core.std.utils import absfile
 from core.resources import package_text
-from core.verification import construct_lookup_tables
+from core.pipeline.verification import construct_lookup_tables
 
 ROSTER_HEADER = "First Name,Last Name,Truncated Student Number,Faculty,Division\n"
 

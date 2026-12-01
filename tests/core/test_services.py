@@ -3,7 +3,7 @@ import doctest
 
 import pytest
 
-from core.programs.agm import models as agm
+from agm import models as agm
 from core.services import selection, text
 
 

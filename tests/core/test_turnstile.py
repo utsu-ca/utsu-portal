@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.settings import Settings
 
 

@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from core.contracts import PluginServices
-from core.permissions import PERM_CLUB_MEMBERS_MANAGE
+from core.access.permissions import PERM_CLUB_MEMBERS_MANAGE
 from core.security import clean_text
 from core.services.roster import membership_session
 

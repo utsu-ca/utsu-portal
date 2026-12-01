@@ -10,10 +10,10 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 from .. import security
 from ..context import Context, roles_of
-from ..identity import permits_backup_signin
+from ..access.identity import permits_backup_signin
 from ..security import clean_text
 from ..services.account_check import check_one, membership_status
-from ..services.bucket_files import accept_reference
+from ..services.uploads.bucket_files import accept_reference
 from ..services.google_staff import register_routes as register_google_routes
 from ..services.roster import get_trunc_id, membership_session
 from ..services.usernames import release, reserve, username_key

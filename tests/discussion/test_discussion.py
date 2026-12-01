@@ -10,10 +10,10 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent))
 from test_voting import _app, _people  # noqa: E402
 
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.contracts import ThreadAccess, ThreadType
 from core.modules.messaging import thread_events
-from core.programs.discussion.contracts import THREAD_TYPE
+from chat.contracts import THREAD_TYPE
 from core.services.messaging import MAX_PAGE, MessagingRuntime, ThreadTypeRegistry, thread_key
 from core.store import MemoryStore
 

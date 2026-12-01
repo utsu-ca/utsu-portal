@@ -11,8 +11,8 @@ from fastapi import HTTPException
 
 from core import create_app
 from core.filesvc.buckets import BucketUnavailable
-from core.mailer import OutboxMailer
-from core.services.bucket_files import COLLECTION, accept_reference, read_reference
+from core.mail.live import OutboxMailer
+from core.services.uploads.bucket_files import COLLECTION, accept_reference, read_reference
 from core.settings import Settings
 from test_portal import activate, scan, setup_admin_and_user
 
@@ -132,7 +132,7 @@ def test_identity_uploads_store_only_references_and_survive_flag_rollback(bucket
 
 
 def test_rotation_preserves_old_and_inflight_uploads(bucket_env, monkeypatch):
-    from core.services.bucket_files import BucketFiles
+    from core.services.uploads.bucket_files import BucketFiles
 
     client, _admin, user, bucket = bucket_env
     ctx = client.app.state.ctx

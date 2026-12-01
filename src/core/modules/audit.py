@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Query, Response
 
 from .. import audit as A
 from ..context import Context
-from ..permissions import PERM_AUDIT_READ
+from ..access.permissions import PERM_AUDIT_READ
 
 name = "audit"
 

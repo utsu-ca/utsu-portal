@@ -16,9 +16,9 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_portal import IMG, activate, login, register, scan, setup_admin_and_user  # noqa: E402
 
 from core import audit as A, create_app
-from core.crypto import Crypter, EncryptingStore
+from core.store.crypto import Crypter, EncryptingStore
 from core.events import RedisEventBus
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.ratelimit import RateLimiter
 from core.settings import Settings
 from core.store import MemoryStore

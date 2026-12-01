@@ -18,7 +18,7 @@ from ..modules.audit import AuditModule
 from ..modules.auth import AuthModule
 from ..modules.roles import RolesModule
 from ..settings import Settings
-from ..permissions import permission_catalogue_for, role_permissions_for
+from ..access.permissions import permission_catalogue_for, role_permissions_for
 from ..store import Store
 from ..services.account_check import check_account, with_honorary
 from ..services.roster import StoreRoster, match_person, roster_session
@@ -122,8 +122,8 @@ def create_auth_app(settings: Settings | None = None, store: Store | None = None
         raise RuntimeError("PORTAL_SERVICE_TOKEN must be at least 32 characters (comma-separate two while rotating)")
     mods = (AuthModule(), AdminModule(), AuditModule("/api/admin/auth-audit"), RolesModule(), InternalModule())
     from dataclasses import replace
-    from ..plugin_host import discover_manifests, select_manifests
-    from ..role_catalogue import role_catalogue_for
+    from ..plugins.host import discover_manifests, select_manifests
+    from ..access.role_catalogue import role_catalogue_for
     from ..settings import plugin_settings_for
 
     settings = replace(settings, audit_db_access=True)  # the identity service records every read/write with its requester

@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 
-from core.services.bucket_keys import BucketKeys, COLLECTION, key_id
+from core.services.uploads.bucket_keys import BucketKeys, COLLECTION, key_id
 from core.settings import Settings
 from core.store import MemoryStore, SQLiteStore
 

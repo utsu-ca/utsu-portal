@@ -7,11 +7,11 @@ from fastapi.testclient import TestClient
 
 from test_financial_profiles import account
 from core import create_app
-from core.mailer import OutboxMailer
-from core.programs.agm import program as agm
+from core.mail.live import OutboxMailer
+from agm import program as agm
 from core.resources import package_text
 from core.settings import Settings
-from core.verification import construct_lookup_tables
+from core.pipeline.verification import construct_lookup_tables
 from core.std.utils import absfile
 
 HEADERS = ["Timestamp", "Username", "Preferred Name", "Preferred Pronouns", "ACORN-registered First Name",
@@ -22,7 +22,7 @@ HEADERS = ["Timestamp", "Username", "Preferred Name", "Preferred Pronouns", "ACO
 
 def test_verifier_manifest_matches_its_registered_capabilities():
     from agm.verify import AgmVerifyModule
-    from core.plugin_host import discover_manifests
+    from core.plugins.host import discover_manifests
 
     assert AgmVerifyModule.manifest == discover_manifests(external_entry_points=[])["agm_verify"]
 

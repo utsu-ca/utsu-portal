@@ -13,8 +13,8 @@ from fastapi.params import Depends as AuthDependency
 from . import security
 from .events import EventBus
 from .mail.live import Mailer
-from .permissions import CORE_PERMISSIONS, CORE_ROLE_PERMISSIONS
-from .role_catalogue import MEMBER_ROLES, ROLES
+from .access.permissions import CORE_PERMISSIONS, CORE_ROLE_PERMISSIONS
+from .access.role_catalogue import MEMBER_ROLES, ROLES
 from .services.anchors import AnchorRuntime
 from .services.email import EmailDeliveryService, EmailDeliveryUnknown, EmailNotConfigured
 from .services.files import DocumentService

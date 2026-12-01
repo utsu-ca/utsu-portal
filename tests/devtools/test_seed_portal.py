@@ -9,12 +9,12 @@ import uvicorn
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.mailer import SMTPMailer
+from core.mail.live import SMTPMailer
 from core.services.roster import get_trunc_id
 from core.settings import Settings
 from senate.module import PREFERENCES
 from test_portal import _TEST_PEM, _TestBucket
-from core.services.bucket_files import BucketFiles
+from core.services.uploads.bucket_files import BucketFiles
 
 TESTING = Path(__file__).resolve().parents[2] / "testing"
 ROSTER = 500  # the generator's minimum: its SABP export needs that many students

@@ -13,7 +13,7 @@ from core.contracts import (
 )
 from core.pagination import PageOrder, paginate_items, paginate_page
 from core.services.exports import csv_response
-from core.permissions import PERM_SENATE_APPLICATIONS, PERM_SENATE_APPLY
+from core.access.permissions import PERM_SENATE_APPLICATIONS, PERM_SENATE_APPLY
 from .seating import FACULTY, assign_seats, tier_index
 
 PREFERENCES = {

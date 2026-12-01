@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from .. import audit, security
 from ..context import Context, roles_of
 from ..contracts import FileKind
-from ..permissions import PERM_IDENTITY_VERIFICATION_REVIEW
+from ..access.permissions import PERM_IDENTITY_VERIFICATION_REVIEW
 from ..services.account_check import COL_HONORARY, check_one, is_active_member, is_live_member, read_check
 from ..services.roster import COL_NAME, Student, division_of, import_roster, membership_session, roster_session
 from ..services.text import normalize_case

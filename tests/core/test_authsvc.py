@@ -9,9 +9,9 @@ from test_portal import activate, login, register  # noqa: E402
 
 from core import create_app, security
 from core.authsvc import create_auth_app
-from core.identity import RemoteIdentity
-from core.mailer import OutboxMailer
-from core.programs.senate.module import PREFERENCES
+from core.access.identity import RemoteIdentity
+from core.mail.live import OutboxMailer
+from senate.module import PREFERENCES
 from core.settings import Settings
 from core.store import MemoryStore
 
@@ -110,7 +110,7 @@ def test_split_identity_resolves_changed_username_and_primary_email():
 
 def test_contact_projection_matches_local_and_split_identity():
     from core.contracts import ContactSummary
-    from core.plugin_runtime import _IdentityAdapter
+    from core.plugins.runtime import _IdentityAdapter
 
     ac, pc, mail, *_ = make()
     register(ac, mail, "ada", "ada@x.ca")
@@ -246,7 +246,7 @@ def test_split_roster_drives_program_eligibility_and_seating():
 
 
 def test_split_portal_finds_contacts_and_honorary_members_through_the_auth_service():
-    from core.permissions import PERM_AGM_RSVP
+    from core.access.permissions import PERM_AGM_RSVP
     ac, pc, mail, astore, pstore = make()
     register(ac, mail, "boss", "boss@x.ca", sn="9999999999", first="Bo", last="Ss")
     admin = login(ac, mail, "boss")

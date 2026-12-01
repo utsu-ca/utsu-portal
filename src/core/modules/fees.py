@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..context import Context
 from ..pagination import PageOrder, paginate_store
-from ..permissions import PERM_FEES_LEVY, PERM_FEES_MANAGE, PERM_FEES_REFUNDS
+from ..access.permissions import PERM_FEES_LEVY, PERM_FEES_MANAGE, PERM_FEES_REFUNDS
 from ..security import clean_text
 from ..services.banking import BANKING_ACTIVE, AcceptBankingIn, BankingOperations
 from ..services.email import EmailDeliveryConflict, EmailDeliveryUnknown, EmailNotConfigured

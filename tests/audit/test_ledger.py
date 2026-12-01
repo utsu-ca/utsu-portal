@@ -7,9 +7,10 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent))
 from test_portal import activate, setup_admin_and_user  # noqa: E402
 
-from core import audit as A, create_app, maintenance as M
-from core.anchor import AnchorProvider, LocalLedgerProvider
-from core.mailer import OutboxMailer
+from core import audit as A, create_app
+from core.audit import maintenance as M
+from core.audit.anchor import AnchorProvider, LocalLedgerProvider
+from core.mail.live import OutboxMailer
 from core.settings import Settings
 from core.store import MemoryStore
 

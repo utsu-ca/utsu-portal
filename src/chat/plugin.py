@@ -20,7 +20,7 @@ from core.contracts import (
     ThreadAccess,
     ThreadType,
 )
-from core.permissions import PERM_DISCUSSION_MODERATE, PERM_DISCUSSION_PARTICIPATE
+from core.access.permissions import PERM_DISCUSSION_MODERATE, PERM_DISCUSSION_PARTICIPATE
 from core.pagination import PageOrder, paginate_page, paginate_store
 
 from .contracts import AUDIENCES, DEFAULT_KIND, THREAD_TYPE, Audience, TopicKind

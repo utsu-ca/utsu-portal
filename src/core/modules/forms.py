@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from .. import formdef
 from ..context import Context
 from ..pagination import PageOrder, paginate_page
-from ..permissions import PERM_FORMS_MANAGE
+from ..access.permissions import PERM_FORMS_MANAGE
 from ..services.submissions import get_submission_policy, validate_submission_eligibility
 
 name = "forms"

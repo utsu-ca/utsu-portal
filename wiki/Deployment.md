@@ -120,7 +120,7 @@ uploads are unavailable. There is no inline or filesystem fallback.
    presigned PUT bound to an opaque key, exact ciphertext length, checksum and `If-None-Match: *`.
    The browser sends only ciphertext to S3, without portal cookies or bearer tokens.
 3. Completion rechecks permissions and durably requests verification, returning HTTP 202. **Neither authorization
-   nor completion reads file bytes.** A separate trusted scheduled job runs `python -m core.bucket_verify`,
+   nor completion reads file bytes.** A separate trusted scheduled job runs `python -m core.filesvc.verify`,
    fetches the bounded object, checks its checksum, GCM tag, length and format signature, and pins its object version.
    The browser polls completion for up to 60 seconds; committed completions are idempotent.
 4. Scan/cheque submission stores an opaque reference rather than a data URL. Existing review authorization and audit
@@ -180,7 +180,7 @@ does not undo a successful upload or manufacture success. Deploy the same applic
   Each service's verifier uses its own application store. Recovery grants require the existing recovery
   identity proof and live challenge under the recovery guess budget; polling uses an upload-scoped signed
   completion capability, not repeated guesses. Neither that capability nor the wrapped key is sent to S3.
-- Schedule `python -m core.bucket_maintenance` (and `--auth-service` for split auth) with the same stores and
+- Schedule `python -m core.filesvc.maintenance` (and `--auth-service` for split auth) with the same stores and
   cleanup credentials. It releases expired reservations and removes abandoned objects, retaining opaque ID
   tombstones against reuse. Generic objects are retained while referenced by media/banking records; after records
   are deleted/replaced they become cleanup candidates after a grace period. Receipts remain retained as financial records.
@@ -234,7 +234,7 @@ Interrupted writes retain conservative reservations instead of expiring them uns
 rebuilding an affected owner's quota:
 
 ```sh
-python -m core.receipt_maintenance --reconcile-owner user:UUID --quota-scope all
+python -m core.filesvc.quota_maintenance --reconcile-owner user:UUID --quota-scope all
 ```
 
 Use `club:ID` for clubs. For split deployments, run with the portal environment and `--quota-scope portal`, then

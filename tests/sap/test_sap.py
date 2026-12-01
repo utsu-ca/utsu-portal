@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from core.programs.sap import program as sap
+from sabp import program as sap
 from core.resources import package_text
-from core.verification import construct_lookup_tables
+from core.pipeline.verification import construct_lookup_tables
 from core.std.utils import absfile
 
 LC_ROW = {

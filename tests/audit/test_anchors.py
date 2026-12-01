@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from eth_account import Account
 
-from core.anchor import AnchorProvider, EvmJsonRpcProvider, NullProvider
+from core.audit.anchor import AnchorProvider, EvmJsonRpcProvider, NullProvider
 from core.services.anchors import RETRY_AFTER, AnchorRuntime
 from core.store import MemoryStore
 

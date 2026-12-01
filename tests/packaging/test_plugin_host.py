@@ -21,7 +21,7 @@ from core.contracts import (
     ThreadAccess, ThreadType,
 )
 from core.pagination import PageOrder
-from core.plugin_host import (
+from core.plugins.host import (
     PluginHostError,
     discover_manifests,
     load_modules,
@@ -176,7 +176,7 @@ def test_file_delegation_requires_opt_in_and_declared_owner_dependency():
 
 
 def test_typed_plugin_contributes_file_authorizer_for_a_dependency(monkeypatch: pytest.MonkeyPatch):
-    from core import plugin_host
+    from core.plugins import host as plugin_host
 
     provider = PluginManifest("provider", "1.0", 1, "provider:Plugin", services=("files",))
     consumer = PluginManifest("consumer", "1.0", 1, "consumer:Plugin", dependencies=("provider",),
@@ -218,7 +218,7 @@ def test_typed_plugin_contributes_file_authorizer_for_a_dependency(monkeypatch: 
 
 
 def test_sap_typed_manifest_keeps_banking_routes_core_owned():
-    from core.plugin_host import PluginHostError
+    from core.plugins.host import PluginHostError
 
     manifest = discover_manifests()["sap"]
     assert manifest.interface == "plugin"
@@ -238,8 +238,8 @@ def test_sap_typed_manifest_keeps_banking_routes_core_owned():
 
 def test_clubs_typed_manifest_and_receipt_capabilities_are_scoped():
     from clubs.module import ClubsModule
-    from core.plugin_host import PluginHostError
-    from core.plugin_runtime import _plugin_services
+    from core.plugins.host import PluginHostError
+    from core.plugins.runtime import _plugin_services
 
     manifests = discover_manifests()
     manifest = manifests["clubs"]
@@ -454,7 +454,7 @@ def test_legacy_plugin_services_constructor_explicitly_lacks_identity():
 
 
 def test_typed_quota_service_requires_declared_domains_and_valid_resource(monkeypatch: pytest.MonkeyPatch):
-    from core import plugin_host
+    from core.plugins import host as plugin_host
 
     raw = {"id": "sample", "version": "1.0", "core_api_major": 1, "factory": "sample:Plugin",
            "services": ["auth", "quotas"], "quota_domains": ["user"]}
@@ -513,7 +513,7 @@ def test_typed_store_cannot_claim_shared_core_collections(collection: str) -> No
 def test_typed_store_put_and_compare_and_swap_are_scoped(
     store_factory: Callable[[], Store], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from core import plugin_host
+    from core.plugins import host as plugin_host
 
     inner = store_factory()
     stores: list[StoreService] = []
@@ -552,8 +552,8 @@ def test_typed_store_put_and_compare_and_swap_are_scoped(
 
 
 def test_typed_auth_dependencies_return_only_account_projection(monkeypatch: pytest.MonkeyPatch) -> None:
-    from core import plugin_host
-    from core.identity import Identity
+    from core.plugins import host as plugin_host
+    from core.access.identity import Identity
 
     manifest = PluginManifest("sample", "1.0", 1, "sample:Plugin", services=("auth", "identity", "messaging"))
     thread_accounts: list[dict[str, Any]] = []
@@ -673,7 +673,7 @@ def test_typed_auth_dependencies_return_only_account_projection(monkeypatch: pyt
 
 
 def test_opt_in_plugins_stay_off_by_default_and_provided_services_follow_dependencies(monkeypatch: pytest.MonkeyPatch):
-    from core import plugin_host
+    from core.plugins import host as plugin_host
 
     manifests = discover_manifests()
     assert {"discussion", "voting"}.isdisjoint(m.id for m in select_manifests(manifests, "local", None))
@@ -751,7 +751,7 @@ def test_program_financial_audit_declarations_require_retained_policy():
 
 
 def test_disabled_program_keeps_legacy_data_encryption():
-    from core.crypto import Crypter, EncryptingStore
+    from core.store.crypto import Crypter, EncryptingStore
     from core.store import MemoryStore
 
     manifests = discover_manifests()
@@ -925,7 +925,7 @@ def test_program_configuration_environment_and_file(monkeypatch: pytest.MonkeyPa
 
 
 def test_typed_plugin_gets_scoped_core_services_and_file_registration(monkeypatch: pytest.MonkeyPatch):
-    from core import plugin_host
+    from core.plugins import host as plugin_host
     from core.settings import plugin_settings_for
 
     manifest = PluginManifest(
@@ -1018,7 +1018,7 @@ def test_typed_plugin_gets_scoped_core_services_and_file_registration(monkeypatc
 
 
 def test_typed_plugin_requiring_unavailable_service_fails_before_import(monkeypatch: pytest.MonkeyPatch):
-    from core import plugin_host
+    from core.plugins import host as plugin_host
 
     manifest = PluginManifest(
         "typed-sample",

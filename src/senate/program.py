@@ -9,7 +9,7 @@ import sqlite3
 from pathlib import Path
 
 from core.pipeline import Run, ensure_table
-from core.spec import ProgramSpec
+from core.pipeline.specifications import ProgramSpec
 from core.std.csv_safe import write_rows
 from core.std.utils import absfile, application_uuid_for, normalize_uoft_email, student_uuid_for, EMAIL_FLAGS
 from .preferences import PREF_PREFIX

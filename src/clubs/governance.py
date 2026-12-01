@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 
 from chat.contracts import Audience, DiscussionService
 from core.contracts import PluginManifest, PluginServices, RegistrationContext
-from core.permissions import PERM_CLUB_BALLOTS_MANAGE, PERM_CLUB_DISCUSS, PERM_CLUB_VOTE, PERM_VOTING_VOTE
+from core.access.permissions import PERM_CLUB_BALLOTS_MANAGE, PERM_CLUB_DISCUSS, PERM_CLUB_VOTE, PERM_VOTING_VOTE
 from voting.contracts import BallotSpec, Electorate, VotingService
 
 COL_BALLOTS = "club_ballots"

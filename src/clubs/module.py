@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from core.contracts import FileKind, PluginManifest, PluginServices, RegistrationContext
 from core.pagination import PageOrder, paginate_store
-from core.permissions import (
+from core.access.permissions import (
     PERM_CLUB_BALLOTS_MANAGE, PERM_CLUB_DISCUSS, PERM_CLUB_MEMBERS_MANAGE, PERM_CLUB_VOTE, PERM_CLUBS_FINANCE,
     PERM_CLUBS_MANAGE,
 )

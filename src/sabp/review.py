@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from core.contracts import PluginServices
 from core.pagination import PageOrder, paginate_page
-from core.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_REVIEW
+from core.access.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_REVIEW
 from core.security import clean_text
 from .redaction import redact
 from .wfni import QUESTIONS, WeightsError, compute_wfni, parse_weights

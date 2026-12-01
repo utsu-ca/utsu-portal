@@ -18,7 +18,7 @@ from core.contracts import (
     SubmissionPolicy,
 )
 from core.pagination import PageOrder, paginate_page, paginate_store
-from core.permissions import PERM_AGM_CHECKIN, PERM_AGM_ONLINE, PERM_AGM_REGISTRATIONS, PERM_AGM_RSVP
+from core.access.permissions import PERM_AGM_CHECKIN, PERM_AGM_ONLINE, PERM_AGM_REGISTRATIONS, PERM_AGM_RSVP
 from core.services.exports import csv_response
 
 from .state import AgmVerificationState

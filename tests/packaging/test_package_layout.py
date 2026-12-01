@@ -1,3 +1,4 @@
+import ast
 import os
 import importlib
 import shutil
@@ -8,6 +9,7 @@ import tomllib
 from importlib import resources
 from pathlib import Path
 from types import SimpleNamespace
+from core.audit import maintenance
 
 import pytest
 
@@ -16,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_grouped_core_modules_preserve_legacy_imports():
-    from core import anchor, importing_data, integrity, mailer, maintenance, protection, selection, spec, verification
+    from core import (anchor, importing_data, integrity, mailer, maintenance, protection, selection, spec, verification)
     from core.audit import anchor as audit_anchor, maintenance as audit_maintenance
     from core.mail import live
     from core.pipeline import importing_data as roster_import, integrity as pipeline_integrity
@@ -35,12 +37,100 @@ def test_grouped_core_modules_preserve_legacy_imports():
     assert importing_data.import_uoft_data is roster_import.import_uoft_data
 
 
+def test_mail_service_factory_and_models_remain_available():
+    pytest.importorskip("sqlalchemy")
+    pytest.importorskip("email_validator")
+    from core import mailsvc
+    from core.mailsvc import models, service
+
+    assert mailsvc.create_mail_app is service.create_mail_app
+    assert mailsvc.EmailRecord is models.EmailRecord
+    assert mailsvc.EmailStatus is models.EmailStatus
+
+
+@pytest.mark.parametrize(("old", "new"), [
+    ("core.anchor", "core.audit.anchor"),
+    ("core.maintenance", "core.audit.maintenance"),
+    ("core.protection", "core.security.protection"),
+    ("core.mailer", "core.mail.live"),
+    ("core.importing_data", "core.pipeline.importing_data"),
+    ("core.integrity", "core.pipeline.integrity"),
+    ("core.selection", "core.pipeline.selection"),
+    ("core.spec", "core.pipeline.specifications"),
+    ("core.verification", "core.pipeline.verification"),
+    ("core.crypto", "core.store.crypto"),
+    ("core.identity", "core.access.identity"),
+    ("core.permissions", "core.access.permissions"),
+    ("core.role_catalogue", "core.access.role_catalogue"),
+    ("core.plugin_host", "core.plugins.host"),
+    ("core.plugin_runtime", "core.plugins.runtime"),
+    ("core.services.bucket_files", "core.services.uploads.bucket_files"),
+    ("core.services.bucket_keys", "core.services.uploads.bucket_keys"),
+    ("core.services.bucket_refs", "core.services.uploads.bucket_refs"),
+])
+def test_grouped_module_aliases_preserve_module_identity(old, new):
+    assert importlib.import_module(old) is importlib.import_module(new)
+
+
+def test_legacy_clubs_module_reexports_canonical_objects():
+    from clubs import module
+    from core.modules import clubs
+
+    assert clubs.ClubsModule is module.ClubsModule
+    assert clubs.record_decision is module.record_decision
+    assert clubs.split_tax is module.split_tax
+
+
+def test_internal_imports_use_grouped_paths():
+    legacy = {
+        "core.programs", "core.anchor", "core.maintenance", "core.protection", "core.mailer",
+        "core.importing_data", "core.integrity", "core.selection", "core.spec", "core.verification",
+        "core.crypto", "core.identity", "core.permissions", "core.role_catalogue",
+        "core.plugin_host", "core.plugin_runtime", "core.bucket_verify", "core.bucket_maintenance",
+        "core.receipt_maintenance", "core.modules.clubs", "core.services.bucket_files", "core.services.bucket_keys",
+        "core.services.bucket_refs",
+    }
+    violations = []
+    for root in ("src", "testing", "tools", "tests"):
+        for path in (ROOT / root).rglob("*.py"):
+            if path == Path(__file__) or (ROOT / "src/core/programs") in path.parents:
+                continue
+            relative = path.relative_to(ROOT / root).with_suffix("")
+            module = ".".join(relative.parts)
+            if root == "src" and module in legacy:
+                continue
+            package = ".".join(relative.parts[:-1])
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))):
+                if isinstance(node, ast.Import):
+                    imports = [alias.name for alias in node.names]
+                elif isinstance(node, ast.ImportFrom):
+                    base = node.module or ""
+                    if node.level:
+                        base = importlib.util.resolve_name("." * node.level + base, package)
+                    imports = [base, *(f"{base}.{alias.name}" for alias in node.names)]
+                else:
+                    continue
+                if any(name == old or name.startswith(f"{old}.") for name in imports for old in legacy):
+                    violations.append(f"{path.relative_to(ROOT)}:{node.lineno}")
+    assert not violations, violations
+
+
+@pytest.mark.parametrize("module", [
+    "core.bucket_verify", "core.bucket_maintenance", "core.receipt_maintenance",
+    "core.filesvc.verify", "core.filesvc.maintenance", "core.filesvc.quota_maintenance",
+])
+def test_file_worker_entrypoints_accept_help(tmp_path, module):
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    subprocess.run([sys.executable, "-m", module, "--help"], cwd=tmp_path, env=env, check=True,
+                   capture_output=True, text=True)
+
+
 def test_batch_modules_do_not_require_portal_dependencies(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
     subprocess.run(
         [sys.executable, "-S", "-c",
-         "import core.programs.agm.program, core.programs.sap.program, "
-         "core.programs.senate.program, core.mail, core.std; "
+         "import agm.program, sabp.program, "
+         "senate.program, core.mail, core.std; "
          "import sys; assert 'fastapi' not in sys.modules"],
         cwd=tmp_path, env=env, check=True,
     )

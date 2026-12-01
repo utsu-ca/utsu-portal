@@ -8,8 +8,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Enum as SQLEnum, MetaData, create_engine
 
-from core.mailer import Mailer, OutboxMailer
-from core.mailsvc import EmailRecord, EmailStatus, MailModule
+from core.mail.live import Mailer, OutboxMailer
+from core.mailsvc.models import EmailRecord, EmailStatus
+from core.mailsvc.service import MailModule
 from core.ratelimit import RateLimiter
 
 

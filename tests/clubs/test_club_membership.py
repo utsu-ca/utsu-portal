@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pytest
 
-from core.permissions import (
+from core.access.permissions import (
     PERM_CLUB_BALLOTS_MANAGE, PERM_CLUB_DISCUSS, PERM_CLUB_MEMBERS_MANAGE, PERM_CLUB_VOTE,
 )
 from test_clubs import approved_club, env  # noqa: F401

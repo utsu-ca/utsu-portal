@@ -14,7 +14,7 @@ from core.contracts import (
     RegistrationContext,
     SubmissionPolicy,
 )
-from core.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_APPLY, PERM_SAP_FINANCE, PERM_SAP_REVIEW
+from core.access.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_APPLY, PERM_SAP_FINANCE, PERM_SAP_REVIEW
 from .applications import (
     HistoricalDecision,
     HistoricalRating,

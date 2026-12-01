@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from core.contracts import FileKind
-from core.crypto import Crypter, EncryptingStore, PREFIX
+from core.store.crypto import Crypter, EncryptingStore, PREFIX
 from core.pagination import PageOrder
 from core.services import upload_quota
 from core.services.files import DocumentService

@@ -8,10 +8,10 @@ import pytest
 
 from test_agm import HEADERS as AGM_HEADERS, form_csv as agm_form, rsvp, students_db
 from test_sap import AP_ROW, LC_ROW, form_csv as sap_form
-from core import verification
-from core.programs.agm import program as agm
-from core.programs.sap import program as sap
-from core.programs.senate import program as senate
+from core.pipeline import verification
+from agm import program as agm
+from sabp import program as sap
+from senate import program as senate
 from core.mail import campaign
 from core.mail.recipients import read_csv
 from core.std.csv_safe import SafeDictWriter, read_cell, safe_cell

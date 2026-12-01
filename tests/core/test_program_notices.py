@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 
 from test_portal import activate, login, register
 from core import create_app
-from core.mailer import Mailer, OutboxMailer
+from core.mail.live import Mailer, OutboxMailer
 from core.settings import Settings
 
 

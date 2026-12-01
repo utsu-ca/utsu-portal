@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from core.spec import ProgramSpec
-from core.programs.agm.program import SPEC as AGM_SPEC
-from core.programs.sap.program import SPEC as SAP_SPEC
-from core.programs.senate.program import SPEC as SENATE_SPEC
+from core.pipeline.specifications import ProgramSpec
+from agm.program import SPEC as AGM_SPEC
+from sabp.program import SPEC as SAP_SPEC
+from senate.program import SPEC as SENATE_SPEC
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 SPECS = [SENATE_SPEC, SAP_SPEC, AGM_SPEC]

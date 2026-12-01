@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from core.verification import construct_lookup_tables, setup_reader
+from core.pipeline.verification import construct_lookup_tables, setup_reader
 
 
 def write(path, text):

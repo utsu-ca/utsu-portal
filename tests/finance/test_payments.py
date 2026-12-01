@@ -10,8 +10,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.crypto import PREFIX
-from core.mailer import OutboxMailer
+from core.store.crypto import PREFIX
+from core.mail.live import OutboxMailer
 from core.settings import Settings
 from core.store import MemoryStore
 from test_financial_profiles import account

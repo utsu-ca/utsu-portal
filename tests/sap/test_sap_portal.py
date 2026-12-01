@@ -12,12 +12,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_portal import _upload_test_file, activate, login, register, scan  # noqa: E402
 
 from core import create_app
-from core.crypto import PREFIX
-from core.mailer import Mailer, OutboxMailer
+from core.store.crypto import PREFIX
+from core.mail.live import Mailer, OutboxMailer
 from core.settings import Settings
 from core.store import MemoryStore
-from core.programs.sap.wfni import QUESTIONS
-from core.programs.sap.module import review_stage
+from sabp.wfni import QUESTIONS
+from sabp.module import review_stage
 
 CHEQUE_BYTES = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"
 CHEQUE = "data:application/pdf;base64," + base64.b64encode(CHEQUE_BYTES).decode()

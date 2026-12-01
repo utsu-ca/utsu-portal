@@ -124,7 +124,7 @@ services:
       dockerfile: Dockerfile
       args:
         PORTAL_EXTRA_DEPS: ",container-dev"
-    command: ["sh", "-ec", "while :; do python -m core.bucket_verify || echo 'Bucket verification failed' >&2; sleep 2; done"]
+    command: ["sh", "-ec", "while :; do python -m core.filesvc.verify || echo 'Bucket verification failed' >&2; sleep 2; done"]
     environment: &dev-bucket-worker-environment
       <<: *dev-bucket-environment
       PYTHONPATH: /app/src
@@ -154,7 +154,7 @@ services:
       dockerfile: Dockerfile
       args:
         PORTAL_EXTRA_DEPS: ",container-dev"
-    command: ["sh", "-ec", "while :; do python -m core.bucket_maintenance || echo 'Bucket cleanup failed' >&2; sleep 3600; done"]
+    command: ["sh", "-ec", "while :; do python -m core.filesvc.maintenance || echo 'Bucket cleanup failed' >&2; sleep 3600; done"]
     environment: *dev-bucket-worker-environment
     volumes:
       - ./src:/app/src:ro

@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ..context import Context
 from ..pagination import PageOrder, paginate_store
-from ..permissions import PERM_PAYMENTS_MANAGE
+from ..access.permissions import PERM_PAYMENTS_MANAGE
 from ..services.payments import PaymentGateway, StripeGateway
 from ..store import ACCESS, AccessLog, Conflict
 

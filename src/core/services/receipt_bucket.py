@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 
 from ..filesvc.buckets import Bucket, BucketError, S3Bucket
 from ..settings import Settings
-from .bucket_keys import BucketKeys, key_id, public_key
+from .uploads.bucket_keys import BucketKeys, key_id, public_key
 from .upload_quota import QuotaStore
 
 COLLECTION = "receipt_bucket_grants"

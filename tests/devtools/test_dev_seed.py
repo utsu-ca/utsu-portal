@@ -7,7 +7,7 @@ from test_portal import login, register
 from core import create_app
 from core import security
 from core.devadmin import DEV_ADMIN_EMAIL
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.settings import Settings
 from core.store import MemoryStore
 

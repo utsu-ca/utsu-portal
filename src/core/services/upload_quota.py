@@ -22,7 +22,7 @@ from fastapi import HTTPException
 from ..settings import Settings
 from ..pagination import PageOrder
 from ..store import Doc, MemoryStore, Store
-from .bucket_refs import parse_reference, references
+from .uploads.bucket_refs import parse_reference, references
 from .financial_access import financial_quota_read
 
 GIB = 1024 ** 3

@@ -20,14 +20,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import formdef
 from .audit import AuditLog
-from .crypto import Crypter, EncryptingStore
-from .identity import Identity, LocalIdentity
+from .store.crypto import Crypter, EncryptingStore
+from .access.identity import Identity, LocalIdentity
 from .events import bus_from_settings
 from .audit.anchor import provider_from_settings
 from .ratelimit import RateLimiter, limiter_from_settings
 from .context import Context
 from .mail.live import Mailer, mailer_from_env
-from .role_catalogue import ROLES
+from .access.role_catalogue import ROLES
 from .services.account_check import check_accounts
 from .settings import Settings
 from .store import ACCESS, AccessLog, AuditedStore, Store, open_store
@@ -39,7 +39,7 @@ from .services.files import DocumentService
 from .services.forms import FormRegistry, FormsRuntime
 from .services.messaging import MessagingRuntime, ThreadTypeRegistry
 from .services.notifications import NotificationTypeRegistry
-from .permissions import (
+from .access.permissions import (
     permission_catalogue_for,
     role_permissions_for,
 )
@@ -199,7 +199,7 @@ def seed_forms(ctx: Context, directory: Path | None = None) -> None:
 
 
 def _module_routers(modules: tuple[Module, ...], ctx: Context, ui: bool) -> tuple[APIRouter, ...]:
-    from .services.bucket_files import bucket_router
+    from .services.uploads.bucket_files import bucket_router
 
     routers = [bucket_router(ctx)]
     owners: dict[tuple[str, str], str] = {
@@ -286,7 +286,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
     if settings.audit_db_access:
         store = AuditedStore(store)
     if permission_catalogue is None or role_permissions is None:
-        from .plugin_host import discover_manifests, select_manifests
+        from .plugins.host import discover_manifests, select_manifests
 
         manifests = select_manifests(discover_manifests(), "local", settings.enabled_plugins)
         if permission_catalogue is None:
@@ -315,7 +315,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
     quota_store = open_store(settings.quota_store) if settings.quota_store else store
     ctx.upload_quotas = QuotaStore(ctx.store, quota_store, settings)
     ctx.store = ctx.upload_quotas
-    from .services.bucket_files import accept_reference, read_reference
+    from .services.uploads.bucket_files import accept_reference, read_reference
 
     ctx.files = DocumentService(
         ctx.audit,
@@ -439,7 +439,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         h = resp.headers
         h.setdefault("X-Content-Type-Options", "nosniff")
         csp = "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-        from .services.bucket_files import bucket_origins
+        from .services.uploads.bucket_files import bucket_origins
         connections = ["'self'", *bucket_origins(ctx)]
         if settings.turnstile_site_key and settings.turnstile_secret_key:
             csp += "; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com"

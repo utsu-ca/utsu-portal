@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from test_portal import login, register
 from core import create_app
 from core.authsvc import create_auth_app
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.services import google_staff
 from core.settings import Settings
 from core.store import MemoryStore

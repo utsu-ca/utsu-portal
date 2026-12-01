@@ -6,8 +6,8 @@ import sqlite3
 import pytest
 
 from test_agm import form_csv, rsvp, students_db
-from core import selection
-from core.programs.agm import program as agm
+from core.pipeline import selection
+from agm import program as agm
 from core.mail.notices import EMAIL_FIELD, diagnose
 from core.std import csv_safe
 from core.std.database import replace_table

@@ -166,7 +166,7 @@ import core
 assert Path(core.__file__).is_relative_to(Path(sys.argv[1]))
 from core import create_app
 from core.settings import Settings
-from core.plugin_host import discover_manifests
+from core.plugins.host import discover_manifests
 from fastapi.testclient import TestClient
 assert {'agm', 'agm_verify', 'sap', 'clubs', 'senate', 'discussion', 'voting'} <= discover_manifests().keys()
 create_app(Settings(secret='s' * 32, api_only=True))
@@ -195,7 +195,7 @@ sys.path[:0] = sys.argv[1:3]
 import core
 assert Path(core.__file__).is_relative_to(Path(sys.argv[1]))
 from core import create_app
-from core.crypto import Crypter
+from core.store.crypto import Crypter
 from core.settings import Settings
 from core.store import MemoryStore
 from fastapi.testclient import TestClient

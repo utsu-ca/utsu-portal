@@ -90,7 +90,7 @@ def test_real_bucket_upload_api_verifier_and_review(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
     from core import create_app
-    from core.mailer import OutboxMailer
+    from core.mail.live import OutboxMailer
     from core.settings import Settings
     from test_bucket_files import encrypted
     from test_portal import scan, setup_admin_and_user
@@ -128,7 +128,7 @@ def test_real_bucket_upload_api_verifier_and_review(monkeypatch, tmp_path):
         finish = f"/api/auth/files/bucket/{envelope['id']}/complete"
         assert client.post(finish, json={}, headers=user).status_code == 202
         # A separate invocation opens the same durable store and verifies the queued object.
-        from core.bucket_verify import main
+        from core.filesvc.verify import main
         monkeypatch.setenv("PORTAL_SECRET", settings.secret)
         monkeypatch.setenv("PORTAL_STORE", settings.store)
         monkeypatch.setenv("PORTAL_BUCKET", name)

@@ -16,7 +16,7 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from core.crypto import Crypter, EncryptingStore
+from core.store.crypto import Crypter, EncryptingStore
 from core.observability import flush_telemetry, instrument_fastapi, operation, setup_observability
 from core.store import MemoryStore
 

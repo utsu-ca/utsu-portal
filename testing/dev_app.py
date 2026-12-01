@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from core import create_app
 from core.devadmin import check_dev_settings
-from core.mailer import SMTPMailer
+from core.mail.live import SMTPMailer
 from core.settings import Settings
 
 

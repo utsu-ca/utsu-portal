@@ -1,8 +1,6 @@
 """Compatibility imports for historical submission selection."""
 
-from .pipeline.selection import *  # noqa: F403
+import sys
 from .pipeline import selection as _implementation
 
-
-def __getattr__(name: str):
-    return getattr(_implementation, name)
+sys.modules[__name__] = _implementation

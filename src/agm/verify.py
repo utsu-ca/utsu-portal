@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from core.contracts import FileKind, PluginManifest, PluginServices, RegistrationContext
-from core.permissions import PERM_AGM_ID_REVIEW, PERM_AGM_RSVP
+from core.access.permissions import PERM_AGM_ID_REVIEW, PERM_AGM_RSVP
 
 from .state import AgmVerificationAccess
 

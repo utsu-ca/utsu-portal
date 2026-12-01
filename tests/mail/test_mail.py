@@ -8,7 +8,7 @@ import pytest
 from core.mail import campaign, transport
 from core.mail.notices import NAME_FIELD, NUMBER_FIELD, build_notices, diagnose, write_notices
 from core.mail.recipients import read_csv as read_csv_rows, read_sql, split_by_validity
-from core.mailer import SMTPMailer
+from core.mail.live import SMTPMailer
 from core.resources import package_text, schema_dirs
 from core.mail.schema import schema_fields
 from core.mail.templates import (

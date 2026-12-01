@@ -1,8 +1,6 @@
 """Compatibility imports for historical roster imports."""
 
-from .pipeline.importing_data import *  # noqa: F403
+import sys
 from .pipeline import importing_data as _implementation
 
-
-def __getattr__(name: str):
-    return getattr(_implementation, name)
+sys.modules[__name__] = _implementation

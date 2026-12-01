@@ -13,12 +13,12 @@ from uuid import uuid4
 
 from core import create_app, formdef, security
 from core.contracts import SubmissionPolicy
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.services.submissions import (
     get_submission_policy,
     validate_submission_eligibility,
 )
-from core.permissions import PERM_AGM_RSVP, PERM_SENATE_APPLY
+from core.access.permissions import PERM_AGM_RSVP, PERM_SENATE_APPLY
 from core.services.roster import membership_session
 from core.settings import Settings
 
@@ -43,7 +43,7 @@ class _TestBucket:
 
 
 def _upload_test_file(c, h, purpose="identity", data=IMG, username=None):
-    from core.services.bucket_files import BucketFiles, FileGrantIn
+    from core.services.uploads.bucket_files import BucketFiles, FileGrantIn
 
     ctx = c.app.state.ctx
     if "bucket_files" not in ctx.services:
@@ -257,7 +257,7 @@ def test_applying_requires_active_membership_but_later_loss_keeps_the_submission
 
 
 def test_membership_roles_are_derived_from_the_roster_and_not_assignable(env):
-    from core.permissions import PERM_AGM_ONLINE, PERM_FORMS_MANAGE
+    from core.access.permissions import PERM_AGM_ONLINE, PERM_FORMS_MANAGE
     c, mail = env
     ah, uh = setup_admin_and_user(c, mail)
     activate(c, ah, uh)
@@ -682,7 +682,7 @@ def test_schema_validation():
 
 
 def test_admin_member_lookup_and_honorary_membership(env):
-    from core.permissions import PERM_AGM_RSVP, PERM_SENATE_APPLY
+    from core.access.permissions import PERM_AGM_RSVP, PERM_SENATE_APPLY
     c, mail = env
     ah, uh = setup_admin_and_user(c, mail)
     activate(c, ah, uh)

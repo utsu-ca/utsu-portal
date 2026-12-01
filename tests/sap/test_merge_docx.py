@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from core.programs.sap import merge_docx
-from core.programs.sap import program as sap
+from sabp import merge_docx
+from sabp import program as sap
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testing"))
 import generate_fake_reviews as fake  # noqa: E402

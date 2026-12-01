@@ -9,7 +9,7 @@ from fastapi import APIRouter
 from ..context import Context
 from ..contracts import FileKind
 from ..services.banking import BANKING_ACTIVE, CHEQUE_DATA_URL, banking_router
-from ..services.bucket_files import read_reference
+from ..services.uploads.bucket_files import read_reference
 
 
 class ProfileModule:

@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, os.path.dirname(__file__))
 from test_portal import IMG, _upload_test_file, activate, login, register, scan  # noqa: E402
 from core import create_app  # noqa: E402
-from core.mailer import OutboxMailer  # noqa: E402
+from core.mail.live import OutboxMailer  # noqa: E402
 from core.settings import Settings  # noqa: E402
 
 REDIR = "https://zoom.example/sso/cb"
@@ -21,9 +21,9 @@ REDIR = "https://zoom.example/sso/cb"
 
 def test_agm_client_registration_does_not_depend_on_router_order():
     from core.bootstrap import build_app
-    from core.permissions import permission_catalogue_for, role_permissions_for
-    from core.plugin_host import load_modules
-    from core.role_catalogue import role_catalogue_for
+    from core.access.permissions import permission_catalogue_for, role_permissions_for
+    from core.plugins.host import load_modules
+    from core.access.role_catalogue import role_catalogue_for
     from core.settings import plugin_settings_for
 
     settings = Settings(

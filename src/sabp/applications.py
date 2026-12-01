@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 
 from core.contracts import PluginServices
 from core.pagination import PageOrder, paginate_page
-from core.permissions import PERM_SAP_APPLICATIONS
+from core.access.permissions import PERM_SAP_APPLICATIONS
 from core.security import clean_text
 from core.services.exports import csv_response
 from .review import application_view

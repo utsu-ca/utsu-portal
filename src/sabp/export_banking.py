@@ -8,7 +8,7 @@ from contextlib import closing
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from core.verification import setup_reader
+from core.pipeline.verification import setup_reader
 from .eft import create_eft
 from .program import SPEC, build_row
 from core.std.csv_safe import open_csv, read_cell, write_rows

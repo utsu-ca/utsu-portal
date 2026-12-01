@@ -9,13 +9,14 @@ from fastapi.testclient import TestClient
 sys.path.insert(0, str(Path(__file__).parent))
 from test_portal import activate, login, register  # noqa: E402
 
-from core import create_app, plugin_host
+from core import create_app
+from core.plugins import host as plugin_host
 from core.contracts import PluginManifest
-from core.mailer import OutboxMailer
-from core.programs.voting import plugin as voting
-from core.programs.voting.contracts import BallotSpec, Electorate
-from core.programs.voting.record import leaf_hash, merkle_root, record_digest
-from core.programs.voting.tally import tally
+from core.mail.live import OutboxMailer
+from voting import plugin as voting
+from voting.contracts import BallotSpec, Electorate
+from voting.record import leaf_hash, merkle_root, record_digest
+from voting.tally import tally
 from core.settings import Settings
 from core.store import MemoryStore
 

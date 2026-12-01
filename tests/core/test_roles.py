@@ -8,9 +8,9 @@ from test_portal import activate, login, register  # noqa: E402
 
 from core.context import ROLES
 from core.context import roles_of
-from core.permissions import PERM_AUDIT_READ, PERM_FORMS_MANAGE, permission_catalogue_for, role_permissions_for
-from core.plugin_host import discover_manifests, select_manifests
-from core.role_catalogue import role_catalogue_for
+from core.access.permissions import PERM_AUDIT_READ, PERM_FORMS_MANAGE, permission_catalogue_for, role_permissions_for
+from core.plugins.host import discover_manifests, select_manifests
+from core.access.role_catalogue import role_catalogue_for
 
 
 def setup():
@@ -152,7 +152,7 @@ def test_role_edit_does_not_drop_disabled_program_grants():
     from fastapi.testclient import TestClient
 
     from core.authsvc import create_auth_app
-    from core.mailer import OutboxMailer
+    from core.mail.live import OutboxMailer
     from core.settings import Settings
     from core.store import MemoryStore
 
@@ -179,7 +179,7 @@ def test_service_token_rotation_accepts_old_and_new():
     from fastapi.testclient import TestClient
 
     from core.authsvc import create_auth_app
-    from core.mailer import OutboxMailer
+    from core.mail.live import OutboxMailer
     from core.settings import Settings
     from core.store import MemoryStore
 

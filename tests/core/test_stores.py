@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 
 sys.path.insert(0, os.path.dirname(__file__))
 from core import create_app  # noqa: E402
-from core.mailer import OutboxMailer, SMTPMailer  # noqa: E402
+from core.mail.live import OutboxMailer, SMTPMailer  # noqa: E402
 from core.pagination import PageOrder, paginate_store
 from core.settings import Settings  # noqa: E402
 from core.store import ChunkingStore, MemoryStore, SQLiteStore, SQLStore, open_store  # noqa: E402

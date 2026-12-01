@@ -172,10 +172,10 @@ def test_setup_is_idempotent_and_worker_nonzero_is_failure(telemetry, monkeypatc
 
 
 def test_split_auth_http_propagates_only_traceparent_without_capturing_urls(telemetry):
-    from core.identity import http_fetch
+    from core.access.identity import http_fetch
 
     runtime, spans, _, _ = telemetry
-    with patch("core.identity.urllib.request.urlopen", return_value=io.BytesIO(b'{"ok":true}')) as urlopen:
+    with patch("core.access.identity.urllib.request.urlopen", return_value=io.BytesIO(b'{"ok":true}')) as urlopen:
         with observability.operation("http.request"):
             assert http_fetch("https://auth.example.test", "private-token")("/accounts/private-user", None) == {"ok": True}
     request = urlopen.call_args.args[0]
@@ -234,7 +234,7 @@ def test_real_logging_setup_does_not_activate_native_framework_tracing(telemetry
 def test_shared_bootstrap_instruments_real_portal_requests(telemetry):
     from opentelemetry.trace import SpanKind
     from core import create_app
-    from core.mailer import OutboxMailer
+    from core.mail.live import OutboxMailer
     from core.settings import Settings
 
     runtime, spans, _, _ = telemetry

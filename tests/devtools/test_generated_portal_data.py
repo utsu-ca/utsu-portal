@@ -4,12 +4,12 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.mailer import OutboxMailer
+from core.mail.live import OutboxMailer
 from core.settings import Settings
 from test_portal import login, register, scan
-from core.programs.senate.module import PREFERENCES
-from core.programs.senate.seating import assign_seats, tier_index
-from core.programs.sap.wfni import compute_wfni, parse_weights
+from senate.module import PREFERENCES
+from senate.seating import assign_seats, tier_index
+from sabp.wfni import compute_wfni, parse_weights
 
 
 def test_generated_roster_is_processed_by_portal(tmp_path, monkeypatch):

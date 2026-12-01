@@ -132,7 +132,7 @@ sort fields once when needed.
 
 ## Extending
 A module is an object with `name` and `router(ctx)`; pass it via `create_app(extra_modules=(...))`. `ctx` provides
-the store, settings, mailer (`core.mailer.Mailer`, override `send` for real mail), event bus and auth
+the store, settings, mailer (`core.mail.live.Mailer`, override `send` for real mail), event bus and auth
 dependencies (`require_user`, `require_verified`, `require_admin`).
 
 An optional `configure(ctx)` hook runs for every module before any router is assembled. Register shared services

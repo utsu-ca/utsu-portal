@@ -16,9 +16,9 @@ from xml.etree import ElementTree
 from datetime import datetime
 from pathlib import Path
 
-from core.selection import parse_submission_ts
+from core.pipeline.selection import parse_submission_ts
 from core.pipeline import Run, ensure_table
-from core.spec import ProgramSpec
+from core.pipeline.specifications import ProgramSpec
 from .wfni import compute_wfni, current_weights
 from core.std.csv_safe import SafeDictWriter, open_csv, write_rows
 from core.std.utils import absfile, application_uuid_for, clean_text, normalize_case, normalize_uoft_email, student_uuid_for, EMAIL_FLAGS
