@@ -91,14 +91,21 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   `core.programs` imports remain compatibility aliases. Historical CSV/SQLite processors remain available
   for compatibility but are not loaded by live application assembly.
 - `src/core/modules/` and `src/core/services/` contain shared web modules and services.
+- `src/core/audit/` groups the audit log, anchoring and maintenance; `src/core/security/` groups security helpers
+  and storage-protection declarations. The former `core.anchor`, `core.maintenance` and `core.protection` imports
+  remain available.
+- `src/core/pipeline/` groups historical processing, roster verification and selection; existing `core.selection`,
+  `core.spec`, `core.integrity`, `core.verification` and `core.importing_data` imports remain available.
 - `src/{agm,senate,sabp}/forms/` contains owner-contributed form definitions;
   `src/core/static/` contains the built web client.
 - Set `PORTAL_STATIC_DIR` to serve a separately built frontend bundle instead of the committed full-portal client.
   The directory must contain `index.html`; select a bundle matching the enabled backend programs.
-- `src/core/mail/transport.py` owns SMTP delivery for both historical tooling and the live `Mailer` interface.
+- `src/core/mail/` groups live mail delivery with the historical mail tooling; `core.mailer` remains available.
+  `src/core/mail/transport.py` owns SMTP delivery for both historical tooling and the live `Mailer` interface.
   Bundled reply-based correspondence lives in `src/core/mail/templates/historical/` and loads from installed
   package resources, not the working directory. Live generic notices keep their separate content and confirmation flow.
-- `src/core/frontend/src/features/` groups AGM, clubs, discussion, SABP, Senate and voting code and tests. Session, layout,
+- `web/` contains the shared frontend source and build tooling; its full build is written to `src/core/static/`.
+  `web/src/features/` groups AGM, clubs, discussion, SABP, Senate and voting code and tests. Session, layout,
   navigation, generic forms, banking status and the live thread panel remain shared; banking status does not block
   general session startup.
 - `testing/generate_fake_*.py` generates synthetic historical-form and roster data for testing. Run

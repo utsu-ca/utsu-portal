@@ -23,7 +23,8 @@
   }));
 
   const decide = (request, approve) => act.run(async () => {
-    await api(`/clubs/${cid}/join-requests/${request.uuid}/decision`, { method: "POST", body: { approve } });
+    await api(`/clubs/${cid}/join-requests/${request.uuid}/decision`, { method: "POST",
+      body: { approve, request_id: request.request_id } });
     await refreshClub();
   }, approve ? "Request approved." : "Request declined.");
   const remove = member => act.run(async () => {

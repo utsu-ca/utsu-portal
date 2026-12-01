@@ -12,7 +12,7 @@ from fastapi.params import Depends as AuthDependency
 
 from . import security
 from .events import EventBus
-from .mailer import Mailer
+from .mail.live import Mailer
 from .permissions import CORE_PERMISSIONS, CORE_ROLE_PERMISSIONS
 from .role_catalogue import MEMBER_ROLES, ROLES
 from .services.anchors import AnchorRuntime

@@ -128,7 +128,7 @@ def _submit_verification(ctx: Context, uid: str, kind: str, body: Verification, 
     purpose = "recovery" if kind == "recovery" else "identity"
     face, idc = _image(ctx, body.face, uid, purpose), _image(ctx, body.id_card, uid, purpose)
     divs = _divisions(ctx, body.division_codes)
-    for v in ctx.store.list("verifications", uuid=uid, status="pending"):
+    if any(v.get("status") in ("pending", "processing") for v in ctx.store.list("verifications", uuid=uid)):
         raise HTTPException(409, "a verification request is already pending")
     vid = security.secrets.token_hex(12)
     rec = {"id": vid, "uuid": uid, "kind": kind, "status": "pending", "submitted_at": ctx.now(),

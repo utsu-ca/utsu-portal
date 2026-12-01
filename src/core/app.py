@@ -5,7 +5,7 @@ from fastapi import FastAPI
 
 from .bootstrap import Module, build_app, seed_forms as seed_forms
 from .identity import Identity, RemoteIdentity, http_fetch
-from .mailer import Mailer
+from .mail.live import Mailer
 from .plugin_host import load_modules
 from .permissions import permission_catalogue_for, role_permissions_for
 from .role_catalogue import role_catalogue_for

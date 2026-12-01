@@ -136,6 +136,17 @@ def test_verification_decided_once_even_with_two_admins():
     assert sum(1 for m in store.list("audit_months") for e in store.list("audit_" + m["month"]) if e["action"] == "verification.decided") == 1
 
 
+def test_processing_verification_blocks_another_submission():
+    from test_portal import scan
+    c, mail, store = boot()
+    _, user = setup_admin_and_user(c, mail)
+    body = scan(c, user)
+    response = c.post("/api/verification", json=body, headers=user)
+    assert response.status_code == 201
+    store.update("verifications", response.json()["id"], lambda current: {**current, "status": "processing"})
+    assert c.post("/api/verification", json=body, headers=user).status_code == 409
+
+
 def test_sso_code_redeemable_once():
     from core.modules import sso
     c, mail, store = boot()

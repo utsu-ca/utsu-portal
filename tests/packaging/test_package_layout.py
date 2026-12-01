@@ -15,6 +15,26 @@ import pytest
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def test_grouped_core_modules_preserve_legacy_imports():
+    from core import anchor, importing_data, integrity, mailer, maintenance, protection, selection, spec, verification
+    from core.audit import anchor as audit_anchor, maintenance as audit_maintenance
+    from core.mail import live
+    from core.pipeline import importing_data as roster_import, integrity as pipeline_integrity
+    from core.pipeline import selection as pipeline_selection, specifications as pipeline_spec, verification as pipeline_verification
+    from core.security import protection as security_protection
+
+    assert anchor.AnchorProvider is audit_anchor.AnchorProvider
+    assert maintenance.checkpoint is audit_maintenance.checkpoint
+    assert maintenance._run is audit_maintenance._run
+    assert protection.SENSITIVE is security_protection.SENSITIVE
+    assert mailer.Mailer is live.Mailer
+    assert selection.select_current is pipeline_selection.select_current
+    assert spec.ProgramSpec is pipeline_spec.ProgramSpec
+    assert integrity.duplicate_verified is pipeline_integrity.duplicate_verified
+    assert verification.Match is pipeline_verification.Match
+    assert importing_data.import_uoft_data is roster_import.import_uoft_data
+
+
 def test_batch_modules_do_not_require_portal_dependencies(tmp_path):
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
     subprocess.run(

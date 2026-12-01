@@ -1,4 +1,4 @@
-"""The committed front-end build (src/core/frontend/ -> src/core/static) is what the server ships."""
+"""The committed front-end build (web/ -> src/core/static) is what the server ships."""
 import importlib.util
 import re
 import sys

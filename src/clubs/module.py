@@ -21,7 +21,7 @@ from core.security import clean_text
 from core.services.email import EmailDeliveryUnknown, EmailNotConfigured
 from core.services.receipt_storage import TORONTO, ReceiptIntegrityError, academic_year
 
-from .membership import COL_MEMBERS, ClubDirectory, COL_REQUESTS, member_key, member_record, membership_router, ordinary_member, scoped_role
+from .membership import COL_MEMBERS, ClubDirectory, COL_REQUESTS, club_member, member_key, member_record, membership_router, ordinary_member, scoped_role
 
 name = "clubs"
 ROLES = ("owner", "treasurer", "executive")
@@ -360,8 +360,7 @@ class ClubsModule:
                 if b.role != "member":
                     member(cur, a["uuid"], ("owner",))
                 if cur["members"].get(uid) == b.role or cur["members"].get(uid) == "owner" or (
-                        b.role == "member" and (uid in cur["members"] or ordinary_member(
-                            S.get(COL_MEMBERS, member_key(cid, uid)), services.now()))):
+                        b.role == "member" and (uid in cur["members"] or club_member(S, cid, uid, services.now()))):
                     raise HTTPException(409, "account already has this club role")
                 pending = cur.setdefault("invitations", {})
                 if uid in pending:

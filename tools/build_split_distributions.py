@@ -64,10 +64,10 @@ def build(version: str, output: Path, core_static_dir: Path | None = None) -> No
 
     full_static_dir = (ROOT / "src/core/static").resolve()
     if core_static_dir is None:
-        core_static_dir = ROOT / "src/core/frontend/.core-dist"
+        core_static_dir = ROOT / "web/.core-dist"
         if not core_static_dir.is_dir():
             subprocess.run(
-                ["npm", "--prefix", str(ROOT / "src/core/frontend"), "run", "build:core"], check=True
+                ["npm", "--prefix", str(ROOT / "web"), "run", "build:core"], check=True
             )
     core_static_dir = core_static_dir.resolve()
     if core_static_dir == full_static_dir or any(
@@ -239,7 +239,7 @@ def main() -> None:
     parser.add_argument("--version", required=True, help="version for all split distributions")
     parser.add_argument("--out-dir", required=True, type=Path, help="directory without existing wheels")
     parser.add_argument("--core-static-dir", type=Path, default=None,
-                        help="core-only frontend bundle (default: src/core/frontend/.core-dist, built if missing)")
+                        help="core-only frontend bundle (default: web/.core-dist, built if missing)")
     args = parser.parse_args()
     build(args.version, args.out_dir, args.core_static_dir)
 

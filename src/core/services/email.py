@@ -9,7 +9,7 @@ from typing import Any, Callable
 
 from ..contracts import AuditService, EmailMessage
 from ..mail.templates import load_live_template
-from ..mailer import Mailer
+from ..mail.live import Mailer
 from ..store import Store
 
 

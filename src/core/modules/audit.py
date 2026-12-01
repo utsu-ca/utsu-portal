@@ -68,7 +68,7 @@ class AuditModule:
         @r.post("/maintenance/run")
         def run(force: bool = False, a: dict = ctx.require_admin()):
             """Admin-only: archival maintenance changes audit retention; auditor access is read-only."""
-            from .. import maintenance
+            from ..audit import maintenance
             log.record(a["uuid"], "audit.maintenance_run", meta={"force": force})
             return maintenance.run_due(ctx, force)
 

@@ -13,7 +13,7 @@ import uuid
 from urllib.parse import urlsplit
 
 from .context import Context
-from .mailer import Mailer
+from .mail.live import Mailer
 from .settings import Settings
 from .store import Doc, Store
 

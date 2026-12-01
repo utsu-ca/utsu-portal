@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from ..bootstrap import build_app
 from ..context import Context
-from ..mailer import Mailer, mailer_from_env
+from ..mail.live import Mailer, mailer_from_env
 from ..modules.admin import AdminModule
 from ..modules.audit import AuditModule
 from ..modules.auth import AuthModule

@@ -75,7 +75,7 @@ deployments that run only some programs can pass a subset (the microservice `REM
 
 - **Store, not SQLite.** Facts live in `Store` collections (`roster`, `sap_applications`, `sap_decisions`,
   `sap_banking`, `sap_weights`, `senate_seats`, `senate_published`, `agm_checkins`). Every state change is audited
-  (`audit.py`) and uses the existing optimistic `update`/lock helpers.
+  (`core.audit`) and uses the existing optimistic `update`/lock helpers.
 - **Forms are the intake.** Submissions of `senate_application`, `student_aid_bursary` and `agm_rsvp` forms are the
   source of truth.
 - **Stateless compute (serverless-safe).** Workers share no memory and there is no reliable cache, so derived

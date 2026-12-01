@@ -12,7 +12,7 @@ from typing import cast
 
 from .bootstrap import Module
 from .contracts import CORE_PLUGIN_API_MAJOR, PLUGIN_MANIFEST_SCHEMA_VERSION, PluginManifest
-from .protection import FINANCIAL_AUDIT_COLLECTIONS, FINANCIAL_AUDIT_FORMS, JSON_SENSITIVE, SENSITIVE
+from .security.protection import FINANCIAL_AUDIT_COLLECTIONS, FINANCIAL_AUDIT_FORMS, JSON_SENSITIVE, SENSITIVE
 from .plugin_runtime import KNOWN_PLUGIN_SERVICES, SUPPORTED_PLUGIN_SERVICES, TypedPluginAdapter
 from .permissions import is_oauth_scope_token
 from .role_catalogue import MEMBER_ROLES

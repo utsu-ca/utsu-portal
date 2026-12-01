@@ -23,10 +23,10 @@ from .audit import AuditLog
 from .crypto import Crypter, EncryptingStore
 from .identity import Identity, LocalIdentity
 from .events import bus_from_settings
-from .anchor import provider_from_settings
+from .audit.anchor import provider_from_settings
 from .ratelimit import RateLimiter, limiter_from_settings
 from .context import Context
-from .mailer import Mailer, mailer_from_env
+from .mail.live import Mailer, mailer_from_env
 from .role_catalogue import ROLES
 from .services.account_check import check_accounts
 from .settings import Settings

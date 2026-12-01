@@ -7,13 +7,13 @@ Sections below include proposed behavior; see [README](../../README.md) for what
 
 | New module | Ported from | Public API (sketch) |
 |---|---|---|
-| `services/roster.py` | `core/importing_data.py`, `verification.py`, `schema/uoft_data.sql` | `import_roster(rows, replace=False) -> ImportReport`; `match(person) -> Match` |
-| `services/selection.py` | `core/selection.py` | `person_key`, `submission_rank`, `select_current(rows, key, rank)` |
-| `services/alerts.py` | `core/integrity.py` | `duplicate_verified(rows, cols)`, `raise_alert(kind, severity, refs)`, `list_alerts(program)` |
+| `services/roster.py` | `core/pipeline/importing_data.py`, `core/pipeline/verification.py`, `schema/uoft_data.sql` | `import_roster(rows, replace=False) -> ImportReport`; `match(person) -> Match` |
+| `services/selection.py` | `core/pipeline/selection.py` | `person_key`, `submission_rank`, `select_current(rows, key, rank)` |
+| `services/alerts.py` | `core/pipeline/integrity.py` | `duplicate_verified(rows, cols)`, `raise_alert(kind, severity, refs)`, `list_alerts(program)` |
 | `services/notices.py` | `core/mail/{templates,notices,campaign,recipients,transport}.py` | `render(template, ctx)`, `send_notice(program, kind, record)` |
 | `services/exports.py` | `core/std/csv_safe.py`, DOCX helpers in `sap/program.py` | `csv_response(rows, columns)`, `docx_sheet(...)` |
 | `services/text.py` | `core/std/utils.py`, `parsing_utils.py` | `clean`, `normalize_email`, `parse_student_number`, `parse_amount` |
-| `services/spec.py` | `core/spec.py`, `pipeline.py` | `ProgramSpec` + `reconcile(spec, submissions)` used by every program |
+| `services/spec.py` | `core/pipeline/specifications.py`, `core/pipeline/` | `ProgramSpec` + `reconcile(spec, submissions)` used by every program |
 
 `ProgramSpec` survives as the declarative contract (slug, form id, identity columns, key/rank, veto, annotate,
 sticky). `pipeline.Run` becomes the pure `select()`: submissions + roster in, applications + alerts out, with no
@@ -47,6 +47,9 @@ SQLite, no CSV and no writes.
   join requests live in `club_members` / `club_requests`, apart from the officers in the club record, so members get
   no access to the ledger or receipts. The opt-in `club_governance` plug-in gives each club a scoped voting electorate
   and discussion audience (`club/<club id>`), with an optional per-club "UTSU members only" rule for its ballots.
+  An approved join request is itself the ordinary membership record; withdrawal and approval compete on that one
+  record. Join-request decisions must include the `request_id` returned by the request list, so an old decision
+  cannot apply to a later request. Legacy pending requests are returned with the ID `legacy`.
 - **Central account check** (`services/account_check.py`): every upload runs a whole-DB pass over all accounts and
   stores `roster_checks/{uuid}` = {rostered, membership_session, reason, checked_at}. Accounts activated later are checked on approval.
   Matching is exact name narrowed by the four roster-masked digits before the final student-number digit; these are

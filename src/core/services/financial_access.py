@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import HTTPException
 
 from ..pagination import PageOrder
-from ..protection import FINANCIAL_AUDIT_COLLECTIONS, FINANCIAL_AUDIT_FORMS
+from ..security.protection import FINANCIAL_AUDIT_COLLECTIONS, FINANCIAL_AUDIT_FORMS
 from ..store import ACCESS, Doc, Store
 
 if TYPE_CHECKING:

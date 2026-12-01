@@ -11,7 +11,7 @@ wiki
 __pycache__
 *.egg-info
 
-src/core/frontend/node_modules
-src/core/frontend/.core-dist
-src/core/frontend/.subset-dist
+web/node_modules
+web/.core-dist
+web/.subset-dist
 .deploy

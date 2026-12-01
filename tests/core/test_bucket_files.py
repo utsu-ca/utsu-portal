@@ -262,6 +262,19 @@ def test_bucket_verification_retries_transient_errors_and_conflicts(bucket_env, 
     assert client.post(finish, json={}, headers=user).status_code == 200
 
 
+def test_invalid_bucket_content_fails_verification(bucket_env):
+    client, _admin, user, bucket = bucket_env
+    ctx = client.app.state.ctx
+    ctx.settings.bucket_uploads = True
+    envelope, ciphertext = encrypted(client, "identity", b"\x89PNG\r\n\x1a\nimage", "image/png")
+    assert client.post("/api/auth/files/bucket", json=envelope, headers=user).status_code == 200
+    bucket.objects[bucket.last_key] = bytes(len(ciphertext))
+    finish = f"/api/auth/files/bucket/{envelope['id']}/complete"
+    assert client.post(finish, json={}, headers=user).status_code == 202
+    assert ctx.services["bucket_files"].verify_requested()["failed"] == 1
+    assert client.post(finish, json={}, headers=user).status_code == 422
+
+
 def test_cheque_reference_preserves_review_and_personal_quota(bucket_env):
     client, admin, user, bucket = bucket_env
     ctx = client.app.state.ctx

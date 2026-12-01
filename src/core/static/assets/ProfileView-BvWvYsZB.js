@@ -1,0 +1,1 @@
+import{G as e,K as t,V as n,a as r,gt as i,ht as a,ot as o,x as s}from"./session.svelte-Cx6zubVD.js";import"./legacy-CXSaPbX_.js";import c from"./AccountView-D1-IxWVx.js";import l from"./AuthView-B-PWu8w7.js";function u(u,d){i(d,!1),s();var f=t(),p=o(f),m=e=>{c(e,{})},h=e=>{l(e,{})};n(p,e=>{r.token&&r.me?e(m):e(h,-1)}),e(u,f),a()}export{u as default};

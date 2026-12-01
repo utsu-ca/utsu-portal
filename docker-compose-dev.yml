@@ -172,12 +172,12 @@ services:
   web:
     build:
       context: .
-      dockerfile: src/core/frontend/Dockerfile.dev
+      dockerfile: web/Dockerfile.dev
     environment:
       PORTAL_DEV_PROXY: http://portal:8080
     volumes:
-      # vite.config.js resolves core and program frontends from src/ and the WFNI weights from data/, so mount the
-      # repository's source tree where it expects it. Edits show up without a rebuild.
+      # Mount the host UI, program frontends, and WFNI weights where Vite expects them.
+      - ./web:/repo/web:ro
       - ./src:/repo/src:ro
       - ./data:/repo/data:ro
     ports:
@@ -193,11 +193,11 @@ services:
     develop:
       watch:
         - action: rebuild
-          path: ./src/core/frontend/package.json
+          path: ./web/package.json
         - action: rebuild
-          path: ./src/core/frontend/package-lock.json
+          path: ./web/package-lock.json
         - action: rebuild
-          path: ./src/core/frontend/Dockerfile.dev
+          path: ./web/Dockerfile.dev
 
   jaeger:
     image: jaegertracing/jaeger:2.9.0

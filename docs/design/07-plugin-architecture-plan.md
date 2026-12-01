@@ -72,10 +72,10 @@ The previous extraction provides useful seams, but these still prevent genuine p
 | [events.py](../../src/core/events.py), [forms editor stream](../../src/core/modules/forms.py) | In-process or Redis event bus with best-effort publish. The forms editor SSE stream authenticates with the session token in the query string (`allow_query_token`), which must not be copied to applicant-facing streams. |
 | Backend and frontend source | No chat, message-thread or in-app notification feature exists yet. |
 | [filesvc](../../src/core/filesvc/__init__.py) | Separate storage abstraction, not the service currently used by live program uploads. Pylance references found only its own implementation/example usage. |
-| [App.svelte](../../src/core/frontend/src/App.svelte), [boot.js](../../src/core/frontend/src/lib/boot.js) | Shell mounts SABP banking status and interprets the SABP emailed-link hash. |
-| [menu.js](../../src/core/frontend/src/lib/menu.js), [views.js](../../src/core/frontend/src/lib/views.js), [content.js](../../src/core/frontend/src/lib/content.js) | Shared code names every program, action, view and public page. |
-| [ProgramPage.svelte](../../src/core/frontend/src/views/ProgramPage.svelte), [StatusView.svelte](../../src/core/frontend/src/views/StatusView.svelte), [AdminVerifications.svelte](../../src/core/frontend/src/views/AdminVerifications.svelte) | Generic-looking views contain Senate, SABP-history and AGM-specific branches. |
-| [Vite config](../../src/core/frontend/vite.config.js), [package manifest](../../pyproject.toml) | One backend distribution owns all programs, their resources and their generated frontend assets. |
+| [App.svelte](../../web/src/App.svelte), [boot.js](../../web/src/lib/boot.js) | Shell mounts SABP banking status and interprets the SABP emailed-link hash. |
+| [menu.js](../../web/src/lib/menu.js), [views.js](../../web/src/lib/views.js), [content.js](../../web/src/lib/content.js) | Shared code names every program, action, view and public page. |
+| [ProgramPage.svelte](../../web/src/views/ProgramPage.svelte), [StatusView.svelte](../../web/src/views/StatusView.svelte), [AdminVerifications.svelte](../../web/src/views/AdminVerifications.svelte) | Generic-looking views contain Senate, SABP-history and AGM-specific branches. |
+| [Vite config](../../web/vite.config.js), [package manifest](../../pyproject.toml) | One backend distribution owns all programs, their resources and their generated frontend assets. |
 
 ### Stage 0 baseline (before runtime implementation)
 
@@ -120,7 +120,7 @@ packages/
     clubs/                      # utsu-plugin-clubs
   portal/                       # utsu-portal: full-site composition and compiled web artifact
   legacy/                       # optional retained processing and temporary import compatibility
-src/core/frontend/                            # shared Svelte host/build tooling; not a program registry
+web/                            # shared Svelte host/build tooling; not a program registry
 tests/                          # cross-package and deployment integration tests
 ```
 
@@ -362,7 +362,7 @@ component and the notice preview/send screen. The bell is a passive unread count
 SSE streams for applicants never put the long-lived session token in a URL. Stage 1 chooses one mechanism:
 a short-lived, purpose-scoped stream ticket from `IntegrityService`, or fetch-based streaming with an
 `Authorization` header. The existing forms editor stream may move to the same mechanism with a compatibility window.
-**Chosen:** fetch-based streaming with the `Authorization` header (`src/core/frontend/src/lib/stream.js`), used by the core
+**Chosen:** fetch-based streaming with the `Authorization` header (`web/src/lib/stream.js`), used by the core
 message stream. The forms editor stream still uses its query token and has not moved yet.
 
 The backend exposes a non-secret active plug-in/capability manifest. The host enables only matching contributions

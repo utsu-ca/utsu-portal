@@ -291,13 +291,13 @@ metadata before importing implementations, so disabled program modules are not l
 removed from the grantable/effective role catalogue, but existing stored grants are retained; retained-data
 encryption policies also remain active independently of the allowlist. The default bundled frontend contains all
 program code, while its navigation uses `GET /api/plugins` to hide disabled actions. For a smaller browser build,
-use `npm run build:core` or `PORTAL_FRONTEND_PROGRAMS=clubs npm run build:subset` in `src/core/frontend/`, then point
+use `npm run build:core` or `PORTAL_FRONTEND_PROGRAMS=clubs npm run build:subset` in `web/`, then point
 `PORTAL_STATIC_DIR` at the resulting directory. Select frontend contributions that match the backend allowlist;
 an empty `PORTAL_ENABLED_PLUGINS` selects no programs, and AGM verification shares the AGM contribution.
 The portal warns if an enabled program declaring `"frontend": true` is missing from its frontend build. List external
 frontend packages in `PORTAL_FRONTEND_MANIFEST` at build time to include them in the composition.
 Core-only UI deployments without the default branding package also
-need `PORTAL_BRANDING_DIR`. See [frontend builds](../src/core/frontend/README.md) for available IDs and dependency requirements.
+need `PORTAL_BRANDING_DIR`. See [frontend builds](../web/README.md) for available IDs and dependency requirements.
 Changing the allowlist or static directory requires an application restart.
 
 Typed program packages may declare their own configuration keys in their manifest. Supply values as a JSON
@@ -333,9 +333,9 @@ branding: branding
 ```
 
 ```sh
-scripts/build.sh  [--config FILE] [--tag NAME] [--dev]      # installs the programs set to true and builds the matching UI
-scripts/deploy.sh [--config FILE] [--image NAME] [--dev]    # enables them at start-up and mounts config/branding
-scripts/deploy.sh --down [--dev]
+scripts/build.sh  [--config FILE] [--tag NAME] [--version X.Y.Z] [--dev]
+scripts/deploy.sh [--config FILE] [--env-file FILE] [--image NAME] [--dev]
+scripts/deploy.sh --down [--config FILE] [--env-file FILE] [--image NAME] [--dev]
 ```
 
 Build decides what is *installed*; deploy decides what is *enabled* (`PORTAL_ENABLED_PLUGINS`) and mounts the branding

@@ -20,7 +20,10 @@ def make_club(c, h, owner, name):
 def join(c, h, user, cid, owner):
     uid = c.app.state.ctx.uid(user)
     assert c.post(f"/api/clubs/{cid}/join-requests", json={}, headers=h[user]).status_code == 201
-    assert c.post(f"/api/clubs/{cid}/join-requests/{uid}/decision", json={"approve": True}, headers=h[owner]).status_code == 200
+    requests = c.get(f"/api/clubs/{cid}/join-requests", headers=h[owner]).json()["items"]
+    request_id = next(item["request_id"] for item in requests if item["uuid"] == uid)
+    assert c.post(f"/api/clubs/{cid}/join-requests/{uid}/decision",
+                  json={"approve": True, "request_id": request_id}, headers=h[owner]).status_code == 200
 
 
 @pytest.fixture

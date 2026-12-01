@@ -1,5 +1,6 @@
 # Portal image: runs on Cloud Run, Azure Container Apps, Fly, Kubernetes, or plain Docker. Pick the database at run time
-# with PORTAL_STORE (see wiki/Deployment.md); drivers for all supported backends are installed.
+# with PORTAL_STORE (see wiki/Deployment.md); PostgreSQL and MySQL SQL drivers are included, while Firestore is
+# installed through the firestore extra and Azure SQL/ODBC remains a derived-image customization.
 #
 # Build it with scripts/build.sh, which reads config/portal.yaml and passes PORTAL_PROGRAMS and the frontend
 # UI_COMPOSITION and UI_PROGRAMS below. Core is always installed; programs are installed only when listed.
@@ -8,19 +9,20 @@
 # for exactly the selected programs.
 FROM node:22-slim AS frontend
 WORKDIR /repo
-COPY src/core/frontend/package.json src/core/frontend/package-lock.json /repo/src/core/frontend/
-RUN npm --prefix src/core/frontend ci
+COPY web/package.json web/package-lock.json /repo/web/
+RUN npm --prefix web ci
 COPY src ./src
 COPY data ./data
+COPY web ./web
 # Named so that they are not exported to Vite, which reads PORTAL_FRONTEND_COMPOSITION and PORTAL_FRONTEND_PROGRAMS.
 ARG UI_COMPOSITION=full
 ARG UI_PROGRAMS=
-RUN npm --prefix src/core/frontend run build:core \
+RUN npm --prefix web run build:core \
  && case "${UI_COMPOSITION}" in \
-      core-only) cp -r src/core/frontend/.core-dist /repo/served ;; \
-      full) npm --prefix src/core/frontend run build && cp -r src/core/static /repo/served ;; \
-      selected) PORTAL_FRONTEND_PROGRAMS="${UI_PROGRAMS}" npm --prefix src/core/frontend run build:subset \
-                && cp -r src/core/frontend/.subset-dist /repo/served ;; \
+      core-only) cp -r web/.core-dist /repo/served ;; \
+      full) npm --prefix web run build && cp -r src/core/static /repo/served ;; \
+      selected) PORTAL_FRONTEND_PROGRAMS="${UI_PROGRAMS}" npm --prefix web run build:subset \
+                && cp -r web/.subset-dist /repo/served ;; \
       *) echo "unknown UI_COMPOSITION=${UI_COMPOSITION}" >&2; exit 1 ;; \
     esac
 
@@ -31,7 +33,7 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 COPY tools ./tools
-COPY --from=frontend /repo/src/core/frontend/.core-dist /tmp/core-dist
+COPY --from=frontend /repo/web/.core-dist /tmp/core-dist
 COPY --from=frontend /repo/served /opt/portal-static
 ARG PORTAL_EXTRA_DEPS=""
 ARG PORTAL_VERSION=0.2.0

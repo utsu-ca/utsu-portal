@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
-from ..anchor import AnchorProvider
+from ..audit.anchor import AnchorProvider
 from ..store import Doc, Store
 
 log = logging.getLogger("core.anchors")

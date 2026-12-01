@@ -11,7 +11,7 @@ from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from .protection import JSON_SENSITIVE, SENSITIVE
+from .security.protection import JSON_SENSITIVE, SENSITIVE
 from .pagination import PageOrder
 from .store import Doc, Store
 from .observability import observed

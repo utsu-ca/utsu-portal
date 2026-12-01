@@ -20,7 +20,7 @@
 | # | Severity | File | Lines | Finding | Confidence |
 |---|---|---|---|---|---|
 | 1 | HIGH | [src/core/programs/voting/plugin.py](src/core/programs/voting/plugin.py) | 286–315, 417–443 | Ballot tallying snapshots votes before storing the immutable result record, while an in-flight cast can write its vote, check the still-unrecorded ballot, and return success. If those operations interleave, the published record can omit an acknowledged vote. The closing grace period does not synchronize in-flight casts. | High |
-| 2 | MEDIUM | [src/core/static/index.html](src/core/static/index.html), [src/core/frontend/src/lib/views.js](src/core/frontend/src/lib/views.js), [Dockerfile](Dockerfile) | 3; 7; 14 | The source registers the admin content editor, but the committed static entrypoint still loads an older bundle. Since the Docker image copies the committed static assets without building the web client, deployments can omit the editor. | High |
+| 2 | MEDIUM | [src/core/static/index.html](src/core/static/index.html), [web/src/lib/views.js](web/src/lib/views.js), [Dockerfile](Dockerfile) | 3; 7; 14 | The source registers the admin content editor, but the committed static entrypoint still loads an older bundle. Since the Docker image copies the committed static assets without building the web client, deployments can omit the editor. | High |
 
 ### Recommendations
 

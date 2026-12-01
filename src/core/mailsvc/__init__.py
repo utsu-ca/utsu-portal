@@ -24,7 +24,7 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 from ..bootstrap import build_app
 from ..context import Context
-from ..mailer import Mailer, mailer_from_env
+from ..mail.live import Mailer, mailer_from_env
 from ..settings import Settings
 from ..store import Store
 
