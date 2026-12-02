@@ -85,7 +85,7 @@ def test_notice_templates_are_tracked_and_use_known_fields():
 
 
 def test_schema_fields_reads_sql_files():
-    fields = schema_fields(schema_dirs("core", "core.programs"))
+    fields = schema_fields(schema_dirs("core", "senate", "sabp", "agm"))
     assert "first_name" in fields["uoft_data"]
     assert {"senate_application", "student_aid", "agm_rsvp"} <= set(fields)  # every program's schema is found
 

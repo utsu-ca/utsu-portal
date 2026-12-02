@@ -277,7 +277,6 @@ def test_core_only_profile_does_not_import_or_mount_programs():
             "from core.settings import Settings; "
             "app = create_app(Settings(secret='s' * 32, enabled_plugins=(), api_only=True)); "
             "import sys; "
-            "assert not any(name.startswith('core.programs.') for name in sys.modules); "
             "assert not any(name.split('.')[0] in {'agm', 'sabp', 'clubs', 'senate', 'chat', 'voting'} "
             "for name in sys.modules); "
             "paths = {route.path for route in app.routes if hasattr(route, 'path')}; "

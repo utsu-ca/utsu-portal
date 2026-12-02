@@ -2,7 +2,7 @@
 Files that ship inside a package (SQL schemas), found through the package rather than the project folder, so a
 program works from an installed copy as well as from the source tree.
 """
-from importlib import resources, util
+from importlib import resources
 from pathlib import Path
 
 
@@ -17,15 +17,6 @@ def schema_dirs(*packages: str) -> list[Path]:
     for name in packages:
         root = Path(str(resources.files(name)))
         children = sorted(p for p in root.iterdir() if p.is_dir())
-        if name == "core.programs":
-            relocated = {"agm": "agm", "sap": "sabp", "senate": "senate"}
-            children = [
-                Path(str(resources.files(relocated.get(child.name, f"{name}.{child.name}"))))
-                if (child / "__init__.py").is_file()
-                else child
-                for child in children
-                if child.name not in relocated or util.find_spec(relocated[child.name]) is not None
-            ]
         found.extend(folder for folder in (root, root / "schema", *children)
                      if any(folder.glob("*.sql")))
     return list(dict.fromkeys(found))

@@ -9,32 +9,11 @@ import tomllib
 from importlib import resources
 from pathlib import Path
 from types import SimpleNamespace
-from core.audit import maintenance
 
 import pytest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-
-
-def test_grouped_core_modules_preserve_legacy_imports():
-    from core import (anchor, importing_data, integrity, mailer, maintenance, protection, selection, spec, verification)
-    from core.audit import anchor as audit_anchor, maintenance as audit_maintenance
-    from core.mail import live
-    from core.pipeline import importing_data as roster_import, integrity as pipeline_integrity
-    from core.pipeline import selection as pipeline_selection, specifications as pipeline_spec, verification as pipeline_verification
-    from core.security import protection as security_protection
-
-    assert anchor.AnchorProvider is audit_anchor.AnchorProvider
-    assert maintenance.checkpoint is audit_maintenance.checkpoint
-    assert maintenance._run is audit_maintenance._run
-    assert protection.SENSITIVE is security_protection.SENSITIVE
-    assert mailer.Mailer is live.Mailer
-    assert selection.select_current is pipeline_selection.select_current
-    assert spec.ProgramSpec is pipeline_spec.ProgramSpec
-    assert integrity.duplicate_verified is pipeline_integrity.duplicate_verified
-    assert verification.Match is pipeline_verification.Match
-    assert importing_data.import_uoft_data is roster_import.import_uoft_data
 
 
 def test_mail_service_factory_and_models_remain_available():
@@ -48,37 +27,19 @@ def test_mail_service_factory_and_models_remain_available():
     assert mailsvc.EmailStatus is models.EmailStatus
 
 
-@pytest.mark.parametrize(("old", "new"), [
-    ("core.anchor", "core.audit.anchor"),
-    ("core.maintenance", "core.audit.maintenance"),
-    ("core.protection", "core.security.protection"),
-    ("core.mailer", "core.mail.live"),
-    ("core.importing_data", "core.pipeline.importing_data"),
-    ("core.integrity", "core.pipeline.integrity"),
-    ("core.selection", "core.pipeline.selection"),
-    ("core.spec", "core.pipeline.specifications"),
-    ("core.verification", "core.pipeline.verification"),
-    ("core.crypto", "core.store.crypto"),
-    ("core.identity", "core.access.identity"),
-    ("core.permissions", "core.access.permissions"),
-    ("core.role_catalogue", "core.access.role_catalogue"),
-    ("core.plugin_host", "core.plugins.host"),
-    ("core.plugin_runtime", "core.plugins.runtime"),
-    ("core.services.bucket_files", "core.services.uploads.bucket_files"),
-    ("core.services.bucket_keys", "core.services.uploads.bucket_keys"),
-    ("core.services.bucket_refs", "core.services.uploads.bucket_refs"),
-])
-def test_grouped_module_aliases_preserve_module_identity(old, new):
-    assert importlib.import_module(old) is importlib.import_module(new)
-
-
-def test_legacy_clubs_module_reexports_canonical_objects():
-    from clubs import module
-    from core.modules import clubs
-
-    assert clubs.ClubsModule is module.ClubsModule
-    assert clubs.record_decision is module.record_decision
-    assert clubs.split_tax is module.split_tax
+def test_removed_legacy_import_paths_are_unavailable():
+    legacy = [
+        "core.programs",
+        "core.anchor", "core.maintenance", "core.protection", "core.mailer",
+        "core.importing_data", "core.integrity", "core.selection", "core.spec", "core.verification",
+        "core.crypto", "core.identity", "core.permissions", "core.role_catalogue",
+        "core.plugin_host", "core.plugin_runtime", "core.bucket_verify", "core.bucket_maintenance",
+        "core.receipt_maintenance", "core.modules.clubs", "core.services.bucket_files",
+        "core.services.bucket_keys", "core.services.bucket_refs",
+    ]
+    for module in legacy:
+        with pytest.raises(ModuleNotFoundError):
+            importlib.import_module(module)
 
 
 def test_internal_imports_use_grouped_paths():
@@ -116,7 +77,6 @@ def test_internal_imports_use_grouped_paths():
 
 
 @pytest.mark.parametrize("module", [
-    "core.bucket_verify", "core.bucket_maintenance", "core.receipt_maintenance",
     "core.filesvc.verify", "core.filesvc.maintenance", "core.filesvc.quota_maintenance",
 ])
 def test_file_worker_entrypoints_accept_help(tmp_path, module):
@@ -138,10 +98,9 @@ def test_batch_modules_do_not_require_portal_dependencies(tmp_path):
 
 @pytest.mark.parametrize(("statement", "forbidden"), [
     ("from core.authsvc import create_auth_app",
-     ("core.app", "core.programs.")),
+     ("core.app", "agm.", "sabp.", "senate.")),
     ("from core import create_app",
-     ("core.pipeline", "core.programs.sap.program", "core.programs.senate.program",
-      "core.programs.agm.program", "sabp.program", "senate.program", "agm.program")),
+     ("core.pipeline", "sabp.program", "senate.program", "agm.program")),
 ])
 def test_composition_imports_stay_within_their_boundary(tmp_path, statement, forbidden):
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -157,12 +116,12 @@ def test_composition_imports_stay_within_their_boundary(tmp_path, statement, for
 def test_packaged_program_schemas_and_portal_assets():
     for package, filename in (
         ("core", "schema/uoft_data.sql"),
-        ("core.programs.agm", "schema.sql"),
-        ("core.programs.sap", "schema.sql"),
-        ("core.programs.senate", "schema.sql"),
-        ("core.programs.agm", "forms/agm_rsvp.yaml"),
-        ("core.programs.senate", "forms/senate_application.yaml"),
-        ("core.programs.sap", "forms/student_aid_bursary.yaml"),
+        ("agm", "schema.sql"),
+        ("sabp", "schema.sql"),
+        ("senate", "schema.sql"),
+        ("agm", "forms/agm_rsvp.yaml"),
+        ("senate", "forms/senate_application.yaml"),
+        ("sabp", "forms/student_aid_bursary.yaml"),
         ("core.mail", "templates/live/verification_code.txt"),
         ("core", "plugin_manifests/builtin.json"),
         ("core", "plugin_manifests/protection.json"),
@@ -197,7 +156,7 @@ def isolated_core(tmp_path):
     return site
 
 
-def test_legacy_schema_discovery_skips_only_uninstalled_programs(tmp_path):
+def test_schema_discovery_uses_canonical_program_package(tmp_path):
     site = isolated_core(tmp_path)
     package = tmp_path / "agm"
     package.mkdir()
@@ -207,7 +166,7 @@ def test_legacy_schema_discovery_skips_only_uninstalled_programs(tmp_path):
         [sys.executable, "-I", "-S", "-c",
          "import sys; sys.path[:0] = sys.argv[1:]; "
          "from pathlib import Path; from core.resources import schema_dirs; "
-         "assert schema_dirs('core.programs') == [Path(sys.argv[1]) / 'agm']",
+         "assert schema_dirs('agm') == [Path(sys.argv[1]) / 'agm']",
          str(tmp_path), str(site)],
         cwd=tmp_path, check=True,
     )
@@ -215,7 +174,7 @@ def test_legacy_schema_discovery_skips_only_uninstalled_programs(tmp_path):
     result = subprocess.run(
         [sys.executable, "-I", "-S", "-c",
          "import sys; sys.path[:0] = sys.argv[1:]; "
-         "from core.resources import schema_dirs; schema_dirs('core.programs')",
+         "from core.resources import schema_dirs; schema_dirs('agm')",
          str(tmp_path), str(site)],
         cwd=tmp_path, capture_output=True, text=True,
     )
@@ -267,39 +226,6 @@ assert not attempted, attempted
     )
 
 
-def test_senate_legacy_imports_and_resources_resolve_to_extracted_package():
-    for name in ("module", "program", "preferences", "seating"):
-        assert importlib.import_module(f"core.programs.senate.{name}") is importlib.import_module(f"senate.{name}")
-    for filename in ("schema.sql", "forms/senate_application.yaml"):
-        assert resources.files("core.programs.senate").joinpath(filename).read_bytes() == (
-            resources.files("senate").joinpath(filename).read_bytes()
-        )
-
-
-@pytest.mark.parametrize(("legacy", "package", "modules"), [
-    ("discussion", "chat", ("contracts", "plugin")),
-    ("voting", "voting", ("contracts", "plugin", "record", "tally")),
-    ("clubs", "clubs", ("module",)),
-    ("agm", "agm", ("models", "module", "program", "verify")),
-    ("sap", "sabp", ("applications", "banking", "eft", "export_banking", "merge_docx", "module", "program",
-                      "redaction", "review", "terms", "wfni")),
-])
-def test_program_legacy_imports_preserve_module_identity(legacy, package, modules):
-    for name in modules:
-        assert importlib.import_module(f"core.programs.{legacy}.{name}") is importlib.import_module(f"{package}.{name}")
-
-
-@pytest.mark.parametrize(("legacy", "package", "form"), [
-    ("agm", "agm", "agm_rsvp.yaml"),
-    ("sap", "sabp", "student_aid_bursary.yaml"),
-])
-def test_program_legacy_resources_resolve_to_extracted_package(legacy, package, form):
-    for filename in ("schema.sql", f"forms/{form}"):
-        assert resources.files(f"core.programs.{legacy}").joinpath(filename).read_bytes() == (
-            resources.files(package).joinpath(filename).read_bytes()
-        )
-
-
 def test_portal_factory_is_exported_from_core():
     from core import create_app
     from core.app import create_app as factory
@@ -339,14 +265,6 @@ def test_program_command_entry_points_are_retired():
     assert not ({"utsu-all", "utsu-agm", "utsu-sap", "utsu-senate"} & project.get("scripts", {}).keys())
     for module in (
         "core.cli",
-        "core.programs.runner",
-        "core.programs.__main__",
-        "core.programs.agm.cli",
-        "core.programs.agm.__main__",
-        "core.programs.sap.cli",
-        "core.programs.sap.__main__",
-        "core.programs.senate.cli",
-        "core.programs.senate.__main__",
         "core.mail.__main__",
     ):
         assert importlib.util.find_spec(module) is None
