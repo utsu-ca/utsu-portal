@@ -15,6 +15,50 @@
 1. Do not grant the AGM verification approval automatically without a real identity/liveness check; require reviewer approval otherwise.
 2. Pin all Kubernetes workloads to the same immutable image digest and verify image signatures or attestations during deployment.
 
+## Review update: 2026-12-27
+
+**Scope:** Current workspace, with emphasis on the changed frontend branding/theme code, Docker deployment configuration, test status, and documented migration backlog.
+
+### Security findings
+
+| # | Severity | File | Lines | Finding | Confidence |
+|---|---|---|---|---|---|
+| 3 | 🟡 MEDIUM | [docker-compose.yml](docker-compose.yml) | 35 | The local Compose deployment disables HSTS unconditionally via `PORTAL_HSTS=0`. If the stack is exposed behind HTTPS, clients receive no Strict-Transport-Security policy and downgrade protection is weaker. | 8/10 |
+
+### Recommendations
+
+3. Remove `PORTAL_HSTS=0` or set it to `1` for public HTTPS deployments. Keep HTTP-only development bound to loopback and preserve HSTS in production.
+
+### Code review findings
+
+| # | Severity | File | Lines | Finding | Confidence |
+|---|---|---|---|---|---|
+| 1 | HIGH | [web/src/components/Sidebar.svelte](web/src/components/Sidebar.svelte) | 12 | In development mode, the mobile top bar can show both a logo and a long `-dev` service name. At narrow widths, this can push or overlap the menu button and remove access to navigation. | 8/10 |
+| 2 | MEDIUM | [web/src/app.css](web/src/app.css) | 31-49 | The development treatment is subtle in a desktop collapsed sidebar and in standalone pages, where the sidebar name and footer may not remain visible. This reduces the risk signal for an operator working against a configured production-like theme. | 7/10 |
+
+### Recommendations
+
+1. Constrain and truncate mobile branding, reserve fixed space for the hamburger control, and ensure the menu control remains visible at 320px and narrower.
+2. Add a persistent, prominent development-environment indicator that does not depend on sidebar or footer visibility.
+3. Cover mobile and load-order theme behavior with focused tests, including repeated `markDevLocal()` calls and repeated `applyTheme()` calls.
+
+### Verification
+
+- Frontend tests: 32 files passed; 191 tests passed.
+- Core-only frontend build: succeeded.
+- An initial Jest-style test invocation was rejected because Vitest does not support `--runInBand`; the suite passed after rerunning as `npm test`.
+
+### Documented work still outstanding
+
+The repository explicitly identifies production aid-cycle limitations that should remain blockers until completed:
+
+- SABP committee review remains experimental and disabled by default.
+- Bulk historical application migration is not implemented.
+- Payment reconciliation and EFT export are not implemented.
+- Do not rely on the current system for a production aid cycle.
+
+Source: [README.md](README.md).
+
 ## Code review findings
 
 | # | Severity | File | Lines | Finding | Confidence |
