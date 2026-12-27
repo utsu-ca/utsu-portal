@@ -13,7 +13,7 @@ from core.access.identity import RemoteIdentity
 from core.mail.live import OutboxMailer
 from senate.module import PREFERENCES
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 SVC = "svc-" + "t" * 40
 

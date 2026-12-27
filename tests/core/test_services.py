@@ -48,7 +48,7 @@ def _roster_csv(*rows):
 
 def test_roster_import_and_match_over_store():
     from core.services import roster
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
     store = MemoryStore()
     text = _roster_csv("Ann Marie,Lee,xxxxx3161x,ARTSC,UC", "Sam,Lee,xxxxx0001x,ARTSC,TRIN")
     assert roster.import_roster(store, text) == {"imported": True, "count": 2, "session": "Fall 1969", "checked": 0,
@@ -64,7 +64,7 @@ def test_roster_import_and_match_over_store():
 
 def test_bad_roster_leaves_previous_one():
     from core.services import roster
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
     store = MemoryStore()
     roster.import_roster(store, _roster_csv("Ann,Lee,xxxxx3161x,ARTSC,UC"))
     with pytest.raises(ValueError):
@@ -74,7 +74,7 @@ def test_bad_roster_leaves_previous_one():
 
 def test_roster_replace_removes_old_students():
     from core.services import roster
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
     store = MemoryStore()
     roster.import_roster(store, _roster_csv("Ann,Lee,xxxxx3161x,ARTSC,UC"))
     roster.import_roster(store, _roster_csv("Bo,Chan,xxxxx1111x,ARTSC,UC"), replace_existing=True)
@@ -85,7 +85,7 @@ def test_roster_replace_removes_old_students():
 def test_membership_session_follows_the_roster_session():
     from datetime import datetime
     from core.services import account_check, roster
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
     at = lambda y, m, d: int(datetime(y, m, d, 12, tzinfo=roster.TORONTO).timestamp())
     store = MemoryStore()
     store.put("users", "u1", {"uuid": "u1", "first_name": "Ann", "last_name": "Lee"})

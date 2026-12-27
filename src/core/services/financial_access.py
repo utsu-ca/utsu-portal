@@ -10,7 +10,7 @@ from fastapi import HTTPException
 
 from ..pagination import PageOrder
 from ..security.protection import FINANCIAL_AUDIT_COLLECTIONS, FINANCIAL_AUDIT_FORMS
-from ..store import ACCESS, Doc, Store
+from ..dbstore import ACCESS, Doc, Store
 
 if TYPE_CHECKING:
     from ..context import Context

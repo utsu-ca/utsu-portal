@@ -1,4 +1,4 @@
-"""Opt-out fee windows, session keys and levy projections; pure helpers with no store access."""
+"""Opt-out fee windows, session keys and levy projections; pure helpers with no dbstore access."""
 from __future__ import annotations
 
 import re

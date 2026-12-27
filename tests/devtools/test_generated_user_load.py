@@ -100,7 +100,7 @@ def test_generated_users_agm_workflow_at_scale(tmp_path, monkeypatch):
         assert first.status_code == second.status_code == 200
         assert not first.json()["already_checked_in"] and second.json()["already_checked_in"]
         response = client.get("/api/admin/agm/rsvps.csv", headers=admin)
-        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-dbstore"
         exported = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
         assert len(exported) == count
         assert {row["uuid"] for row in exported} == set(expected)

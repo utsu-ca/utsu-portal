@@ -1,6 +1,7 @@
 # Unified Observability, File Handling, and Audit Compliance
 
-> Historical design notes: the FileHandler and its streamed storage adapters have been removed.
+> Historical design notes: the FileHandler, its streamed storage adapters, and the example
+> `core.authsvc.audit_compliance` module have been removed. The examples below are not current deployment guidance.
 > For current storage configuration, see [Encrypted direct-to-bucket files](Deployment.md#encrypted-direct-to-bucket-files);
 > for current telemetry, see [Docker development](../docs/development/docker.md#application-telemetry).
 

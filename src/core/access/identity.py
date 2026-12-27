@@ -1,6 +1,6 @@
 """Identity boundary. The portal never touches accounts/users directly: it asks an `Identity`.
 
-* `LocalIdentity`  – monolith: reads the shared store, signs and verifies tokens itself.
+* `LocalIdentity`  – monolith: reads the shared dbstore, signs and verifies tokens itself.
 * `RemoteIdentity` – split deployment: verifies Ed25519 tokens offline with the auth service's PUBLIC key (so a
   compromised portal can not mint sessions) and asks the auth service for live account status over a
   service-authenticated internal API."""

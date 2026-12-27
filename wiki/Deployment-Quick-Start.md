@@ -1,6 +1,7 @@
 # Quick Start: Deploy Microservices
 
-This guide covers deploying the auth, email, and portal microservices across different environments.
+> Historical reference only. The commands below use removed images and manifests and are not supported deployment
+> instructions. Use [Deployment](Deployment.md) or [Docker development](../docs/development/docker.md).
 
 ## Table of Contents
 

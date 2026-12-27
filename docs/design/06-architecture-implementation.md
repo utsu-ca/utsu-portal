@@ -113,7 +113,7 @@ durable queue guarantees from an in-process test suite.
   assembly or program routers; an import-boundary regression test covers this.
 - Clubs now lives under `programs/clubs`; the former module path remains a compatibility import.
 - Canonical Compose uses the root Python 3.12 Dockerfile, explicit SQL storage, the supported Redis variable, and
-  `/readyz`. Conflicting Docker/Compose and auth/mail/ingress manifests are archived under `deploy/legacy`.
+  `/readyz`. Conflicting Docker/Compose and auth/mail/ingress manifests were archived and subsequently removed.
   The supported split-auth portal now receives SMTP configuration for its own program messages.
 - Live SABP redaction and Senate preference constants no longer come from historical processors. AST-equivalent
   text, identifier, truncated-number, and fuzzy-name helpers now have one implementation with historical re-exports.

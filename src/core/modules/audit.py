@@ -83,7 +83,7 @@ class AuditModule:
         def export(a: dict = admin):
             log.record(a["uuid"], "audit.export")
             return Response(log.export_gzip(), media_type="application/gzip",
-                            headers={"Content-Disposition": 'attachment; filename="audit.ndjson.gz"', "Cache-Control": "no-store"})
+                            headers={"Content-Disposition": 'attachment; filename="audit.ndjson.gz"', "Cache-Control": "no-dbstore"})
 
         @r.get("/compare")
         def compare(a: str, b: str, actor: dict = admin):

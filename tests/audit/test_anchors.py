@@ -5,7 +5,7 @@ from eth_account import Account
 
 from core.audit.anchor import AnchorProvider, EvmJsonRpcProvider, NullProvider
 from core.services.anchors import RETRY_AFTER, AnchorRuntime
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 KEY = "0x" + "11" * 32
 DIGEST = "ab" * 32

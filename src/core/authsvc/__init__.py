@@ -1,6 +1,6 @@
 """Standalone authentication service: `uvicorn --factory core.authsvc:create_auth_app`.
 
-Owns accounts, users, OTPs, identity verification review and the session-signing key. Runs with its own store,
+Owns accounts, users, OTPs, identity verification review and the session-signing key. Runs with its own dbstore,
 secret and audit log. The portal talks to it only through (a) Ed25519-signed bearer tokens it can verify offline and
 (b) the `/internal` API below, which is gated by a service token and should be reachable only from the portal."""
 from __future__ import annotations
@@ -19,7 +19,7 @@ from ..modules.auth import AuthModule
 from ..modules.roles import RolesModule
 from ..settings import Settings
 from ..access.permissions import permission_catalogue_for, role_permissions_for
-from ..store import Store
+from ..dbstore import Store
 from ..services.account_check import check_account, with_honorary
 from ..services.roster import StoreRoster, match_person, roster_session
 

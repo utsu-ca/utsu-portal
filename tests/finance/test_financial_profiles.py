@@ -2,12 +2,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from core import create_app
-from core.store.crypto import Crypter, EncryptingStore, PREFIX
+from core.dbstore.crypto import Crypter, EncryptingStore, PREFIX
 from core.access.identity import RemoteIdentity
 from core.mail.live import OutboxMailer
 from core.services.banking import BankingRoutePolicy, banking_router
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 from test_portal import _upload_test_file
 
 BANK = {"institution_number": "001", "transit_number": "12345", "account_number": "0009876"}

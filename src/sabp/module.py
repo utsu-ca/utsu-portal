@@ -116,7 +116,7 @@ class SapModule:
             "now",
             "sap_banking",
             "settings",
-            "store",
+            "dbstore",
         ),
         collections=("sap_config",),
         permissions=(

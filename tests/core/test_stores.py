@@ -9,11 +9,11 @@ from core import create_app  # noqa: E402
 from core.mail.live import OutboxMailer, SMTPMailer  # noqa: E402
 from core.pagination import PageOrder, paginate_store
 from core.settings import Settings  # noqa: E402
-from core.store import ChunkingStore, MemoryStore, SQLiteStore, SQLStore, open_store  # noqa: E402
+from core.dbstore import ChunkingStore, MemoryStore, SQLiteStore, SQLStore, open_store  # noqa: E402
 
 
 class Capped(MemoryStore):
-    """Memory store that rejects documents over a size cap, like Firestore's 1 MiB limit."""
+    """Memory dbstore that rejects documents over a size cap, like Firestore's 1 MiB limit."""
 
     def put(self, col, id, doc):
         assert len(str(doc)) < 1000, "document too large"

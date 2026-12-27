@@ -1,0 +1,27 @@
+{
+  "name": "UTSU Portal",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "remoteUser": "vscode",
+  "mounts": [
+    "source=utsu-portal-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/web/node_modules,type=volume"
+  ],
+  "remoteEnv": {
+    "PATH": "/home/vscode/.venvs/portal/bin:${containerEnv:PATH}",
+    "PYTHONPATH": "${containerWorkspaceFolder}/src"
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "svelte.svelte-vscode"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/home/vscode/.venvs/portal/bin/python"
+      }
+    }
+  }
+}

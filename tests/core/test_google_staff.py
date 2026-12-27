@@ -15,7 +15,7 @@ from core.authsvc import create_auth_app
 from core.mail.live import OutboxMailer
 from core.services import google_staff
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 BASE = "/api/auth/google"
 

@@ -1,4 +1,4 @@
-"""Pure AGM RSVP logic. No store, no roster, no I/O."""
+"""Pure AGM RSVP logic. No dbstore, no roster, no I/O."""
 from __future__ import annotations
 
 import re

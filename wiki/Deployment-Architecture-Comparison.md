@@ -1,5 +1,8 @@
 # Deployment Architecture Comparison: Visual Guide
 
+> Historical design reference only. The service topology, cost estimates and commands below are not current
+> deployment guidance. Use [Deployment](Deployment.md) for supported entry points.
+
 ## Quick Reference Matrix
 
 ```

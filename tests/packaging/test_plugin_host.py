@@ -29,7 +29,7 @@ from core.plugins.host import (
     select_manifests,
 )
 from core.settings import Settings
-from core.store import MemoryStore, SQLiteStore, Store
+from core.dbstore import MemoryStore, SQLiteStore, Store
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -281,7 +281,7 @@ def test_core_only_profile_does_not_import_or_mount_programs():
             "for name in sys.modules); "
             "paths = {route.path for route in app.routes if hasattr(route, 'path')}; "
             "assert not any(path.startswith(('/api/agm', '/api/senate', '/api/sap', '/api/clubs')) for path in paths); "
-            "assert not app.state.ctx.store.list('form_versions')",
+            "assert not app.state.ctx.dbstore.list('form_versions')",
         ],
         cwd=ROOT,
         env=env,
@@ -291,7 +291,7 @@ def test_core_only_profile_does_not_import_or_mount_programs():
 
 def test_disabled_form_owners_hide_routes_without_deleting_submissions():
     from core.app import create_app
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
 
     store = MemoryStore()
     full = create_app(Settings(secret="s" * 32), store=store)
@@ -414,7 +414,7 @@ def test_typed_store_requires_declared_exclusive_collections():
         "version": "1.0",
         "core_api_major": 1,
         "factory": "sample.plugin:Plugin",
-        "services": ["store"],
+        "services": ["dbstore"],
     }
     with pytest.raises(PluginHostError, match="declare collections"):
         parse_manifest(raw, "test")
@@ -426,7 +426,7 @@ def test_typed_store_requires_declared_exclusive_collections():
         "1.0",
         1,
         "other.plugin:Plugin",
-        services=("store",),
+        services=("dbstore",),
         collections=("sample_records",),
     )
     with pytest.raises(PluginHostError, match="collection sample_records is declared by both"):
@@ -505,7 +505,7 @@ def test_typed_quota_service_requires_declared_domains_and_valid_resource(monkey
 def test_typed_store_cannot_claim_shared_core_collections(collection: str) -> None:
     with pytest.raises(PluginHostError, match="core collections are reached through core services"):
         parse_manifest({"id": "sample", "version": "1.0", "core_api_major": 1, "factory": "sample:Plugin",
-                        "services": ["store"], "collections": [collection]}, "test")
+                        "services": ["dbstore"], "collections": [collection]}, "test")
 
 
 @pytest.mark.parametrize("store_factory", [MemoryStore, SQLiteStore])
@@ -516,7 +516,7 @@ def test_typed_store_put_and_compare_and_swap_are_scoped(
 
     inner = store_factory()
     stores: list[StoreService] = []
-    manifest = PluginManifest("sample", "1.0", 1, "sample:Plugin", services=("store",),
+    manifest = PluginManifest("sample", "1.0", 1, "sample:Plugin", services=("dbstore",),
                               collections=("sample_records",))
 
     class Sample:
@@ -703,7 +703,7 @@ def test_typed_plugins_must_use_forms_service_for_shared_submissions():
         "version": "1.0",
         "core_api_major": 1,
         "factory": "sample.plugin:Plugin",
-        "services": ["store"],
+        "services": ["dbstore"],
         "collections": ["submissions"],
     }
     with pytest.raises(PluginHostError, match="owner-scoped forms service"):
@@ -750,8 +750,8 @@ def test_program_financial_audit_declarations_require_retained_policy():
 
 
 def test_disabled_program_keeps_legacy_data_encryption():
-    from core.store.crypto import Crypter, EncryptingStore
-    from core.store import MemoryStore
+    from core.dbstore.crypto import Crypter, EncryptingStore
+    from core.dbstore import MemoryStore
 
     manifests = discover_manifests()
     selected = select_manifests(manifests, "local", ())
@@ -935,7 +935,7 @@ def test_typed_plugin_gets_scoped_core_services_and_file_registration(monkeypatc
         interface="plugin",
         settings=("max_image_bytes",),
         config=("custom_limit",),
-        services=("files", "now", "settings", "store"),
+        services=("files", "now", "settings", "dbstore"),
         collections=("sample_records",),
     )
     created = []

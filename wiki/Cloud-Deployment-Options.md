@@ -1,5 +1,8 @@
 # Microservice Architecture on Azure Container Apps & GCP Cloud Run
 
+> Historical design reference only. The service topology and deployment commands below do not describe the current
+> application. Use [Deployment](Deployment.md) for supported entry points.
+
 ## Comparison Matrix
 
 | Feature | Kubernetes | Azure Container Apps | GCP Cloud Run | Azure ACI |

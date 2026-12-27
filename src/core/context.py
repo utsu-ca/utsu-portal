@@ -23,7 +23,7 @@ from .services.forms import FormRegistry, FormsRuntime
 from .services.messaging import MessagingRuntime, ThreadTypeRegistry
 from .services.notifications import NotificationTypeRegistry
 from .settings import Settings
-from .store import Conflict, Store
+from .dbstore import Conflict, Store
 
 
 def roles_of(acct: Mapping[str, Any], catalogue: Mapping[str, str] | None = None) -> set[str]:
@@ -41,7 +41,7 @@ class Context:
     settings: Settings
     mailer: Mailer
     bus: EventBus = field(default_factory=EventBus)
-    identity: Any = None  # Identity (local store or remote auth service)
+    identity: Any = None  # Identity (local dbstore or remote auth service)
     anchor: Any = None  # AnchorProvider
     audit: Any = None  # AuditLog, set by create_app
     limiter: Any = None

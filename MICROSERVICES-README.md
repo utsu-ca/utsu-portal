@@ -3,7 +3,8 @@
 > Historical design notes, not the current deployment contract. The portal uses account roles, direct SMTP,
 > and an optional separate auth factory; the mail API is not a durable automatic worker. Use
 > [Deployment](wiki/Deployment.md) and the [implementation plan](docs/design/06-architecture-implementation.md).
-> Superseded service-specific manifests and Dockerfiles are under [deploy/legacy](deploy/legacy/).
+> Superseded service-specific manifests, Dockerfiles and RBAC examples have been removed. The commands and
+> file inventory below are historical and must not be used for deployment.
 
 ## 📋 Executive Summary
 
@@ -39,18 +40,16 @@ uvicorn core.mailsvc:create_mail_app --host 0.0.0.0 --port 8080
 ```
 
 #### 2. Permission-backed RBAC
-The active authorization model is composed from `src/core/permissions.py` and the selected plug-in manifests.
+The active authorization model is composed from `src/core/access/permissions.py` and the selected plug-in manifests.
 Handlers use `Context.require_permission(...)`; existing account roles continue to grant those permissions, and the
 auth service remains the role issuer. Permission identifiers follow OAuth scope-token syntax, but portal API
 permissions are not issued to OIDC clients as access-token scopes.
 
-`src/core/authsvc/rbac.py` is unmounted legacy code and is not part of the authorization model. Do not import or
-mount its router alongside the manifest-backed permission catalogue.
+The former `src/core/authsvc/rbac.py` was removed and is not part of the authorization model.
 
 #### 3. AuthSvc
 `create_auth_app` assembles the auth, admin, audit, role-administration and internal-service modules. It supplies the
-active role and permission catalogues from the selected manifests; it does not mount the legacy `authsvc/rbac.py`
-router.
+active role and permission catalogues from the selected manifests.
 
 ---
 

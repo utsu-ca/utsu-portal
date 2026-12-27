@@ -16,6 +16,9 @@ Follow the [Docker development guide](docs/development/docker.md) to start the p
 PostgreSQL, Redis, and observability together. This is the supported dev server; the standalone persistent dev
 launcher is retired. Python 3.12 or newer is required for Python tests outside Docker.
 
+VS Code users can also use the [Dev Container](docs/development/docker.md#vs-code-dev-container) for
+the editor and test tools while running the application stack from a host terminal.
+
 Registration and sign-in use email codes. Configure `PORTAL_SMTP_URL` as an `smtp://` or `smtps://` URL and
 `PORTAL_MAIL_FROM` as the sender to deliver mail; without SMTP, the default mailer logs that delivery was skipped,
 not the recipient, subject or code. For local testing, `testing/mail_sink.py` catches mail without sending it (see below). An
@@ -94,7 +97,7 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   and storage-protection declarations.
 - `src/core/access/` contains the shared identity and authorization boundaries; `src/core/plugins/` contains
   plug-in discovery and runtime adapters.
-- `src/core/store/` contains the storage interface, backends, and encrypted wrapper. Upload services live in
+- `src/core/dbstore` contains the storage interface, backends, and encrypted wrapper. Upload services live in
   `src/core/services/uploads/`, with file maintenance workers in `src/core/filesvc/`.
 - `src/core/pipeline/` groups historical processing, roster verification and selection.
 - `src/{agm,senate,sabp}/forms/` contains owner-contributed form definitions;
@@ -128,9 +131,28 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   reorganization, acceptance criteria, verification, and remaining work. Earlier
   [design documents](docs/design/00-overview.md) are historical proposals, not the current implementation.
 
-Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `pyproject.toml`). Some integration
-tests additionally require Node.js. Install only the extras needed for the deployment; see `pyproject.toml` for
-database, authentication and observability extras.
+The former compatibility imports and worker commands have been removed. Update external integrations:
+
+| Removed path | Current path |
+| --- | --- |
+| `core.programs.agm`, `.sap`, `.senate`, `.clubs`, `.discussion`, `.voting` | `agm`, `sabp`, `senate`, `clubs`, `chat`, `voting`, respectively |
+| `core.modules.clubs` | `clubs.module` |
+| `core.anchor`, `core.maintenance`, `core.protection` | `core.audit.anchor`, `core.audit.maintenance`, `core.security.protection` |
+| `core.mailer` | `core.mail.live` |
+| `core.importing_data`, `core.integrity`, `core.selection`, `core.spec`, `core.verification` | `core.pipeline.importing_data`, `.integrity`, `.selection`, `.specifications`, `.verification`, respectively |
+| `core.crypto` | `core.store.crypto` |
+| `core.identity`, `core.permissions`, `core.role_catalogue` | `core.access.identity`, `.permissions`, `.role_catalogue`, respectively |
+| `core.plugin_host`, `core.plugin_runtime` | `core.plugins.host`, `core.plugins.runtime` |
+| `core.services.bucket_files`, `.bucket_keys`, `.bucket_refs` | `core.services.uploads.bucket_files`, `.bucket_keys`, `.bucket_refs`, respectively |
+| `python -m core.bucket_verify`, `core.bucket_maintenance`, `core.receipt_maintenance` | `python -m core.filesvc.verify`, `core.filesvc.maintenance`, `core.filesvc.quota_maintenance`, respectively |
+
+The unused `core.authsvc.rbac` and `core.authsvc.audit_compliance` modules were also removed; their historical
+examples are not part of the current authorization or audit implementation.
+
+Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `pyproject.toml`). Live checks
+are opt-in; see [testing/integration](testing/integration/README.md) for object storage and observability.
+Some integration tests additionally require Node.js. Install only the extras needed for the deployment;
+see `pyproject.toml` for database, authentication and observability extras.
 
 Financial profile banking is stored separately from user profiles, linked by UUID. Stripe-hosted Checkout
 collects payments against staff-created orders; it does not process bursary payouts. Install `.[payments]` and

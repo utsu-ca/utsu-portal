@@ -23,7 +23,7 @@ from ..bootstrap import build_app
 from ..context import Context
 from ..mail.live import Mailer, mailer_from_env
 from ..settings import Settings
-from ..store import Store
+from ..dbstore import Store
 from .models import Base, EmailRecord, EmailRequest, EmailResponse, EmailStatus, EmailStatusResponse
 
 log = logging.getLogger("core.mail")

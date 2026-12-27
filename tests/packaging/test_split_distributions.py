@@ -195,25 +195,25 @@ sys.path[:0] = sys.argv[1:3]
 import core
 assert Path(core.__file__).is_relative_to(Path(sys.argv[1]))
 from core import create_app
-from core.store.crypto import Crypter
+from core.dbstore.crypto import Crypter
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 from fastapi.testclient import TestClient
-store = MemoryStore()
+dbstore = MemoryStore()
 secret = 's' * 32
 crypter = Crypter(None, secret)
-store.put('financial_profiles', 'account', {'uuid': 'account', 'account_number': crypter.enc('123456789')})
-store.put('clubs', 'retained', {'id': 'retained', 'registered_years': [2025]})
-store.put('receipts', 'receipt', {
+dbstore.put('financial_profiles', 'account', {'uuid': 'account', 'account_number': crypter.enc('123456789')})
+dbstore.put('clubs', 'retained', {'id': 'retained', 'registered_years': [2025]})
+dbstore.put('receipts', 'receipt', {
     'id': 'receipt', 'club_id': 'retained', 'data_url': crypter.enc('data:application/pdf;base64,YQ==')
 })
-app = create_app(Settings(secret=secret, enabled_plugins=(), api_only=True, seed_forms=False), store=store)
+app = create_app(Settings(secret=secret, enabled_plugins=(), api_only=True, seed_forms=False), dbstore=dbstore)
 ctx = app.state.ctx
-assert ctx.store.get('financial_profiles', 'account')['account_number'] == '123456789'
+assert ctx.dbstore.get('financial_profiles', 'account')['account_number'] == '123456789'
 assert ctx.upload_quotas.usage('club:retained')['used_bytes'] == 1
 before = sum(entry['action'] == 'financial.access' and entry['target'] == 'receipts:missing'
              for entry in ctx.audit.entries())
-ctx.store.get('receipts', 'missing')
+ctx.dbstore.get('receipts', 'missing')
 after = sum(entry['action'] == 'financial.access' and entry['target'] == 'receipts:missing'
             for entry in ctx.audit.entries())
 assert after == before + 1

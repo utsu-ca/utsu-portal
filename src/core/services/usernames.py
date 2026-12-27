@@ -6,7 +6,7 @@ import secrets
 from fastapi import HTTPException
 
 from .. import security
-from ..store import Store
+from ..dbstore import Store
 
 
 def username_key(secret: str, username: str) -> str:

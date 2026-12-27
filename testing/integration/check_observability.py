@@ -16,9 +16,9 @@ from uuid import uuid4
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from core.store.crypto import Crypter, EncryptingStore
+from core.dbstore.crypto import Crypter, EncryptingStore
 from core.observability import flush_telemetry, instrument_fastapi, operation, setup_observability
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 
 def read_json(url: str) -> dict:

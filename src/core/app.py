@@ -10,7 +10,7 @@ from .plugins.host import load_modules
 from .access.permissions import permission_catalogue_for, role_permissions_for
 from .access.role_catalogue import role_catalogue_for
 from .settings import Settings, plugin_settings_for
-from .store import Store
+from .dbstore import Store
 
 
 def create_app(settings: Settings | None = None, store: Store | None = None, mailer: Mailer | None = None,

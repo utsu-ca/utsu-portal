@@ -9,7 +9,7 @@ from typing import Any
 
 from ..contracts import MessageRateLimited, MessageRejected, ThreadAccess, ThreadDenied, ThreadType
 from ..pagination import PageOrder
-from ..store import Doc, Store
+from ..dbstore import Doc, Store
 
 _TYPE_ID = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 _RECORD_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")

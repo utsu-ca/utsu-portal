@@ -12,7 +12,7 @@ from core.audit import maintenance as M
 from core.audit.anchor import AnchorProvider, LocalLedgerProvider
 from core.mail.live import OutboxMailer
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 DAY = 86_400
 

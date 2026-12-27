@@ -183,7 +183,7 @@ def load_students(path: Path = UOFT_DATA) -> list[dict]:
 def load_seats() -> list[dict]:
     """Rows of data/seats_senate.csv (constituency, division, seats, ...)."""
     with open(ROOT / "data" / "seats_senate.csv", encoding=DEFAULT_ENCODING) as f:
-        # Read all non-comment lines from the CSV file and store them in memory.
+        # Read all non-comment lines from the CSV file and dbstore them in memory.
         file_lines = [line_in for line_in in f if not line_in.startswith("#")]
         # Parse the lines as CSV rows and keep only non-empty rows.
         rows = [row for row in csv.reader(file_lines) if row]

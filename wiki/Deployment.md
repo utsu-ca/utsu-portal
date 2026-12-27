@@ -29,8 +29,8 @@ For a local no-delivery inbox, run the portal natively with `python testing/mail
 `127.0.0.1` is that container, not the host. Compose does not pretend an unconfigured mail service can deliver codes.
 
 For split authentication, use the [Kustomization](../deploy/k8s/kustomization.yaml). Superseded multi-service
-Docker/Compose/RBAC manifests are retained under [deploy/legacy](../deploy/legacy/) and are not supported entry
-points. The optional mail API is not the portal's configured delivery transport and has no durable automatic worker.
+Docker/Compose/RBAC manifests have been removed. The optional mail API is not the portal's configured delivery
+transport and has no durable automatic worker.
 Optional observability examples are not automatically initialized by the application.
 
 ## Deploy to GCP
@@ -56,7 +56,7 @@ generated once into Secret Manager and mounted as env vars. **Never rotate `PORT
 | `PORTAL_GOOGLE_STAFF_DOMAINS` | comma-separated exact Workspace domains eligible for staff accounts |
 | `PORTAL_GOOGLE_CLIENT_ID`, `PORTAL_GOOGLE_CLIENT_SECRET` | optional Google OAuth web credentials; mount the secret or use its `_FILE` variant |
 | `PORTAL_GOOGLE_BOOTSTRAP_ADMIN_EMAIL` | optional exact Workspace email eligible for the one-time initial `admin` grant |
-| `PORTAL_SMTP_URL`, `PORTAL_MAIL_FROM` | OTP, program notices, and banking re-verification. Without it only recipient and subject are logged, not codes. `smtp://` requires STARTTLS except on a loopback host that doesn't offer it (e.g. `testing/mail_sink.py`) |
+| `PORTAL_SMTP_URL`, `PORTAL_MAIL_FROM` | OTP, program notices, and banking re-verification. Without SMTP the default mailer logs only that delivery was skipped, not the recipient, subject or code. `smtp://` requires STARTTLS except on a loopback host that doesn't offer it (e.g. `testing/mail_sink.py`) |
 | `PORTAL_ZOOM_*` | see the AGM section of [Applicant portal](Applicant-Portal.md); the former `PORTAL_AGM_VERIFY_MODE=auto` setting no longer bypasses human review |
 
 `GET /healthz` is the liveness probe. The container listens on `$PORT`.
@@ -201,15 +201,10 @@ A modified client is outside the threat model: the signed request cannot prove e
 
 For synthetic fixtures only, use the standalone [bucket test compose file](../docker-compose-bucket-test.yml), which starts RustFS on loopback and is not part of production:
 
-```sh
-docker compose -f docker-compose-bucket-test.yml up -d
-TEST_RECEIPT_BUCKET_ENDPOINT=http://127.0.0.1:19000 pytest tests/core/test_bucket_transport.py
-docker compose -f docker-compose-bucket-test.yml down
-```
-
-The test service has disposable memory-backed data and synthetic credentials only. The transport test creates
-and removes its own bucket and checks checksum, signed length, conditional overwrite and versioned reads.
-Run the same provider checks and a browser CORS smoke test against the intended production provider before enabling uploads.
+Follow the [live integration test instructions](../testing/integration/README.md#object-storage) to run the
+transport contract and encrypted upload flow. The suite is localhost-only. Separately validate the intended
+provider's checksum, signed length, conditional overwrite and versioned-read behavior in a non-production bucket,
+and run a real browser CORS smoke test before enabling uploads.
 
 ## Upload quotas
 

@@ -86,7 +86,7 @@ def test_seating_requires_preferences_and_publishes_only_consented_names():
     assert c.get("/api/senate/current").json()["seated"][0]["name"] == "seat filled"
     assert c.get("/api/admin/senate/results.csv", headers=user).status_code == 403
     exported = c.get("/api/admin/senate/results.csv", headers=admin)
-    assert exported.status_code == 200 and exported.headers["cache-control"] == "no-store"
+    assert exported.status_code == 200 and exported.headers["cache-control"] == "no-dbstore"
     row = list(csv.DictReader(io.StringIO(exported.content.decode("utf-8-sig"))))[0]
     assert row["full_name"] == "Ada Lovelace" and row["public_listing"] == "False"
     assert "senate.results_exported" in {e["action"] for e in c.get("/api/admin/audit?limit=200", headers=admin).json()["entries"]}

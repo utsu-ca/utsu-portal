@@ -10,10 +10,10 @@ from test_portal import activate, login, register, setup_admin_and_user  # noqa:
 from test_stores import make  # noqa: E402
 
 from core import create_app
-from core.store.crypto import Crypter, EncryptingStore
+from core.dbstore.crypto import Crypter, EncryptingStore
 from core.mail.live import OutboxMailer
 from core.settings import Settings
-from core.store import REV, Conflict, MemoryStore
+from core.dbstore import REV, Conflict, MemoryStore
 
 KINDS = ["memory", "sqlite", "sql", "chunk"]
 

@@ -15,7 +15,7 @@ from pydantic import BaseModel, Field
 from ..context import Context, roles_of
 from ..pagination import PageOrder, paginate_store
 from ..security import clean_text
-from ..store import Store
+from ..dbstore import Store
 
 name = "roles"
 

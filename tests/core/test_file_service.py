@@ -8,7 +8,7 @@ import pytest
 from fastapi import HTTPException
 
 from core.contracts import FileKind
-from core.store.crypto import Crypter, EncryptingStore, PREFIX
+from core.dbstore.crypto import Crypter, EncryptingStore, PREFIX
 from core.pagination import PageOrder
 from core.services import upload_quota
 from core.services.files import DocumentService
@@ -20,7 +20,7 @@ from core.services.upload_quota import (
     UploadQuotaPolicy,
 )
 from core.settings import Settings
-from core.store import MemoryStore, SQLiteStore
+from core.dbstore import MemoryStore, SQLiteStore
 
 
 class RecordingAudit:
@@ -443,13 +443,13 @@ sys.path[:0] = [sys.argv[1], sys.argv[2]]
 from test_file_service import data_url, program_upload_policy
 from core.services.upload_quota import QuotaStore
 from core.settings import Settings
-from core.store import MemoryStore, SQLiteStore
+from core.dbstore import MemoryStore, SQLiteStore
 
 mode = sys.argv[4]
 usage = SQLiteStore(sys.argv[3])
 policies = (program_upload_policy(),) if mode.startswith("extra") else ()
 try:
-    store = QuotaStore(MemoryStore(), usage, Settings(secret="s" * 32), policies=policies)
+    dbstore = QuotaStore(MemoryStore(), usage, Settings(secret="s" * 32), policies=policies)
 except RuntimeError as exc:
     print("startup-failed:", exc, flush=True)
     sys.exit(0)
@@ -457,7 +457,7 @@ print("ready", flush=True)
 if mode.endswith("wait"):
     sys.stdin.readline()
 try:
-    store.put("media", "scan", {"id": "scan", "uuid": "user", "face": data_url(b"x")})
+    dbstore.put("media", "scan", {"id": "scan", "uuid": "user", "face": data_url(b"x")})
     print("write-ok", flush=True)
 except RuntimeError as exc:
     print("write-refused:", exc, flush=True)

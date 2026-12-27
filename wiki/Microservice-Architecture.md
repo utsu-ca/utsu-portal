@@ -1,5 +1,8 @@
 # Microservice Architecture Guide: Email Service & RBAC
 
+> Historical design reference only. The separate MailSvc/RBAC deployment shown below is not the current portal
+> architecture. Use [Deployment](Deployment.md) and [Applicant Portal](Applicant-Portal.md) for current guidance.
+
 ## Overview
 
 This document explains how the microservice architecture works, the role of the reverse proxy, and the communication patterns between services.

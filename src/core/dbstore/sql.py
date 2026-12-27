@@ -9,7 +9,7 @@ from . import Doc, REV, Store, _MAX_PAGE_INDEX_COMPONENT_BYTES, _match, _page_in
 
 
 class SQLStore(Store):
-    """Portable relational store (SQLAlchemy): PostgreSQL/Supabase, Azure SQL / SQL Server, MySQL, SQLite.
+    """Portable relational dbstore (SQLAlchemy): PostgreSQL/Supabase, Azure SQL / SQL Server, MySQL, SQLite.
 
     One table of JSON documents keyed by (col, id), so adding a collection never needs a migration.
     """

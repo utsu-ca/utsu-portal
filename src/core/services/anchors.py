@@ -9,7 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from ..audit.anchor import AnchorProvider
-from ..store import Doc, Store
+from ..dbstore import Doc, Store
 
 log = logging.getLogger("core.anchors")
 _PURPOSE = re.compile(r"^[a-z][a-z0-9_.-]{0,63}$")

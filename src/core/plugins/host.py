@@ -189,8 +189,8 @@ def parse_manifest(value: object, source: str, default_interface: str = "plugin"
     if provides and interface != "plugin":
         raise PluginHostError(f"{source}: only typed plug-ins can provide services")
     if interface == "plugin":
-        if ("store" in services) != bool(collections):
-            raise PluginHostError(f"{source}: typed plug-ins must declare collections exactly when using the store service")
+        if ("dbstore" in services) != bool(collections):
+            raise PluginHostError(f"{source}: typed plug-ins must declare collections exactly when using the dbstore service")
         if ("quotas" in services) != bool(quota_domains):
             raise PluginHostError(f"{source}: typed plug-ins must declare quota domains exactly when using quotas")
         if "submissions" in collections:
@@ -492,9 +492,9 @@ def load_modules(
     selected = select_manifests(manifests, auth_mode, enabled_programs)
     for manifest in selected:
         if manifest.interface == "plugin":
-            if ("store" in manifest.services) != bool(manifest.collections):
+            if ("dbstore" in manifest.services) != bool(manifest.collections):
                 raise PluginHostError(
-                    f"plug-in {manifest.id} must declare collections exactly when using the store service"
+                    f"plug-in {manifest.id} must declare collections exactly when using the dbstore service"
                 )
             if (manifest.settings or manifest.config) and "settings" not in manifest.services:
                 raise PluginHostError(f"plug-in {manifest.id} settings require the settings service")

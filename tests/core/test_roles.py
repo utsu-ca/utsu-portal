@@ -154,7 +154,7 @@ def test_role_edit_does_not_drop_disabled_program_grants():
     from core.authsvc import create_auth_app
     from core.mail.live import OutboxMailer
     from core.settings import Settings
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
 
     mail, store = OutboxMailer(), MemoryStore()
     ac = TestClient(create_auth_app(
@@ -181,7 +181,7 @@ def test_service_token_rotation_accepts_old_and_new():
     from core.authsvc import create_auth_app
     from core.mail.live import OutboxMailer
     from core.settings import Settings
-    from core.store import MemoryStore
+    from core.dbstore import MemoryStore
 
     old, new = "o" * 40, "n" * 40
     c = TestClient(create_auth_app(Settings(secret="a" * 40, service_token=f"{old},{new}"), MemoryStore(), OutboxMailer()))

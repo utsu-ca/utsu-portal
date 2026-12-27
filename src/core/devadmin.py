@@ -1,7 +1,7 @@
 """Local-development role and applicant accounts.
 
 PORTAL_DEV_ADMIN=1 seeds sign-in accounts so local work can continue without registering them. The server refuses the
-setting unless the portal's own address is a loopback host. Once seeding runs the store carries a marker,
+setting unless the portal's own address is a loopback host. Once seeding runs the dbstore carries a marker,
 and the UI turns red and renames itself for as long as that marker is present, so a copied development database is
 obvious. The sign-in code goes to the configured mail sink, or to the console when no
 SMTP server is configured.
@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 from .context import Context
 from .mail.live import Mailer
 from .settings import Settings
-from .store import Doc, Store
+from .dbstore import Doc, Store
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ def check_dev_settings(settings: Settings) -> None:
     if host not in LOOPBACK:
         raise RuntimeError("PORTAL_DEV_ADMIN is only allowed when PORTAL_BASE_URL is a localhost address")
     if settings.store == "firestore" or settings.auth_url:
-        raise RuntimeError("PORTAL_DEV_ADMIN is only allowed with a local store and built-in sign-in")
+        raise RuntimeError("PORTAL_DEV_ADMIN is only allowed with a local dbstore and built-in sign-in")
 
 
 def _reserved_uid(store: Store, key: str) -> str:

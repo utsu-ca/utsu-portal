@@ -24,7 +24,7 @@ def _run(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reconcile-owner", required=True, help="rebuild a user:UUID or club:ID quota; stop writers first")
     parser.add_argument("--quota-scope", choices=("auth", "portal", "all"), default="all")
-    parser.add_argument("--auth-service", action="store_true", help="reconcile the standalone auth store")
+    parser.add_argument("--auth-service", action="store_true", help="reconcile the standalone auth dbstore")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
     if args.auth_service:

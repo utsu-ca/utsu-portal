@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Path
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..context import Context
-from ..store import REV
+from ..dbstore import REV
 
 COLLECTION = "public_content"
 PageId = Annotated[str, Path(pattern=r"^[a-z][a-z0-9-]{0,47}$")]

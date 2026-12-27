@@ -25,7 +25,7 @@ from pydantic import BaseModel, Field
 
 from .. import security
 from ..context import Context
-from ..store import Conflict
+from ..dbstore import Conflict
 
 name = "sso"
 CODE_TTL, TOKEN_TTL = 60, 3600
@@ -265,15 +265,15 @@ class SSOModule:
         async def token(request: Request):
             raw = await request.body()
             if len(raw) > 4096:
-                return JSONResponse({"error": "invalid_request"}, status_code=400, headers={"Cache-Control": "no-store"})
+                return JSONResponse({"error": "invalid_request"}, status_code=400, headers={"Cache-Control": "no-dbstore"})
             try:
                 fields = parse_qs(raw.decode("utf-8"), keep_blank_values=True, max_num_fields=16, strict_parsing=True)
             except (UnicodeDecodeError, ValueError):
-                return JSONResponse({"error": "invalid_request"}, status_code=400, headers={"Cache-Control": "no-store"})
+                return JSONResponse({"error": "invalid_request"}, status_code=400, headers={"Cache-Control": "no-dbstore"})
             if any(len(values) != 1 for values in fields.values()) or any(
                 len(key) > 64 or len(values[0]) > 2048 for key, values in fields.items()
             ):
-                return JSONResponse({"error": "invalid_request"}, status_code=400, headers={"Cache-Control": "no-store"})
+                return JSONResponse({"error": "invalid_request"}, status_code=400, headers={"Cache-Control": "no-dbstore"})
             form = {key: values[0] for key, values in fields.items()}
             basic = None
             h = request.headers.get("authorization", "")
@@ -284,9 +284,9 @@ class SSOModule:
                 except Exception:
                     raise HTTPException(401, "bad basic auth")
             try:
-                return JSONResponse(provider.exchange(form, basic), headers={"Cache-Control": "no-store"})
+                return JSONResponse(provider.exchange(form, basic), headers={"Cache-Control": "no-dbstore"})
             except SSOError as e:
-                return JSONResponse({"error": e.error, "error_description": e.desc}, status_code=e.status, headers={"Cache-Control": "no-store"})
+                return JSONResponse({"error": e.error, "error_description": e.desc}, status_code=e.status, headers={"Cache-Control": "no-dbstore"})
 
         @r.get("/sso/userinfo")
         def userinfo(request: Request):

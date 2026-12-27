@@ -96,7 +96,7 @@ class Settings:
     anchor_evm_key: str | None = None  # anchoring wallet private key (hex) for the evm provider; use the _FILE form
     anchor_chain_id: int | None = None  # required for evm: refuses to send if the RPC reports a different chain
     anchor_confirmations: int = 12
-    audit_db_access: bool = False  # record every store read/write with the requester (one digest entry per request)
+    audit_db_access: bool = False  # record every dbstore read/write with the requester (one digest entry per request)
     auth_signing_key: str | None = None  # Ed25519 PEM held ONLY by the auth service (derived from secret when unset)
     auth_url: str | None = None  # set => portal runs against a separate auth service
     auth_public_key: str | None = None  # PEM public key(s) of the auth service, used to verify sessions

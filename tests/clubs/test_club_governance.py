@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 from core import create_app
 from core.mail.live import OutboxMailer
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 from test_portal import activate, login, register
 
 PLUGINS = ("clubs", "discussion", "voting", "club_governance")

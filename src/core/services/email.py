@@ -10,7 +10,7 @@ from typing import Any, Callable
 from ..contracts import AuditService, EmailMessage
 from ..mail.templates import load_live_template
 from ..mail.live import Mailer
-from ..store import Store
+from ..dbstore import Store
 
 
 class EmailDeliveryError(RuntimeError):

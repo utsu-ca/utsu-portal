@@ -58,7 +58,7 @@ class ReceiptStorage:
             )
         if bucket_settings.receipt_bucket_uploads or bucket_settings.receipt_bucket:
             if bucket_store is None:
-                raise RuntimeError("receipt bucket requires an application store")
+                raise RuntimeError("receipt bucket requires an application dbstore")
             self.bucket = ReceiptBucket(bucket_settings, bucket_store, now)
 
     def bucket_configuration(self) -> dict:

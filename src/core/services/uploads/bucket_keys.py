@@ -11,7 +11,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from ...store import Store
+from ...dbstore import Store
 
 COLLECTION = "bucket_keyrings"
 GRANT_GRACE = 900

@@ -1,7 +1,7 @@
 """Blockchain anchoring. A provider publishes one 32-byte checkpoint digest somewhere an operator cannot rewrite.
 Only the digest leaves the system (never log content), and providers can be disabled with `PORTAL_ANCHOR=none`.
 
-`PORTAL_ANCHOR`: `none` (default) | `local` (dev/test ledger in the store) | `ots` (OpenTimestamps calendar, Bitcoin-backed,
+`PORTAL_ANCHOR`: `none` (default) | `local` (dev/test ledger in the dbstore) | `ots` (OpenTimestamps calendar, Bitcoin-backed,
 no keys or fees) | `http` (POST to `PORTAL_ANCHOR_URL`, a gateway you run that signs and sends e.g. an EVM transaction) |
 `evm` (sign and send directly to an Ethereum-compatible JSON-RPC node; needs the `evm` extra and a funded wallet) |
 `pkg.module:factory` returning an `AnchorProvider`."""
@@ -35,7 +35,7 @@ class NullProvider(AnchorProvider):
 
 
 class LocalLedgerProvider(AnchorProvider):
-    """Development ledger: a second hash chain in the same store. Proves the plumbing, not independence."""
+    """Development ledger: a second hash chain in the same dbstore. Proves the plumbing, not independence."""
     name, enabled, remote = "local", True, False
 
     def __init__(self, store) -> None:
@@ -66,7 +66,7 @@ class OpenTimestampsProvider(AnchorProvider):
 
 
 class HttpGatewayProvider(AnchorProvider):
-    """POST {"digest": hex, ...meta} with a bearer token to your own relay and store the `{"tx": ...}` it returns."""
+    """POST {"digest": hex, ...meta} with a bearer token to your own relay and dbstore the `{"tx": ...}` it returns."""
     name, enabled = "http", True
 
     def __init__(self, url: str, token: str | None = None, timeout: float = 15.0) -> None:

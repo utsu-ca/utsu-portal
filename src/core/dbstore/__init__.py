@@ -4,9 +4,7 @@ from __future__ import annotations
 import contextlib
 import contextvars
 import json
-import sqlite3
 import random
-import secrets
 import threading
 import time
 from abc import ABC, abstractmethod
@@ -152,7 +150,7 @@ def open_store(spec: str) -> Store:
     if spec == "sql" or spec.startswith("sql:"):
         url = spec[4:] or env_secret("DATABASE_URL", "")
         if not url:
-            raise ValueError("sql store needs a SQLAlchemy URL (sql:<url> or DATABASE_URL)")
+            raise ValueError("sql dbstore needs a SQLAlchemy URL (sql:<url> or DATABASE_URL)")
         return SQLStore(url)
     if spec == "firestore":
         return ChunkingStore(FirestoreStore())
@@ -164,11 +162,11 @@ def open_store(spec: str) -> Store:
         if not isinstance(store, Store):
             raise TypeError(f"{spec} did not return a Store")
         return store
-    raise ValueError(f"unknown store {spec!r}")
+    raise ValueError(f"unknown dbstore {spec!r}")
 
 
 class AccessLog:
-    """Per-request record of store operations; `AuditedStore` appends, the HTTP middleware flushes it as ONE audit entry."""
+    """Per-request record of dbstore operations; `AuditedStore` appends, the HTTP middleware flushes it as ONE audit entry."""
 
     def __init__(self, requester: str) -> None:
         self.requester, self.ops, self._lock = requester, {}, threading.Lock()

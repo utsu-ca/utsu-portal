@@ -306,7 +306,7 @@ class SapBankingRoutesService(Protocol):
 
 
 class MigrationsService(Protocol):
-    """Read or mark an owner-namespaced migration without exposing the migration store."""
+    """Read or mark an owner-namespaced migration without exposing the migration dbstore."""
 
     def applied(self, identifier: str) -> bool: ...
     def mark_applied(self, identifier: str) -> bool: ...

@@ -1,7 +1,7 @@
 """Decoded-byte quotas shared by every upload path, including legacy records.
 
 Core owns the durable retained-policy catalogue and fencing epoch. The
-catalogue lives in the quota store (SQLite/Redis-backed via ``Store``) so it
+catalogue lives in the quota dbstore (SQLite/Redis-backed via ``Store``) so it
 survives provider removal and is shared across processes. Every writer
 checks the epoch before reserving quota; a stale process fails closed.
 """
@@ -21,7 +21,7 @@ from fastapi import HTTPException
 
 from ..settings import Settings
 from ..pagination import PageOrder
-from ..store import Doc, MemoryStore, Store
+from ..dbstore import Doc, MemoryStore, Store
 from .uploads.bucket_refs import parse_reference, references
 from .financial_access import financial_quota_read
 
@@ -127,7 +127,7 @@ def _parse_catalogue(doc: Doc | None) -> tuple[int, dict[str, RetainedPolicy]]:
 
 
 def _require_atomic_store(store: Store, label: str) -> None:
-    """Fail closed unless the store provides atomic compare-and-swap.
+    """Fail closed unless the dbstore provides atomic compare-and-swap.
 
     The generic ``Store.create`` is get-then-put and is not atomic. Only
     backends that override ``create``/``replace`` with atomic versions may
@@ -136,7 +136,7 @@ def _require_atomic_store(store: Store, label: str) -> None:
     """
     if type(store).create is Store.create or type(store).replace is Store.replace:
         raise RetainedPolicyError(
-            f"{label} store does not provide atomic compare-and-swap; "
+            f"{label} dbstore does not provide atomic compare-and-swap; "
             "quota policy catalogue requires an atomic backend (SQLite, SQL, Firestore, or a custom Store overriding create/replace)"
         )
 

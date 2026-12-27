@@ -51,8 +51,8 @@ The existing OIDC authorization-code flow retains `openid profile email` as the 
 supports per-client-allowed OIDC scopes with claims filtered to the granted scopes. API permission scopes are not yet
 exposed to those clients. Any future exposure must preserve audience/resource separation; ID tokens remain identity
 assertions, not API authorization tokens. Legacy `require_role` remains as a compatibility adapter while
-third-party plug-ins migrate. The separate `authsvc/rbac.py` implementation is unmounted legacy code and is not an
-authorization source; it must not be re-enabled in parallel with the manifest-backed permission catalogue.
+third-party plug-ins migrate. The separate legacy `authsvc/rbac.py` implementation has been removed; it was not an
+authorization source.
 
 ## 2. Current-source findings
 
@@ -64,11 +64,11 @@ The previous extraction provides useful seams, but these still prevent genuine p
 | [bootstrap.py](../../src/core/bootstrap.py) | Seeds all bundled forms before module configuration; serves the combined program asset bundle from core. |
 | [context.py](../../src/core/context.py) | Hard-coded program role catalogue; unrestricted settings/store/service dictionary handed to modules. |
 | [roles.py](../../src/core/modules/roles.py) | Request limits, validation and effective role handling depend on that global catalogue. |
-| [crypto.py](../../src/core/store/crypto.py) | Encryption metadata explicitly names AGM media, club receipts and SABP submission/banking fields. |
+| [crypto.py](../../src/core/dbstore/crypto.py) | Encryption metadata explicitly names AGM media, club receipts and SABP submission/banking fields. |
 | [settings.py](../../src/core/settings.py) | Contains AGM/Zoom, clubs and SABP configuration. |
 | [forms.py](../../src/core/modules/forms.py), [formdef.py](../../src/core/formdef.py), [submission policies](../../src/core/services/submissions.py) | Generic forms already live in core, but all bundled program form resources are seeded globally and programs read/write the shared submissions collection directly. |
 | [notices.py](../../src/core/modules/notices.py) | Fixed AGM/Senate/SABP form/role table. Its generic preview-hash/confirm/uncertain-delivery ledger is the starting point for core notifications. |
-| [mailer.py](../../src/core/mailer.py), [mail/](../../src/core/mail/), [mailsvc](../../src/core/mailsvc/__init__.py) | One SMTP transport, but no single core email contract: live mailers, the optional HTTP mail API and historical CSV/SQLite campaign/recipient tooling sit side by side, and live message text is inline in feature code. |
+| [live mailer](../../src/core/mail/live.py), [mail/](../../src/core/mail/), [mailsvc](../../src/core/mailsvc/__init__.py) | At the time of this assessment, live mailers, the optional HTTP mail API and historical CSV/SQLite campaign/recipient tooling sat side by side, with live message text inline in feature code. |
 | [events.py](../../src/core/events.py), [forms editor stream](../../src/core/modules/forms.py) | In-process or Redis event bus with best-effort publish. The forms editor SSE stream authenticates with the session token in the query string (`allow_query_token`), which must not be copied to applicant-facing streams. |
 | Backend and frontend source | No chat, message-thread or in-app notification feature exists yet. |
 | [filesvc](../../src/core/filesvc/__init__.py) | Separate storage abstraction, not the service currently used by live program uploads. Pylance references found only its own implementation/example usage. |

@@ -165,7 +165,7 @@ class BankingOperations:
 
 def pdf_response(raw: bytes) -> Response:
     return Response(raw, media_type="application/pdf",
-                    headers={"Cache-Control": "no-store", "Content-Disposition": 'inline; filename="void-cheque.pdf"',
+                    headers={"Cache-Control": "no-dbstore", "Content-Disposition": 'inline; filename="void-cheque.pdf"',
                              "X-Content-Type-Options": "nosniff"})
 
 

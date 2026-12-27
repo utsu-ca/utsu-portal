@@ -9,7 +9,7 @@ from core import security
 from core.devadmin import DEV_ADMIN_EMAIL
 from core.mail.live import OutboxMailer
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 
 def test_dev_restart_only_inserts_missing_seed_rows():

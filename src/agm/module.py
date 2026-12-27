@@ -63,7 +63,7 @@ class AgmModule:
         ),
         protection=(("agm_media", ("face", "id_card")),),
         settings=("agm_grant_ttl", "zoom_sso_url", "zoom_url"),
-        services=("agm_review", "agm_sso", "audit", "auth", "forms", "identity", "now", "settings", "store"),
+        services=("agm_review", "agm_sso", "audit", "auth", "forms", "identity", "now", "settings", "dbstore"),
         collections=("agm_attendance", "agm_checks", "agm_grants", "agm_media"),
         provides=("agm_verification",),
         permissions=(

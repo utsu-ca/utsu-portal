@@ -1,5 +1,6 @@
 import ast
 import sqlite3
+from importlib.util import resolve_name
 from pathlib import Path
 
 import pytest
@@ -30,23 +31,50 @@ def imported_packages(package: str, recursive: bool = True) -> set[str]:
     assert root.is_dir(), root
     paths = root.rglob("*.py") if recursive else root.glob("*.py")
     for path in paths:
+        package_name = ".".join(path.parent.relative_to(SRC).parts)
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom) and node.module:
-                found.add(node.module)
+            if isinstance(node, ast.ImportFrom):
+                module = node.module or ""
+                if node.level:
+                    module = resolve_name("." * node.level + module, package_name)
+                if module:
+                    found.add(module)
+                    found.update(f"{module}.{alias.name}" for alias in node.names if alias.name != "*")
             elif isinstance(node, ast.Import):
                 found.update(alias.name for alias in node.names)
     return found
 
 
+def assert_no_imports(modules: set[str], forbidden: set[str]) -> None:
+    for module in modules:
+        assert not any(module == name or module.startswith(f"{name}.") for name in forbidden), module
+
+
 @pytest.mark.parametrize("program", ["senate", "sabp", "agm"])
 def test_a_program_depends_on_the_core_and_not_on_the_other_programs(program):
     others = {"senate", "sabp", "agm"} - {program}
-    for module in imported_packages(program):
-        assert not any(module == other or module.startswith(f"{other}.") for other in others), module
-        assert not any(module.startswith(f"{other}.") for other in {"senate", "sabp", "agm"}), module
-        assert not module.startswith("core.mail"), module
+    assert_no_imports(imported_packages(program), others | {"core.mail"})
 
 
 def test_shared_processing_engine_does_not_import_programs():
-    for module in imported_packages("core", recursive=False):
-        assert not module.startswith(("senate.", "sabp.", "agm.", "core.mail")), module
+    programs = {"senate", "sabp", "agm"}
+    assert_no_imports(imported_packages("core", recursive=False), programs)
+    assert_no_imports(imported_packages("core/pipeline"), programs | {"core.mail"})
+
+
+def test_program_boundary_allows_own_submodules(tmp_path, monkeypatch):
+    monkeypatch.setitem(globals(), "SRC", tmp_path)
+    package = tmp_path / "agm"
+    package.mkdir()
+    (package / "program.py").write_text("import agm.models\n", encoding="utf-8")
+    test_a_program_depends_on_the_core_and_not_on_the_other_programs("agm")
+
+
+@pytest.mark.parametrize("statement", ["import agm", "from core import mail", "from .. import mail"])
+def test_shared_processing_boundary_rejects_imports_in_pipeline(tmp_path, monkeypatch, statement):
+    monkeypatch.setitem(globals(), "SRC", tmp_path)
+    pipeline = tmp_path / "core" / "pipeline"
+    pipeline.mkdir(parents=True)
+    (pipeline / "selection.py").write_text(statement + "\n", encoding="utf-8")
+    with pytest.raises(AssertionError):
+        test_shared_processing_engine_does_not_import_programs()

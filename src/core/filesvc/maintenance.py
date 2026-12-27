@@ -9,7 +9,7 @@ from .. import create_app
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--auth-service", action="store_true", help="clean the standalone identity service's store")
+    parser.add_argument("--auth-service", action="store_true", help="clean the standalone identity service's dbstore")
     args = parser.parse_args()
     if args.auth_service:
         from ..authsvc import create_auth_app

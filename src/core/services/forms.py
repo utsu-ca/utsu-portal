@@ -8,7 +8,7 @@ from typing import Any
 from ..contracts import FormContribution, SubmissionPolicy
 from ..formdef import parse_yaml
 from ..pagination import PageOrder
-from ..store import Doc, Store
+from ..dbstore import Doc, Store
 
 
 class FormRegistry:

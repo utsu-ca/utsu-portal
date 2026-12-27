@@ -1,6 +1,7 @@
 # Deployment Cheatsheet
 
-> Historical commands below target the retired multi-service examples, now under [deploy/legacy](deploy/legacy/).
+> Historical reference only. The commands below target retired multi-service examples and must not be used for
+> deployment; their manifests and Dockerfile have been removed.
 > For the supported image, Compose stack, split-auth deployment, secrets, and health checks, use
 > [Deployment](wiki/Deployment.md).
 

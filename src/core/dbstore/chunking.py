@@ -6,7 +6,7 @@ from . import Conflict, Doc, Store, _MissingChunk
 
 
 class ChunkingStore(Store):
-    """Wraps any store whose documents have a size cap (Firestore: 1 MiB) by sharding large top-level strings."""
+    """Wraps any dbstore whose documents have a size cap (Firestore: 1 MiB) by sharding large top-level strings."""
 
     MARK = "\x00chunked:"
 

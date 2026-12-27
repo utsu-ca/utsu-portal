@@ -20,7 +20,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import formdef
 from .audit import AuditLog
-from .store.crypto import Crypter, EncryptingStore
+from .dbstore.crypto import Crypter, EncryptingStore
 from .access.identity import Identity, LocalIdentity
 from .events import bus_from_settings
 from .audit.anchor import provider_from_settings
@@ -30,7 +30,7 @@ from .mail.live import Mailer, mailer_from_env
 from .access.role_catalogue import ROLES
 from .services.account_check import check_accounts
 from .settings import Settings
-from .store import ACCESS, AccessLog, AuditedStore, Store, open_store
+from .dbstore import ACCESS, AccessLog, AuditedStore, Store, open_store
 from .version import server_version
 from .devadmin import ConsoleMailer, check_dev_settings, dev_local_present, seed_dev_admin
 from .services.anchors import AnchorRuntime
@@ -311,7 +311,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
     if settings.auth_url and not settings.quota_store:
         raise ValueError("split authentication requires PORTAL_QUOTA_STORE shared with the auth service")
     if settings.quota_store in {"memory", "sqlite:", "sqlite::memory:"}:
-        raise ValueError("PORTAL_QUOTA_STORE must be persistent and shared, not an in-memory store")
+        raise ValueError("PORTAL_QUOTA_STORE must be persistent and shared, not an in-memory dbstore")
     quota_store = open_store(settings.quota_store) if settings.quota_store else store
     ctx.upload_quotas = QuotaStore(ctx.store, quota_store, settings)
     ctx.store = ctx.upload_quotas
@@ -411,7 +411,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         who = actor_of(request)
         pid = hmac.new(settings.secret.encode(), client_ip(request).encode(), hashlib.sha256).hexdigest()[:12]
         access = AccessLog(who or f"anonymous:{pid}")
-        token = ACCESS.set(access)  # every store call made while serving this request is attributed to the requester
+        token = ACCESS.set(access)  # every dbstore call made while serving this request is attributed to the requester
         try:
             resp = await call_next(request)
         finally:
@@ -453,7 +453,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         if settings.hsts:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if request.url.path.startswith(("/api/", "/sso/")):
-            h.setdefault("Cache-Control", "no-store")
+            h.setdefault("Cache-Control", "no-dbstore")
         elif request.url.path.startswith("/branding/"):
             h.setdefault("Cache-Control", "no-cache")  # edits to the theme or logos show on the next page load
         return resp
@@ -496,11 +496,11 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
 
     @app.get("/readyz", include_in_schema=False)
     def readyz():
-        ok = {"store": True, "redis": ctx.bus.ping(), "identity": ctx.identity.ping()}
+        ok = {"dbstore": True, "redis": ctx.bus.ping(), "identity": ctx.identity.ping()}
         try:
             ctx.store.get("health", "probe")
         except Exception:
-            ok["store"] = False
+            ok["dbstore"] = False
         return JSONResponse(ok, 200 if all(ok.values()) else 503)
 
     if ui:

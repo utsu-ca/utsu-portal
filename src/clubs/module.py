@@ -140,7 +140,7 @@ class ClubsModule:
             "now",
             "quotas",
             "settings",
-            "store",
+            "dbstore",
         ),
         collections=(COL_MEMBERS, COL_REQUESTS, "clubs", "receipts", "transactions"),
         provides=("club_directory",),

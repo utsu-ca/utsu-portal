@@ -16,12 +16,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 from test_portal import IMG, activate, login, register, scan, setup_admin_and_user  # noqa: E402
 
 from core import audit as A, create_app
-from core.store.crypto import Crypter, EncryptingStore
+from core.dbstore.crypto import Crypter, EncryptingStore
 from core.events import RedisEventBus
 from core.mail.live import OutboxMailer
 from core.ratelimit import RateLimiter
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 
 def boot(**kw):
@@ -217,7 +217,7 @@ def test_dev_admin_is_seeded_locally_and_flags_the_server(caplog):
     me = c.get("/api/me", headers=h).json()
     assert me["status"] == "verified" and "admin" in me["roles"] and me["user"]["email"] == DEV_ADMIN_EMAIL
     assert uuid.UUID(me["user"]["uuid"]).version == 4
-    # Seeding again (a restart on the same store) keeps the one account.
+    # Seeding again (a restart on the same dbstore) keeps the one account.
     again = TestClient(create_app(Settings(secret="s" * 40, dev_admin=True), store, mail))
     assert again.get("/api/version").json()["dev_local"] is True
     # Without SMTP the dev admin's codes go to the console.
@@ -228,7 +228,7 @@ def test_dev_admin_is_seeded_locally_and_flags_the_server(caplog):
     assert "DEV MAIL to " + DEV_ADMIN_EMAIL in caplog.text
 
 
-@pytest.mark.parametrize("kw", [{"sso_issuer": "https://portal.utsu.ca"}, {"store": "firestore"}])
+@pytest.mark.parametrize("kw", [{"sso_issuer": "https://portal.utsu.ca"}, {"dbstore": "firestore"}])
 def test_dev_admin_refused_outside_local_development(kw):
     with pytest.raises(RuntimeError, match="PORTAL_DEV_ADMIN"):
         create_app(Settings(secret="s" * 40, dev_admin=True, **kw), MemoryStore(), OutboxMailer())

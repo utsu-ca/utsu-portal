@@ -13,6 +13,7 @@ python -m pytest --doctest-modules src    # doctests embedded in the source (39)
 ```
 
 `pyproject.toml` sets `testpaths = ["tests"]` and `pythonpath = ["src"]`. With uv: `uv run --extra dev python -m pytest`.
+The [opt-in live integration checks](../testing/integration/README.md) are separate from this suite.
 
 | File | Covers |
 |---|---|

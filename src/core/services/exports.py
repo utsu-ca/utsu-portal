@@ -19,5 +19,5 @@ def csv_response(filename: str, fields: list[str], rows: list[dict]) -> Response
     return Response(
         content="\ufeff" + output.getvalue(),
         media_type="text/csv; charset=utf-8",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-store"},
+        headers={"Content-Disposition": f'attachment; filename="{filename}"', "Cache-Control": "no-dbstore"},
     )

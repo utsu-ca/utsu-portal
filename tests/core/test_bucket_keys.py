@@ -5,7 +5,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 
 from core.services.uploads.bucket_keys import BucketKeys, COLLECTION, key_id
 from core.settings import Settings
-from core.store import MemoryStore, SQLiteStore
+from core.dbstore import MemoryStore, SQLiteStore
 
 
 def test_concurrent_rotations_keep_one_active_key_and_seal_private_keys():

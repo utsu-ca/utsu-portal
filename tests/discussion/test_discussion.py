@@ -15,7 +15,7 @@ from core.contracts import ThreadAccess, ThreadType
 from core.modules.messaging import thread_events
 from chat.contracts import THREAD_TYPE
 from core.services.messaging import MAX_PAGE, MessagingRuntime, ThreadTypeRegistry, thread_key
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 THREAD = "/api/threads/discussion-topic"
 

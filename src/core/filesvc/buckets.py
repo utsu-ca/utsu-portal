@@ -1,4 +1,4 @@
-"""Minimal versioned object-store transport for encrypted browser uploads."""
+"""Minimal versioned object-dbstore transport for encrypted browser uploads."""
 from __future__ import annotations
 
 from typing import Any, Protocol

@@ -18,7 +18,7 @@ from voting.contracts import BallotSpec, Electorate
 from voting.record import leaf_hash, merkle_root, record_digest
 from voting.tally import tally
 from core.settings import Settings
-from core.store import MemoryStore
+from core.dbstore import MemoryStore
 
 
 # Counting

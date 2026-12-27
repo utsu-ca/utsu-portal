@@ -54,10 +54,10 @@ from ..contracts import (
 from ..pagination import PageOrder
 from ..access.permissions import PERM_AGM_ID_REVIEW, PERM_AGM_REGISTRATIONS
 from ..settings import plugin_settings_for
-from ..store import Doc, Store, unlinked_access
+from ..dbstore import Doc, Store, unlinked_access
 
 SUPPORTED_PLUGIN_SERVICES = frozenset({
-    "auth", "identity", "audit", "store", "files", "forms", "email", "integrity", "events", "now", "settings",
+    "auth", "identity", "audit", "dbstore", "files", "forms", "email", "integrity", "events", "now", "settings",
     "messaging", "anchor", "provided", "quotas", "agm_sso", "agm_review", "agm_image_limits",
     "file_authorizers", "migrations", "sap_banking", "club_receipts", "club_invitation_link",
 })
@@ -467,8 +467,8 @@ def _plugin_services(ctx: Context, manifest: PluginManifest) -> PluginServices:
         store=cast(
             StoreService,
             _StoreAdapter(ctx.store, set(manifest.collections), set(manifest.unlinkable))
-            if "store" in declared
-            else _UnavailableService("store"),
+            if "dbstore" in declared
+            else _UnavailableService("dbstore"),
         ),
         audit=cast(AuditService, ctx.audit if "audit" in declared else _UnavailableService("audit")),
         files=cast(
