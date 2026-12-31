@@ -1,8 +1,8 @@
 """
 Fake reviewed batch sheets (.docx) for testing `sabp.merge_docx.merge_folder`.
 
-    python dev-tools/generate_fake_reviews.py [--out dev-tools/output/reviewer_docx] [--seed 1] [--batches 6]
-    python dev-tools/generate_fake_reviews.py --from-sheets dev-tools/output/sap_batches/by_reviewer
+    python dev_tools/generate_fake_reviews.py [--out dev_tools/output/reviewer_docx] [--seed 1] [--batches 6]
+    python dev_tools/generate_fake_reviews.py --from-sheets dev_tools/output/sap_batches/by_reviewer
 
 Writes <out>/<reviewer>/batchN.docx. The real ones are batch_NNN.txt sheets uploaded to Google Docs, so each .docx
 here is just the filled-in sheet text as the document body. Like the real ones, a batch is reviewed by one or two of

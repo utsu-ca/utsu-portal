@@ -1,12 +1,12 @@
 # Developer Tooling & Local Environment
 
-All local development Compose stacks, observability docs, and testing/seeding utilities live under `dev-tools/`.
+All local development Compose stacks, observability docs, and testing/seeding utilities live under `dev_tools/`.
 Production deployment files live under [`deploy/`](../deploy/README.md).
 
 ## Layout
 
 ```text
-dev-tools/
+dev_tools/
   README.md                        This index
   docker-compose-dev.yml           Dev overlay (live mounts, Vite, mail-sink, bucket + optional profiles)
   docker-compose-visual.yml        Visual test branding overlay
@@ -37,7 +37,7 @@ tools/deploy.sh --dev --image utsu-portal:dev
 tools/deploy.sh --dev --observability --image utsu-portal:dev
 
 # Seed sample data into the running dev stack
-dev-tools/seed.sh
+dev_tools/seed.sh
 
 # Stop the stack (also tears down optional profiles)
 tools/deploy.sh --dev --down
@@ -45,7 +45,7 @@ tools/deploy.sh --dev --down
 
 ## Optional dev Compose profiles
 
-In `dev-tools/docker-compose-dev.yml`:
+In `dev_tools/docker-compose-dev.yml`:
 
 - `observability` — Jaeger (`:16686`), Prometheus (`:9090`), Elasticsearch (`:9200`), OTel Collector (`:4318`), and Grafana (`:3000`).
-- `bucket-test` — disposable tmpfs RustFS bucket (`127.0.0.1:19000`) for `dev-tools/integration`.
+- `bucket-test` — disposable tmpfs RustFS bucket (`127.0.0.1:19000`) for `dev_tools/integration`.

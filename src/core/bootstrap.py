@@ -351,7 +351,10 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
     ctx.notification_types = NotificationTypeRegistry(ctx.form_registry)
     ctx.email = EmailDeliveryService(ctx.store, ctx.audit, ctx.mailer, settings.secret, ctx.now)
     ctx.anchor = provider_from_settings(settings, store)
-    ctx.anchors = AnchorRuntime(ctx.store, ctx.anchor, ctx.audit, ctx.now)
+    anchor_dispatch = settings.anchor_dispatch
+    if anchor_dispatch == "auto":
+        anchor_dispatch = "defer" if settings.serverless else ("thread" if ctx.anchor.remote else "sync")
+    ctx.anchors = AnchorRuntime(ctx.store, ctx.anchor, ctx.audit, ctx.now, dispatch=anchor_dispatch)
     ctx.thread_types = ThreadTypeRegistry()
 
     def display_name(uuid: str) -> str | None:
@@ -478,7 +481,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         if settings.hsts:
             h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if request.url.path.startswith(("/api/", "/sso/")):
-            h.setdefault("Cache-Control", "no-dbstore")
+            h.setdefault("Cache-Control", "no-store")
         elif request.url.path.startswith("/branding/"):
             h.setdefault("Cache-Control", "no-cache")  # edits to the theme or logos show on the next page load
         return resp

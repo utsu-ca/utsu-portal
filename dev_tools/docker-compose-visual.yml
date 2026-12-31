@@ -3,4 +3,4 @@ services:
     environment:
       PORTAL_BRANDING_DIR: /app/visual-branding
     volumes:
-      - ../dev-tools/branding:/app/visual-branding:ro
+      - ../dev_tools/branding:/app/visual-branding:ro

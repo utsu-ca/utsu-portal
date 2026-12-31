@@ -25,7 +25,7 @@ while [ $# -gt 0 ]; do
     --version) version="$2"; shift 2 ;;
     --backends) backends="$2"; shift 2 ;;
     --sql-drivers) sql_drivers="$2"; shift 2 ;;
-    --dev) dev=1; extra_deps=",container-dev"; shift ;;  # adds tracing dependencies used by dev-tools/docker-compose-dev.yml
+    --dev) dev=1; extra_deps=",container-dev"; shift ;;  # adds tracing dependencies used by dev_tools/docker-compose-dev.yml
     -h|--help) usage; exit 0 ;;
     *) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac

@@ -236,7 +236,7 @@ class FormsModule:
                 async for ev in ctx.bus.listen(f"form:{fid}", request.is_disconnected):
                     yield ": keepalive\n\n" if ev is None else f"data: {json.dumps(ev)}\n\n"
 
-            return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-dbstore"})
+            return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-store"})
 
         # ---------- admin: submissions ----------
         @r.get("/admin/forms/{fid}/submissions")

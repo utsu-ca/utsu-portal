@@ -13,7 +13,7 @@ from core.settings import Settings
 
 @pytest.fixture
 def sink(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "dev-tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "dev_tools"))
     from mail_sink import MailSink
 
     with MailSink(smtp_port=0, http_port=0, reject=r"@bounce\.test$") as s:

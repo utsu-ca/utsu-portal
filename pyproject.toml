@@ -59,4 +59,4 @@ source = ["src"]
 skip_covered = true
 
 [tool.pyright]
-extraPaths = ["src"]
+extraPaths = ["src", "./dev_tools/generators"]

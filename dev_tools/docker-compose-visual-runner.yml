@@ -4,7 +4,7 @@ services:
     profiles: [visual]
     image: utsu-portal-visual-sanity:local
     build:
-      context: ../dev-tools/visual
+      context: ../dev_tools/visual
     # Keep the existing loopback-only target policy without host networking.
     network_mode: service:web
     depends_on:

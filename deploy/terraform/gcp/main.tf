@@ -83,6 +83,16 @@ resource "google_cloud_run_service" "services" {
         }
 
         env {
+          name  = "PORTAL_SERVERLESS"
+          value = "1"
+        }
+
+        env {
+          name  = "PORTAL_TELEMETRY_MODE"
+          value = "flush"
+        }
+
+        env {
           name  = "PORTAL_SECRET"
           value = random_password.portal_secret.result
         }

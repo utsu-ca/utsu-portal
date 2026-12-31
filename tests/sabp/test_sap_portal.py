@@ -509,7 +509,7 @@ def test_finance_controller_flags_failed_validation_and_reviews_the_void_cheque(
     assert comparison["void_cheque"]["size"] == len(CHEQUE_BYTES) and "data_url" not in comparison["void_cheque"]
     pdf = c.get(path + "/cheque", headers=finance)
     assert pdf.status_code == 200 and pdf.content == CHEQUE_BYTES and pdf.headers["content-type"] == "application/pdf"
-    assert pdf.headers["cache-control"] == "no-dbstore"
+    assert pdf.headers["cache-control"] == "no-store"
     assert c.get(f"/api/finance/sap/banking/{uid}/cheque", headers=user).status_code == 403
     accepted = c.post(path + "/accept", json={"revision": comparison["revision"], "confirm": True}, headers=finance)
     assert accepted.json() == {"status": "on_file"}
@@ -634,7 +634,7 @@ def test_review_queue_claims_decision_and_submission_lock():
     assert c.get(export_path, headers=user).status_code == 403
     assert c.get(export_path, headers=reviewers[0]).status_code == 403
     export = c.get(export_path, headers=admin)
-    assert export.status_code == 200 and export.headers["cache-control"] == "no-dbstore"
+    assert export.status_code == 200 and export.headers["cache-control"] == "no-store"
     exported = list(csv.DictReader(io.StringIO(export.content.decode("utf-8-sig"))))
     assert len(exported) == 1 and exported[0]["approved"] == "True" and exported[0]["awarded_amount"] == "900.0"
     assert data["hardship"] not in export.text and review_id not in export.text

@@ -28,15 +28,24 @@ def _clean_meta(meta: Mapping[str, Any] | None) -> dict[str, Any]:
     return out
 
 
+DISPATCH_MODES = frozenset({"auto", "thread", "sync", "defer"})
+
+
 class AnchorRuntime:
     def __init__(self, store: Store, provider: AnchorProvider, audit: Any, now: Callable[[], int],
-                 background: bool | None = None) -> None:
+                 background: bool | None = None, dispatch: str = "auto") -> None:
         self._store = store
         self._provider = provider
         self._audit = audit
         self._now = now
-        remote = provider.remote if background is None else background
-        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="anchor") if remote else None
+        mode = (dispatch or "auto").strip().lower()
+        if mode not in DISPATCH_MODES:
+            raise ValueError(f"unknown anchor dispatch mode {dispatch!r}; expected one of {sorted(DISPATCH_MODES)}")
+        if mode == "auto":
+            remote = provider.remote if background is None else background
+            mode = "thread" if remote else "sync"
+        self._dispatch_mode = mode
+        self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="anchor") if mode == "thread" else None
 
     @property
     def enabled(self) -> bool:
@@ -79,7 +88,7 @@ class AnchorRuntime:
             self._executor.shutdown(wait=False, cancel_futures=True)
 
     def _dispatch(self, anchor_id: str) -> None:
-        if not self.enabled:
+        if not self.enabled or self._dispatch_mode == "defer":
             return
         if self._executor is None:
             self._work(anchor_id)

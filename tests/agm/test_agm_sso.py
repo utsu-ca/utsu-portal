@@ -105,7 +105,7 @@ def test_admin_registration_report_and_standalone_verification(env):
     assert {row["name"] for row in rows} == {"Ada Test", "Bob Test"}
     ada = next(row for row in rows if row["name"] == "Ada Test")
     assert ada["accessibility"] == "'=Needs a quiet space" and ada["proxy_name"] == "Proxy Person"
-    assert export.headers["cache-control"] == "no-dbstore"
+    assert export.headers["cache-control"] == "no-store"
     assert "agm.rsvps_exported" in {e["action"] for e in c.get("/api/admin/audit?limit=200", headers=h["boss"]).json()["entries"]}
     assert c.get("/api/agm/invitation", headers=h["bob"]).json()["id_verified"] is False  # applicant is told what is left
     cid = submit_check(c, h, "bob")["id"]

@@ -56,18 +56,18 @@ development marker appends `-dev` to the configured name, tints the configured u
 and identifies the environment in the footer. This remains true if dev-account seeding is later disabled.
 It is a production-like appearance, not a production security configuration. Use synthetic data only.
 
-An example theme is in [dev-tools/branding/theme.json](../../dev-tools/branding/theme.json). To use it with the
+An example theme is in [dev_tools/branding/theme.json](../../dev_tools/branding/theme.json). To use it with the
 direct Compose workflow, add the visual override to the same command:
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml -f dev-tools/docker-compose-visual.yml up --build --watch
+  -f docker-compose.yml -f docker-compose-dev.yml -f dev_tools/docker-compose-visual.yml up --build --watch
 ```
 
 Edit that JSON to change the display name, hex colours and copyright. Optional `logo` and `favicon` entries
 are bare file names in the same directory; place the corresponding files there. Changes appear on reload
 without rebuilding. For a different directory, change the read-only mount in the
-[visual override](../../dev-tools/docker-compose-visual.yml). With `scripts/deploy.sh --dev`, branding is instead
+[visual override](../../dev_tools/docker-compose-visual.yml). With `scripts/deploy.sh --dev`, branding is instead
 selected by `branding` in [config/portal.yaml](../../config/portal.yaml); its default is
 [config/branding/theme.json](../../config/branding/theme.json).
 
@@ -116,7 +116,7 @@ means screenshots intentionally differ from production. Vitest remains the separ
 
 [Midscene Test](https://www.midscenejs.com/midscene-test/overview) accepts natural-language YAML steps and uses a
 vision model to act on the browser and check the rendered UI. The optional
-[public sanity case](../../dev-tools/visual/cases/public-sanity.yaml) follows the same home, sign-in and registration
+[public sanity case](../../dev_tools/visual/cases/public-sanity.yaml) follows the same home, sign-in and registration
 journey as Playwright, but uses `act`, `waitFor` and `assert` instead of hand-written click locators.
 It only opens the registration form: it does **not** sign up a user, send mail or complete OTP verification.
 
@@ -128,12 +128,12 @@ declarative YAML flows but its Chromium web support is beta. Midscene fits the e
 
 #### Optional dependencies and model approval
 
-The separate [package manifest](../../dev-tools/visual/package.json) pins `@midscene/test`, `@midscene/web` and
+The separate [package manifest](../../dev_tools/visual/package.json) pins `@midscene/test`, `@midscene/web` and
 `playwright`. They are **not** installed by `npm ci` in `web/`, backend extras, the dev container or the portal
 image. Install them only when you want this check, using a terminal that can reach the local test stack:
 
 ```sh
-cd dev-tools/visual
+cd dev_tools/visual
 npm ci --ignore-scripts
 npx playwright install chromium
 npm run check
@@ -170,7 +170,7 @@ seed or reset a stack. A loopback URL is not proof that its database is syntheti
 
 #### Dedicated Docker runner (preferred isolation)
 
-The [runner Dockerfile](../../dev-tools/visual/Dockerfile) installs the optional packages and matching Chromium
+The [runner Dockerfile](../../dev_tools/visual/Dockerfile) installs the optional packages and matching Chromium
 inside its own image, and runs the model-free checks during the build. Its allowlisted build context excludes
 host `node_modules`, model credentials, reports and other repository files. It does not change the portal image,
 the standard frontend dependencies or the normal dev stack.
@@ -182,14 +182,14 @@ helper using the same project and environment file as your running stack:
 visual_compose() {
   docker compose --env-file secrets/dev.env -p utsu-portal-dev \
     -f docker-compose.yml -f docker-compose-dev.yml \
-    -f dev-tools/docker-compose-visual-runner.yml "$@"
+    -f dev_tools/docker-compose-visual-runner.yml "$@"
 }
 
 visual_compose build visual-runner
 visual_compose run --rm --no-deps visual-runner npm run check
 ```
 
-The [Compose override](../../dev-tools/docker-compose-visual-runner.yml) adds an opt-in `visual-runner` service.
+The [Compose override](../../dev_tools/docker-compose-visual-runner.yml) adds an opt-in `visual-runner` service.
 It shares **only the network namespace** of the already-running `web` container, so the browser reaches Vite at
 `http://127.0.0.1:5173` without relaxing the loopback-only guard or using host networking. Vite proxies the real
 portal APIs. The host's `PORTAL_WEB_PORT` can differ; the internal Vite port remains 5173. Use the same Compose
@@ -220,7 +220,7 @@ directory into the runner:
 
 ```sh
 visual_compose run --rm --no-deps -T --entrypoint tar visual-runner \
-  -C /runner/midscene_run -cf - . > dev-tools/visual/midscene-results.tar
+  -C /runner/midscene_run -cf - . > dev_tools/visual/midscene-results.tar
 ```
 
 The archive contains the HTML reports, result summaries and checkpoint PNGs. It is ignored by Git. Preserve each
@@ -230,7 +230,7 @@ The runner is a one-shot test process, not a daemon or public web service.
 
 #### Results and extending the flow
 
-The framework prints the HTML report and result paths under `dev-tools/visual/midscene_run/`; the report includes a
+The framework prints the HTML report and result paths under `dev_tools/visual/midscene_run/`; the report includes a
 step/screenshot timeline, and results include machine-readable summaries. Deterministic `portal.checkpoint` nodes
 also save `01-home.png`, `02-sign-in.png`, and `03-registration.png` under `midscene_run/screenshots/`.
 These directories are ignored by Git. Checkpoint names overwrite on subsequent runs; archive a run before
@@ -296,7 +296,7 @@ Start just the bucket and run the live S3 contract and upload-flow checks agains
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
   -f docker-compose.yml -f docker-compose-dev.yml up -d bucket
 TEST_RECEIPT_BUCKET_ENDPOINT=http://127.0.0.1:19001 \
-  .venv/bin/python -m pytest dev-tools/integration/test_bucket_transport_live.py
+  .venv/bin/python -m pytest dev_tools/integration/test_bucket_transport_live.py
 ```
 
 Change the endpoint port if `PORTAL_BUCKET_DEV_PORT` is overridden. These tests use temporary buckets;
@@ -385,7 +385,7 @@ With the local stack running and `.[observability,dev]` installed in a Python en
 
 ```sh
 PYTHONPATH=src OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318 \
-  python dev-tools/integration/check_observability.py
+  python dev_tools/integration/check_observability.py
 ```
 
 The check uses temporary files, an in-memory store, and a synthetic mail operation; it does not sign in, send
@@ -415,7 +415,7 @@ scripts/seed.sh --only senate sabp --per-program 10
 scripts/seed.sh --skip-roster        # run it again: nothing is duplicated
 ```
 
-It generates a fake roster and form exports (`dev-tools/generate_fake_*.py`), imports the roster, then for each
+It generates a fake roster and form exports (`dev_tools/generate_fake_*.py`), imports the roster, then for each
 program that is enabled on the instance registers and verifies a student account (`student+NNNN@dev-local.test`,
 where `NNNN` is the roster's four-digit identifier) for applicants the portal verifies, and files their application.
 Half of the SABP applicants also get synthetic banking details. Programs that are not enabled are skipped, so it works

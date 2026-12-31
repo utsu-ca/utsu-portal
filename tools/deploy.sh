@@ -3,7 +3,7 @@
 #
 #   tools/deploy.sh [--config FILE] [--env-file FILE] [--image NAME] [--dev] [--observability] [--down]
 #
-# --dev adds dev-tools/docker-compose-dev.yml: live source mounts, the Vite UI on :5173, mail sink and local bucket.
+# --dev adds dev_tools/docker-compose-dev.yml: live source mounts, the Vite UI on :5173, mail sink and local bucket.
 # --observability (with --dev) also starts Jaeger, Prometheus, Elasticsearch, OTel Collector and Grafana.
 # Programs set to true but missing from the image need a rebuild; the script says so instead of starting.
 set -euo pipefail
@@ -36,7 +36,7 @@ settings="$("$python" "$root/tools/portal_config.py" --config "$config")" || exi
 eval "$settings"
 
 files=(-f "$root/deploy/docker-compose.yml")
-[ "$dev" = 1 ] && files+=(-f "$root/dev-tools/docker-compose-dev.yml")
+[ "$dev" = 1 ] && files+=(-f "$root/dev_tools/docker-compose-dev.yml")
 profiles=()
 [ "$dev" = 1 ] && [ "$observability" = 1 ] && profiles+=(--profile observability)
 compose=(docker compose --env-file "$env_file" "${files[@]}" "${profiles[@]}")

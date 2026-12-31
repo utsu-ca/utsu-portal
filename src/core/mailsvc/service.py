@@ -269,15 +269,20 @@ class MailModule:
             session.close()
 
 
-def create_mail_app(settings: Settings | None = None, store: Store | None = None, mailer: Mailer | None = None):
+def create_mail_app(settings: Settings | None = None, store: Store | None = None, mailer: Mailer | None = None,
+                    db_url: str | None = None):
     """Create the standalone email microservice application."""
     from ..observability import setup_observability
+    from ..settings import env_secret
 
     setup_observability("utsu-mail")
     settings = settings or Settings.from_env()
     if settings.service_token is not None and len(settings.service_token) < 32:
         raise RuntimeError("PORTAL_SERVICE_TOKEN must be at least 32 characters")
-    
+    resolved_db = db_url or env_secret("DATABASE_URL")
+    if settings.serverless and (not resolved_db or resolved_db.startswith("sqlite:")):
+        raise ValueError("PORTAL_SERVERLESS requires DATABASE_URL pointing to a shared database for mailsvc")
+
     active_mailer = mailer or mailer_from_env()
-    mods = (MailModule(active_mailer),)
+    mods = (MailModule(active_mailer, db_url=resolved_db),)
     return build_app(settings, store, active_mailer, mods, seed=False, ui=False)

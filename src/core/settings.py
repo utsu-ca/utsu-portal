@@ -94,6 +94,7 @@ class Settings:
     max_body_bytes: int = 8_000_000
     hsts: bool = True
     anchor: str = "none"  # none | local | ots | http | evm | pkg.module:factory (see anchor.py)
+    anchor_dispatch: str = "auto"  # auto | thread | sync | defer (auto uses defer in serverless, thread for remote)
     anchor_url: str | None = None
     anchor_token: str | None = None
     anchor_evm_key: str | None = None  # anchoring wallet private key (hex) for the evm provider; use the _FILE form
@@ -178,7 +179,8 @@ class Settings:
                    rate_limit_auth=int(env("PORTAL_RATE_LIMIT_AUTH", "30")),
                    mail_recipient_rate_limit=int(env("PORTAL_MAIL_RECIPIENT_RATE_LIMIT", "5")),
                    hsts=env("PORTAL_HSTS", "1") != "0",
-                   anchor=env("PORTAL_ANCHOR", "none"), anchor_url=env("PORTAL_ANCHOR_URL"), anchor_token=env("PORTAL_ANCHOR_TOKEN"),
+                   anchor=env("PORTAL_ANCHOR", "none"), anchor_dispatch=(env("PORTAL_ANCHOR_DISPATCH", "auto") or "auto").strip().lower(),
+                   anchor_url=env("PORTAL_ANCHOR_URL"), anchor_token=env("PORTAL_ANCHOR_TOKEN"),
                    anchor_evm_key=env("PORTAL_ANCHOR_EVM_KEY"),
                    anchor_chain_id=int(env("PORTAL_ANCHOR_CHAIN_ID") or 0) or None,
                    anchor_confirmations=int(env("PORTAL_ANCHOR_CONFIRMATIONS", "12")),

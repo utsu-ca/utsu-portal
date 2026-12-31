@@ -13,7 +13,7 @@ python -m pytest --doctest-modules src    # doctests embedded in the source (39)
 ```
 
 `pyproject.toml` sets `testpaths = ["tests"]` and `pythonpath = ["src"]`. With uv: `uv run --extra dev python -m pytest`.
-The [opt-in live integration checks](../../../dev-tools/integration/README.md) are separate from this suite.
+The [opt-in live integration checks](../../../dev_tools/integration/README.md) are separate from this suite.
 
 | File | Covers |
 |---|---|
@@ -37,9 +37,9 @@ and that programs depend only on `core`.
 To load generated records into a running dev portal use `scripts/seed.sh` (see
 [docs/development/docker.md](../../docs/development/docker.md#load-sample-records)); it calls the HTTP API only.
 
-`python dev-tools/generate_fake_data.py` regenerates the data: the roster first (from the seats file), then Senate,
+`python dev_tools/generate_fake_data.py` regenerates the data: the roster first (from the seats file), then Senate,
 SABP and AGM exports that each draw applicants from the roster. Flags: `--only`, `--seed`, `--students`, `--sabp-rows`,
-`--sabp-unmatched`, `--sabp-start`, `--sabp-end`, `--agm-rows`. Per-form logic is in `dev-tools/generate_fake_*.py`. The
+`--sabp-unmatched`, `--sabp-start`, `--sabp-end`, `--agm-rows`. Per-form logic is in `dev_tools/generate_fake_*.py`. The
 generators are seeded, so output is reproducible.
 
 ## Conventions

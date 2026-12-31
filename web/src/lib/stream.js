@@ -53,7 +53,7 @@ export function openStream(path, { after = 0, onEvent, onStatus = () => {}, fetc
     controller = new AbortController();
     const token = getToken();
     const headers = { Accept: "text/event-stream", ...(token ? { Authorization: "Bearer " + token } : {}) };
-    const response = await fetchImpl(`/api${path}?after=${cursor}`, { headers, cache: "no-dbstore", signal: controller.signal });
+    const response = await fetchImpl(`/api${path}?after=${cursor}`, { headers, cache: "no-store", signal: controller.signal });
     if ([401, 403, 404].includes(response.status)) return "denied";
     if (!response.ok || !response.body) throw new Error(`stream failed (${response.status})`);
     let outcome = "dropped";

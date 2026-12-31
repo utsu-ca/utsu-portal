@@ -7,7 +7,7 @@
 
 - Python **3.12 or newer**. There are no runtime dependencies. `pytest` is the only optional (dev) dependency.
 - The package must be installed **editable** (see below). The code finds `data/`, `templates/`,
-  `secrets/` and `dev-tools/` by walking up to the project root (the folder with `pyproject.toml`), so a regular
+  `secrets/` and `dev_tools/` by walking up to the project root (the folder with `pyproject.toml`), so a regular
   (non-editable) install into `site-packages` will not find them. (The SQL schemas ship inside the packages.)
 
 ## Install
@@ -25,7 +25,7 @@ project root, never from the current directory. For portal setup, see [README](.
 
 ## Synthetic data
 
-`python dev-tools/generate_fake_data.py` generates a fake roster and fake Senate, SABP and AGM exports for testing
+`python dev_tools/generate_fake_data.py` generates a fake roster and fake Senate, SABP and AGM exports for testing
 (see [Testing and Development](Testing-and-Development#fake-data)). Generated CSVs are not portal import files.
 
 For portal workflows, see [README](../../README.md) and the [Operations Runbook](Operations-Runbook.md).

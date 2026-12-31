@@ -18,4 +18,4 @@ Current program guides:
 Historical references are collected in the [archived documentation index](archive/README.md).
 
 The [design documents](../docs/design/00-overview.md) describe the proposed migration and outstanding work.
-The synthetic data generators remain in `dev-tools/` for testing; their CSVs are not portal import files.
+The synthetic data generators remain in `dev_tools/` for testing; their CSVs are not portal import files.

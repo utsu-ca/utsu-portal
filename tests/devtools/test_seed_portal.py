@@ -1,4 +1,4 @@
-"""dev-tools/seed_portal.py is an external client: it must work against a portal it can only reach over HTTP."""
+"""dev_tools/seed_portal.py is an external client: it must work against a portal it can only reach over HTTP."""
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,7 +16,7 @@ from senate.module import PREFERENCES
 from test_portal import _TEST_PEM, _TestBucket
 from core.services.uploads.bucket_files import BucketFiles
 
-DEV_TOOLS = Path(__file__).resolve().parents[2] / "dev-tools"
+DEV_TOOLS = Path(__file__).resolve().parents[2] / "dev_tools"
 ROSTER = 500  # the generator's minimum: its SABP export needs that many students
 
 

@@ -1,5 +1,5 @@
 """
-Fake UofT student data (dev-tools/output/fake_uoft_data.csv), the roster every other form's applicants are verified against.
+Fake UofT student data (dev_tools/output/fake_uoft_data.csv), the roster every other form's applicants are verified against.
 Run through generate_fake_data.py.
 
 It is deterministic and built from data/seats_senate.csv: every division gets a few students, and always more than it

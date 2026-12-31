@@ -1,7 +1,7 @@
 # Production Deployment
 
 All production deployment manifests, Compose configuration, and runbooks live under `deploy/`.
-Developer tooling and local dev Compose files live under [`dev-tools/`](../dev-tools/README.md).
+Developer tooling and local dev Compose files live under [`dev_tools/`](../dev_tools/README.md).
 
 ## Layout
 
@@ -39,5 +39,5 @@ terraform plan
 terraform apply
 ```
 
-For local development (live mounts, Vite dev server, mail sink, optional observability & bucket-test profiles), see [`dev-tools/README.md`](../dev-tools/README.md).
+For local development (live mounts, Vite dev server, mail sink, optional observability & bucket-test profiles), see [`dev_tools/README.md`](../dev_tools/README.md).
 

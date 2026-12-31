@@ -28,6 +28,44 @@ def test_telemetry_disabled_does_not_import_sdk():
     assert result.returncode == 0, result.stderr
 
 
+def test_telemetry_stdout_mode_does_not_import_sdk():
+    result = subprocess.run(
+        [sys.executable, "-c",
+         "import sys; from core.observability import setup_observability; "
+         "setup_observability(); "
+         "assert 'core.observability._sdk' not in sys.modules; "
+         "assert 'opentelemetry.sdk' not in sys.modules"],
+        env={**os.environ, "PORTAL_TELEMETRY_ENABLED": "1", "PORTAL_TELEMETRY_MODE": "stdout",
+             "PYTHONPATH": os.pathsep.join(sys.path)},
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_telemetry_invalid_mode_fails_closed(monkeypatch):
+    monkeypatch.setenv("PORTAL_TELEMETRY_ENABLED", "1")
+    monkeypatch.setenv("PORTAL_TELEMETRY_MODE", "invalid-mode")
+    with pytest.raises(ValueError, match="PORTAL_TELEMETRY_MODE"):
+        observability.setup_observability()
+
+
+def test_telemetry_flush_mode_flushes_after_request(telemetry, monkeypatch):
+    runtime, _, _, _ = telemetry
+    flushed = []
+    monkeypatch.setattr(runtime, "flush", lambda: flushed.append(True))
+    monkeypatch.setattr(observability, "_mode", "flush")
+
+    app = FastAPI()
+
+    @app.get("/ping")
+    def ping():
+        return {"ok": True}
+
+    observability.instrument_fastapi(app)
+    assert TestClient(app).get("/ping").status_code == 200
+    assert flushed == [True]
+
+
 def test_unstructured_logs_do_not_export_messages_exceptions_or_extras():
     try:
         raise ValueError("private-banking-value")

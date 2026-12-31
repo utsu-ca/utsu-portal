@@ -13,7 +13,7 @@ python -m pytest tests/agm/test_x.py::test_name -q   # single test
 UTSU_FAKE_USER_COUNT=210 python -m pytest tests/devtools/test_generated_user_load.py -q
 ```
 
-Live integration checks (object storage, observability) are opt-in: see `devtools/integration/README.md`. Some tests need Node.js.
+Live integration checks (object storage, observability) are opt-in: see `dev_tools/integration/README.md`. Some tests need Node.js.
 
 Frontend (run inside `web/`):
 
@@ -25,7 +25,7 @@ npm run build:core                           # core-only -> web/.core-dist/ (ign
 PORTAL_FRONTEND_PROGRAMS=clubs npm run build:subset   # -> web/.subset-dist/ (ignored)
 ```
 
-Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-compose-dev.yml` gives hot reload, Postgres, Redis, observability, mail sink). `python devtools/mail_sink.py` catches mail locally (SMTP 127.0.0.1:1025, inbox at :8025). `PORTAL_DEV_ADMIN=1` seeds `<role>@dev-local.test` accounts (localhost `PORTAL_BASE_URL` only).
+Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-compose-dev.yml` gives hot reload, Postgres, Redis, observability, mail sink). `python dev_tools/mail_sink.py` catches mail locally (SMTP 127.0.0.1:1025, inbox at :8025). `PORTAL_DEV_ADMIN=1` seeds `<role>@dev-local.test` accounts (localhost `PORTAL_BASE_URL` only).
 
 ## Architecture
 
@@ -54,3 +54,4 @@ Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-co
 - Exclude generated artifacts (`src/core/static/`, `htmlcov/`, `coverage.xml`) from code and documentation audits unless specifically inspecting compiled assets or coverage output.
 - Use `/security-review` for vulnerability audits, and the reusable definitions in `.github/skills/repo-audit/SKILL.md` and `.github/agents/audit.agent.md` for recurring code, dead-code, and documentation audits.
 - Leave subagent model selection on harness defaults unless a specific, verified model ID is explicitly requested.
+- Prefer Pylance LSP/reference/import tools (and scoped `grep` with file globs) over `bash` `grep`/`find`/`python -c` for code navigation, dead-code checks, and import audits.

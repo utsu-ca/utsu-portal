@@ -51,6 +51,21 @@ resource "azurerm_container_app" "services" {
   resource_group_name          = data.azurerm_resource_group.rg.name
   revision_mode                = "Single"
 
+  secret {
+    name  = "portal-secret"
+    value = random_password.portal_secret.result
+  }
+
+  secret {
+    name  = "service-token"
+    value = random_password.service_token.result
+  }
+
+  secret {
+    name  = "database-url"
+    value = "postgresql+psycopg://${azurerm_postgresql_flexible_server.db[0].administrator_login}:${random_password.db_password.result}@${azurerm_postgresql_flexible_server.db[0].fqdn}:5432/utsudb"
+  }
+
   template {
     container {
       name   = each.key
@@ -69,18 +84,28 @@ resource "azurerm_container_app" "services" {
       }
 
       env {
-        name  = "PORTAL_SECRET"
-        value = random_password.portal_secret.result
+        name  = "PORTAL_SERVERLESS"
+        value = "1"
       }
 
       env {
-        name  = "PORTAL_SERVICE_TOKEN"
-        value = random_password.service_token.result
+        name  = "PORTAL_TELEMETRY_MODE"
+        value = "flush"
       }
 
       env {
-        name  = "DATABASE_URL"
-        value = "postgresql+psycopg://${azurerm_postgresql_flexible_server.db[0].administrator_login}:${random_password.db_password.result}@${azurerm_postgresql_flexible_server.db[0].fqdn}:5432/utsudb"
+        name        = "PORTAL_SECRET"
+        secret_name = "portal-secret"
+      }
+
+      env {
+        name        = "PORTAL_SERVICE_TOKEN"
+        secret_name = "service-token"
+      }
+
+      env {
+        name        = "DATABASE_URL"
+        secret_name = "database-url"
       }
     }
   }

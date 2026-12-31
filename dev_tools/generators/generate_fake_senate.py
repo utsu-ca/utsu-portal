@@ -1,8 +1,8 @@
 """
-Fake Senate applications shaped like the real form export (dev-tools/output/fake_senator.csv). Run through
+Fake Senate applications shaped like the real form export (dev_tools/output/fake_senator.csv). Run through
 generate_fake_data.py.
 
-Applicants are drawn from dev-tools/output/fake_uoft_data.csv (generate the student data first), with delegations sized per
+Applicants are drawn from dev_tools/output/fake_uoft_data.csv (generate the student data first), with delegations sized per
 division to exercise exact fit, overflow and none. A handful of applications are deliberately unverifiable (wrong
 student number, misspelled name, not a student at all), resubmitted, or impossible to seat. The data is deterministic.
 """
@@ -53,7 +53,7 @@ def generate(seed=SEED) -> None:
     rng = g.rng
     students = load_students()
     if not students:
-        raise SystemExit("No student data to draw applicants from; generate dev-tools/output/fake_uoft_data.csv first")
+        raise SystemExit("No student data to draw applicants from; generate dev_tools/output/fake_uoft_data.csv first")
 
     seats = load_seats()
     constituencies = [r["constituency"] for r in seats if r["constituency"] != "Faculty/College"]

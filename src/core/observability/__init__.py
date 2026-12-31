@@ -18,6 +18,8 @@ if TYPE_CHECKING:
     from ._sdk import Telemetry
 
 _runtime: Telemetry | None = None
+_mode: str = "batch"
+_TELEMETRY_MODES = frozenset({"batch", "flush", "stdout"})
 _lock = Lock()
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -62,12 +64,37 @@ class JSONFormatter(logging.Formatter):
         return json.dumps(safe_fields(record))
 
 
+def _configure_stdout_logging() -> None:
+    console = logging.StreamHandler()
+    console.setFormatter(JSONFormatter())
+    root = logging.getLogger()
+    root.handlers = [console]
+    root.setLevel(os.getenv("PORTAL_LOG_LEVEL", "INFO"))
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        logger = logging.getLogger(name)
+        logger.handlers.clear()
+        logger.propagate = True
+
+
 def setup_observability(service_name: str = "utsu-portal") -> None:
-    """Initialize once per process when PORTAL_TELEMETRY_ENABLED=1."""
-    global _runtime
+    """Initialize once per process when PORTAL_TELEMETRY_ENABLED=1.
+
+    PORTAL_TELEMETRY_MODE selects the export strategy:
+    - batch (default): background OTLP batch processors (best for long-lived monoliths)
+    - flush: force_flush OTLP providers at the end of each HTTP request (CPU-throttled containers)
+    - stdout: structured JSON logs to stdout only, with no OTel SDK import or background threads
+    """
+    global _runtime, _mode
     if os.getenv("PORTAL_TELEMETRY_ENABLED", "0") != "1":
         return
+    mode = (os.getenv("PORTAL_TELEMETRY_MODE", "batch") or "batch").strip().lower()
+    if mode not in _TELEMETRY_MODES:
+        raise ValueError(f"unknown PORTAL_TELEMETRY_MODE {mode!r}; expected one of {sorted(_TELEMETRY_MODES)}")
     with _lock:
+        _mode = mode
+        if mode == "stdout":
+            _configure_stdout_logging()
+            return
         if _runtime is not None:
             return
         from ._sdk import Telemetry
@@ -184,3 +211,5 @@ class RequestTelemetryMiddleware:
                 runtime.request_duration.record(perf_counter() - started, attributes)
                 log.info("request", extra={"event_action": "http.request",
                                           "event_outcome": "failure" if failed else "success"})
+                if _mode == "flush":
+                    runtime.flush()

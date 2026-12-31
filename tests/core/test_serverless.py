@@ -133,3 +133,53 @@ def test_bootstrap_main_init_runs_without_ui_or_double_seeding(monkeypatch, caps
     assert rc == 0
     assert calls == ["forms"]
     assert '"forms_seeded": true' in capsys.readouterr().out
+
+
+def test_serverless_anchor_dispatch_defaults_to_defer_and_sweeps():
+    from types import SimpleNamespace
+    from core.audit.anchor import AnchorProvider
+    from core.services.anchors import AnchorRuntime
+
+    calls = []
+
+    class RemoteStub(AnchorProvider):
+        name = "stub"
+        enabled = True
+        remote = True
+
+        def submit(self, digest, meta):
+            calls.append(digest)
+            return {"status": "submitted", "ref": "stub:1"}
+
+    store = MemoryStore()
+    runtime = AnchorRuntime(store, RemoteStub(), SimpleNamespace(record=lambda *a, **kw: None), lambda: 100,
+                            dispatch="defer")
+    digest = "a" * 64
+    aid = runtime.submit("agm", "tally", digest)
+    assert calls == []
+    assert runtime.status("agm", aid)["status"] == "pending"
+    assert calls == []
+    assert runtime.sweep() == 1
+    assert calls == [digest]
+    assert runtime.status("agm", aid)["status"] == "submitted"
+
+
+def test_anchor_runtime_rejects_unknown_dispatch_mode():
+    from types import SimpleNamespace
+    from core.audit.anchor import NullProvider
+    from core.services.anchors import AnchorRuntime
+
+    with pytest.raises(ValueError, match="unknown anchor dispatch mode"):
+        AnchorRuntime(MemoryStore(), NullProvider(), SimpleNamespace(record=lambda *a, **kw: None), lambda: 1,
+                      dispatch="bogus")
+
+
+def test_mailsvc_serverless_requires_shared_database(monkeypatch):
+    from core.mailsvc.service import create_mail_app
+
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        create_mail_app(_serverless_settings(), store=MemoryStore())
+    with pytest.raises(ValueError, match="DATABASE_URL"):
+        create_mail_app(_serverless_settings(), store=MemoryStore(), db_url="sqlite:///./emails.db")
+

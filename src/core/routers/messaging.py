@@ -144,6 +144,6 @@ class MessagingModule:
             await run_in_threadpool(_call, runtime.resolve, thread_type, record_id, a)
             events = thread_events(runtime, ctx.bus, thread_type, record_id, a, after, request.is_disconnected)
             return StreamingResponse(events, media_type="text/event-stream",
-                                     headers={"Cache-Control": "no-dbstore", "X-Accel-Buffering": "no"})
+                                     headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
         return r

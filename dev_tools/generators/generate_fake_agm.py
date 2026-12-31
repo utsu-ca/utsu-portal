@@ -1,7 +1,7 @@
 """
 Fake AGM voter RSVPs. Run through generate_fake_data.py.
 
-Most RSVPs are drawn from dev-tools/output/fake_uoft_data.csv so they verify; a few have a misspelled or unknown name, about 2%
+Most RSVPs are drawn from dev_tools/output/fake_uoft_data.csv so they verify; a few have a misspelled or unknown name, about 2%
 of people RSVP twice, and pronouns can be several sets ("they/them;it/its") or "Any". The meeting-preference, dietary
 and accessibility options are placeholders (the real form's wording is not known).
 """

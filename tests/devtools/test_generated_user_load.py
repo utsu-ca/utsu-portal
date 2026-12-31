@@ -16,7 +16,7 @@ from core.settings import Settings
 def test_generated_users_agm_workflow_at_scale(tmp_path, monkeypatch):
     count = int(os.environ.get("UTSU_FAKE_USER_COUNT", "24"))
     assert 1 <= count <= 2000, "UTSU_FAKE_USER_COUNT must be between 1 and 2000"
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "dev-tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "dev_tools"))
     import generate_fake_agm
     import generate_fake_data
     import generate_fake_student_data
@@ -100,7 +100,7 @@ def test_generated_users_agm_workflow_at_scale(tmp_path, monkeypatch):
         assert first.status_code == second.status_code == 200
         assert not first.json()["already_checked_in"] and second.json()["already_checked_in"]
         response = client.get("/api/admin/agm/rsvps.csv", headers=admin)
-        assert response.status_code == 200 and response.headers["cache-control"] == "no-dbstore"
+        assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
         exported = list(csv.DictReader(io.StringIO(response.content.decode("utf-8-sig"))))
         assert len(exported) == count
         assert {row["uuid"] for row in exported} == set(expected)

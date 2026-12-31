@@ -3,7 +3,7 @@
 .idea
 secrets
 tests
-dev-tools
+dev_tools
 wiki
 docs
 deploy

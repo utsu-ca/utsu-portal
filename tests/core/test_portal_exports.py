@@ -15,4 +15,4 @@ def test_csv_response_escapes_spreadsheet_formulas():
     assert rows[1]["name"] == "'\t=1+1"
     assert rows[2]["name"] == "'  =1+1"
     assert response.headers["content-disposition"] == 'attachment; filename="report.csv"'
-    assert response.headers["cache-control"] == "no-dbstore"
+    assert response.headers["cache-control"] == "no-store"

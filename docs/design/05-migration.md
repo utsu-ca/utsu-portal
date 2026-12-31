@@ -13,7 +13,7 @@ Removal is the last phase (P6). Nothing is deleted until its replacement passes 
 | Batch processors in `src/core/programs/{senate,sap,agm}`, `runner.py` | Live program modules | P2-P4 done |
 | `src/core/mail/` | `services/notices.py` + `Mailer` | P1 done |
 | `src/core/std/` | `services/text.py`, `services/exports.py` | P1 done |
-| `dev-tools/generate_fake_*.py` | Keep as test fixtures; add portal-compatible seeding and parity tests as needed | Ongoing |
+| `dev_tools/generate_fake_*.py` | Keep as test fixtures; add portal-compatible seeding and parity tests as needed | Ongoing |
 | `data/*.csv` | seats/weights become stored data; conversion tables are dropped | P2-P4 |
 | Batch-tool content in `README.md` and `wiki/` (Input-and-Output-Files, Operations-Runbook, Full-Exports-and-Integrity, ...) | portal docs | P6 |
 | `IMPLEMENTATION-COMPLETE.txt`; move `SAP Reimagined Rubric & Procedures Draft.pdf` to `docs/reference/` | n/a | P6 |

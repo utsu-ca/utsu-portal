@@ -25,12 +25,12 @@ services:
     command:
       - /bin/sh
       - -ec
-      - exec uvicorn --app-dir /app/dev-tools --factory dev_app:create_dev_app --host 0.0.0.0 --port 8080 --no-server-header
+      - exec uvicorn --app-dir /app/dev_tools --factory dev_app:create_dev_app --host 0.0.0.0 --port 8080 --no-server-header
     environment:
       <<: *dev-bucket-environment
       PYTHONPATH: /app/src
       PORTAL_DEV_ADMIN: "1"
-      # Auth endpoints allow 30 requests a minute per client; dev-tools/seed_portal.py waits for that. Set 0 to seed quickly.
+      # Auth endpoints allow 30 requests a minute per client; dev_tools/seed_portal.py waits for that. Set 0 to seed quickly.
       PORTAL_RATE_LIMIT_AUTH: "${PORTAL_RATE_LIMIT_AUTH:-30}"
       PORTAL_SAP_REVIEW_ENABLED: "1"
       PORTAL_BASE_URL: "http://127.0.0.1:${PORTAL_WEB_PORT:-5173}"
@@ -57,7 +57,7 @@ services:
         condition: service_completed_successfully
     volumes:
       - ../src:/app/src:ro
-      - ../dev-tools:/app/dev-tools:ro
+      - ../dev_tools:/app/dev_tools:ro
       - ../data:/app/data:ro
       - dev-bucket-key:/app/dev-bucket-key:ro
     healthcheck:
@@ -78,7 +78,7 @@ services:
     user: "10001"
     command: ["python", "-u", "/app/mail_sink.py", "--host", "0.0.0.0"]
     volumes:
-      - ../dev-tools/mail_sink.py:/app/mail_sink.py:ro
+      - ../dev_tools/mail_sink.py:/app/mail_sink.py:ro
     ports:
       - "127.0.0.1:${PORTAL_MAIL_INBOX_PORT:-8025}:8025"
     healthcheck:
@@ -113,20 +113,20 @@ services:
     image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
     build: *dev-portal-build
     user: "0"
-    command: ["python", "/app/dev-tools/dev_bucket_setup.py", "key"]
+    command: ["python", "/app/dev_tools/dev_bucket_setup.py", "key"]
     volumes:
-      - ../dev-tools/dev_bucket_setup.py:/app/dev-tools/dev_bucket_setup.py:ro
+      - ../dev_tools/dev_bucket_setup.py:/app/dev_tools/dev_bucket_setup.py:ro
       - dev-bucket-key:/app/dev-bucket-key
 
   bucket-init:
     image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
     build: *dev-portal-build
-    command: ["python", "/app/dev-tools/dev_bucket_setup.py", "bucket"]
+    command: ["python", "/app/dev_tools/dev_bucket_setup.py", "bucket"]
     environment:
       <<: *dev-bucket-environment
       PORTAL_BASE_URL: "http://127.0.0.1:${PORTAL_WEB_PORT:-5173}"
     volumes:
-      - ../dev-tools/dev_bucket_setup.py:/app/dev-tools/dev_bucket_setup.py:ro
+      - ../dev_tools/dev_bucket_setup.py:/app/dev_tools/dev_bucket_setup.py:ro
     depends_on:
       bucket:
         condition: service_started
@@ -174,6 +174,36 @@ services:
         condition: service_completed_successfully
       bucket-init:
         condition: service_completed_successfully
+
+  portal-init:
+    profiles: [jobs]
+    image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
+    build: *dev-portal-build
+    command: ["python", "-m", "core.bootstrap", "init"]
+    environment: *dev-bucket-worker-environment
+    volumes:
+      - ../src:/app/src:ro
+      - dev-bucket-key:/app/dev-bucket-key:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  audit-maintain:
+    profiles: [jobs]
+    image: "${PORTAL_DEV_IMAGE:-utsu-portal:dev}"
+    build: *dev-portal-build
+    command: ["python", "-m", "core.authsvc", "maintain", "--force"]
+    environment: *dev-bucket-worker-environment
+    volumes:
+      - ../src:/app/src:ro
+      - dev-bucket-key:/app/dev-bucket-key:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   web:
     build:

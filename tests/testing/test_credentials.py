@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dev-tools"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dev_tools"))
 from credentials import CredentialHandler, DevCredentialNames, otp_from_text  # noqa: E402
 
 

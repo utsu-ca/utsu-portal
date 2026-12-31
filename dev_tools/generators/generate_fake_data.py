@@ -1,17 +1,17 @@
 """
 Generate all the fake test data. This is the single entry point; the per-form logic lives in the sibling modules.
 
-    python dev-tools/generate_fake_data.py                          # everything, with the default seeds and sizes
-    python dev-tools/generate_fake_data.py --only senate sabp       # just some of them
-    python dev-tools/generate_fake_data.py --seed 7 --students 5000 --sabp-rows 4000
+    python dev_tools/generate_fake_data.py                          # everything, with the default seeds and sizes
+    python dev_tools/generate_fake_data.py --only senate sabp       # just some of them
+    python dev_tools/generate_fake_data.py --seed 7 --students 5000 --sabp-rows 4000
 
-The files are written to dev-tools/output/ (not committed). These generators remain available for testing and
+The files are written to dev_tools/output/ (not committed). These generators remain available for testing and
 comparison with the web application's data processing.
 
-    students  generate_fake_student_data.py  dev-tools/output/fake_uoft_data.csv (from data/seats_senate.csv)
-    senate    generate_fake_senate.py        dev-tools/output/fake_senator.csv
-    sabp      generate_fake_sabp.py          dev-tools/output/fake_sabp.csv
-    agm       generate_fake_agm.py           dev-tools/output/fake_agm.csv
+    students  generate_fake_student_data.py  dev_tools/output/fake_uoft_data.csv (from data/seats_senate.csv)
+    senate    generate_fake_senate.py        dev_tools/output/fake_senator.csv
+    sabp      generate_fake_sabp.py          dev_tools/output/fake_sabp.csv
+    agm       generate_fake_agm.py           dev_tools/output/fake_agm.csv
 
 students runs first because it writes the UofT student file that senate, sabp and agm draw their applicants from;
 after that the form generators are independent of each other. The same seed always produces the same files. This
@@ -30,7 +30,7 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DEV_TOOLS = ROOT / "dev-tools"
+DEV_TOOLS = ROOT / "dev_tools"
 OUTPUT_DIR = Path(os.environ.get("UTSU_FAKE_OUTPUT_DIR", DEV_TOOLS / "output"))
 UOFT_DATA = OUTPUT_DIR / "fake_uoft_data.csv"
 DEFAULT_SEED = "UTSU-482"
@@ -285,7 +285,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", nargs="+", choices=["students", "senate", "sabp", "agm"],
                         help="Generate only these (default: all). senate, sabp and agm need "
-                             "dev-tools/output/fake_uoft_data.csv to draw applicants from, which students writes")
+                             "dev_tools/output/fake_uoft_data.csv to draw applicants from, which students writes")
     parser.add_argument("--seed", type=int,
                         help=f"Seed for sabp and agm (default {DEFAULT_SEED}); students and senate are fixed")
     parser.add_argument("--students", type=int, default=DEFAULT_STUDENTS,

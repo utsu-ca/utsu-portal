@@ -1,8 +1,8 @@
 """
-Fake Student Aid Bursary Program (SABP) applications shaped like the real form export (dev-tools/output/fake_sabp.csv).
+Fake Student Aid Bursary Program (SABP) applications shaped like the real form export (dev_tools/output/fake_sabp.csv).
 Run through generate_fake_data.py.
 
-Applicants are drawn from dev-tools/output/fake_uoft_data.csv (so name + truncated student number verify against it), which is
+Applicants are drawn from dev_tools/output/fake_uoft_data.csv (so name + truncated student number verify against it), which is
 sized when it is generated: SABP only reads it and needs about as many students as applications. About 2% of
 applicants are not in it at all, so they never verify.
 """

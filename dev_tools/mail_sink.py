@@ -2,9 +2,9 @@
 A small local mail service for testing: an SMTP server that accepts and keeps every message, plus a web inbox.
 Nothing is relayed anywhere. Standard library only.
 
-    python dev-tools/mail_sink.py                              # SMTP on 127.0.0.1:1025, inbox on http://127.0.0.1:8025
-    python dev-tools/mail_sink.py --maildir dev-tools/output/mail     # also write each message as a .eml file
-    python dev-tools/mail_sink.py --reject 'bounce|@invalid\\.'     # answer 550 for matching recipients (failure paths)
+    python dev_tools/mail_sink.py                              # SMTP on 127.0.0.1:1025, inbox on http://127.0.0.1:8025
+    python dev_tools/mail_sink.py --maildir dev_tools/output/mail     # also write each message as a .eml file
+    python dev_tools/mail_sink.py --reject 'bounce|@invalid\\.'     # answer 550 for matching recipients (failure paths)
 
 Point the portal (or authsvc/mailsvc) at it; codes and notices then show up in the inbox:
 

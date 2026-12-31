@@ -5,12 +5,12 @@ This is an external client. It makes the same HTTP calls a browser does, signs i
 reads sign-in codes from the dev mail inbox. It never imports the portal or touches its database, so it works on
 any running instance (the Docker dev stack, `uvicorn`, or a test server) and exercises the real validation.
 
-    python dev-tools/seed_portal.py                                   # AGM, Senate and SABP, 30 submissions each
-    python dev-tools/seed_portal.py --only senate sabp --per-program 10
-    python dev-tools/seed_portal.py --url http://127.0.0.1:8000 --mail-url http://127.0.0.1:8025
+    python dev_tools/seed_portal.py                                   # AGM, Senate and SABP, 30 submissions each
+    python dev_tools/seed_portal.py --only senate sabp --per-program 10
+    python dev_tools/seed_portal.py --url http://127.0.0.1:8000 --mail-url http://127.0.0.1:8025
 
 What it does, in order:
-  1. generates a fake roster and fake form exports (dev-tools/generate_fake_*.py) in a temporary folder;
+  1. generates a fake roster and fake form exports (dev_tools/generate_fake_*.py) in a temporary folder;
   2. imports the roster (only when the instance has none);
   3. for each program that is enabled on the instance, picks applicants whose roster entry verifies, registers and
      verifies a student account for each, and files their application (SABP applications also get banking details).

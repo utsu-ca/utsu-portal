@@ -21,7 +21,7 @@ the editor and test tools while running the application stack from a host termin
 
 Registration and sign-in use email codes. Configure `PORTAL_SMTP_URL` as an `smtp://` or `smtps://` URL and
 `PORTAL_MAIL_FROM` as the sender to deliver mail; without SMTP, the default mailer logs that delivery was skipped,
-not the recipient, subject or code. For local testing, `dev-tools/mail_sink.py` catches mail without sending it (see below). An
+not the recipient, subject or code. For local testing, `dev_tools/mail_sink.py` catches mail without sending it (see below). An
 administrator account is created only after the email listed in `PORTAL_ADMIN_EMAILS` is verified.
 Secrets can also be supplied via the corresponding `_FILE` environment variable.
 Registration also requires `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` for Cloudflare Turnstile,
@@ -114,11 +114,11 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   `web/src/features/` groups AGM, clubs, discussion, SABP, Senate and voting code and tests. Session, layout,
   navigation, generic forms, banking status and the live thread panel remain shared; banking status does not block
   general session startup.
-- `dev-tools/generate_fake_*.py` generates synthetic historical-form and roster data for testing. Run
-  `python dev-tools/generate_fake_data.py` or use `--help` for generator options. Generated exports are not direct
+- `dev_tools/generate_fake_*.py` generates synthetic historical-form and roster data for testing. Run
+  `python dev_tools/generate_fake_data.py` or use `--help` for generator options. Generated exports are not direct
   portal-import files; some required portal fields have no historical equivalent.
-- `dev-tools/mail_sink.py` is a local mail catcher (standard library only). The Docker dev stack starts it
-  automatically. When running it separately with `python dev-tools/mail_sink.py`, point SMTP at `smtp://127.0.0.1:1025` and read sign-in codes and notices at
+- `dev_tools/mail_sink.py` is a local mail catcher (standard library only). The Docker dev stack starts it
+  automatically. When running it separately with `python dev_tools/mail_sink.py`, point SMTP at `smtp://127.0.0.1:1025` and read sign-in codes and notices at
   `http://127.0.0.1:8025` (JSON at `/messages?to=ADDR`). `--reject REGEX` bounces matching recipients with 550 to
   exercise failure paths; `--help` lists the other options.
 - `PORTAL_DEV_ADMIN=1` seeds a verified account for each enabled role at `<role>@dev-local.test` (for example,
@@ -152,7 +152,7 @@ The unused `core.authsvc.rbac` and `core.authsvc.audit_compliance` modules were 
 examples are not part of the current authorization or audit implementation.
 
 Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `pyproject.toml`). Live checks
-are opt-in; see [dev-tools/integration](dev-tools/integration/README.md) for object storage and observability.
+are opt-in; see [dev_tools/integration](dev_tools/integration/README.md) for object storage and observability.
 Some integration tests additionally require Node.js. Install only the extras needed for the deployment;
 see `pyproject.toml` for database, authentication and observability extras.
 To collect coverage, run `python -m pytest --cov --cov-report=term-missing`. Add `--cov-report=xml` or
