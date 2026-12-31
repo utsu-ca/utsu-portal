@@ -1,6 +1,8 @@
 # Frontend builds
 
-The default `npm run build` includes all program contributions and writes to the configured full static output (`src/core/static` in the current layout).
+The default `npm run build` includes all program contributions and writes to the ignored `web/.dist/` directory. Source-development serving uses this bundle unless `PORTAL_STATIC_DIR` or an installed full frontend package takes precedence. Build the frontend before starting the source portal.
+
+Building the core wheel or a source distribution from a checkout requires Node.js and the dependencies from `npm ci` in `web/`. The source distribution contains a prebuilt core-only fallback, so building a wheel from it does not require Node.js.
 
 ## Compositions
 
@@ -49,7 +51,7 @@ The program-owned frontend source and its manifest are located at:
 
 `PORTAL_FRONTEND_MANIFEST` can point to an operator-composed JSON manifest that combines these package manifests. Each package manifest uses `directory: "."`, so its directory resolves to the package's `frontend/` resource directory. Standalone page names select package-owned `<name>.js` modules; the host-owned HTML shells preserve the existing `/static/checkin.html` and `/static/finance.html` routes.
 
-The SABP administration view gets its default WFNI weights through the host's `defaultWeights` export. The host Vite build provides that value from `data/wfni_weights.csv`; this host data input remains separate from the SABP frontend resources.
+The SABP administration view gets its default WFNI weights through the host's `defaultWeights` export. The host Vite build provides that value from `config/conversion_tables/wfni_weights.csv`; this host data input remains separate from the SABP frontend resources.
 
 ## Senate program-owned frontend
 
@@ -83,10 +85,10 @@ Program-owned Svelte and JavaScript files should use the stable `@utsu/portal` h
 into the host's relative source tree. Its current exports, maintained in `src/lib/portal-api.js`, are:
 
 - Functions: `api`, `apiAllPages`, `downloadReport`, `encryptBucketFile`, `getToken`, `go`, `isBlank`, `mountPage`, `openStream`,
-  `readFileAsDataUrl`, `completeBucketUpload`, `uploadBucketFile`, `uploadScanShots`.
+  `parseDollars`, `readFileAsDataUrl`, `completeBucketUpload`, `uploadBucketFile`, `uploadScanShots`.
 - Values: `defaultWeights`, `nav`, `panels`, `session`.
 - Class: `Action`.
-- Svelte components: `BankingView`, `NoticeButton`, `ScanWidget`, `Status`, `ThreadPanel`.
+- Svelte components: `BankingReview`, `BankingView`, `NoticeButton`, `ScanWidget`, `Status`, `ThreadPanel`.
 
 ## Encrypted file uploads
 

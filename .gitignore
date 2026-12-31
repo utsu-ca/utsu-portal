@@ -20,6 +20,9 @@ __pycache__
 *.log
 dev_tools/output/
 web/.tailwindcss-*
+/src/core/static/
+/build/
+/dist/
 node_modules/
 .deploy/
 node_modules/

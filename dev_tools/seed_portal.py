@@ -10,7 +10,7 @@ any running instance (the Docker dev stack, `uvicorn`, or a test server) and exe
     python dev_tools/seed_portal.py --url http://127.0.0.1:8000 --mail-url http://127.0.0.1:8025
 
 What it does, in order:
-  1. generates a fake roster and fake form exports (dev_tools/generate_fake_*.py) in a temporary folder;
+  1. generates a fake roster and fake form exports (dev_tools/generators/generate_fake_*.py) in a temporary folder;
   2. imports the roster (only when the instance has none);
   3. for each program that is enabled on the instance, picks applicants whose roster entry verifies, registers and
      verifies a student account for each, and files their application (SABP applications also get banking details).
@@ -51,6 +51,8 @@ try:
     from .credentials import CredentialHandler, DevCredentialNames
 except ImportError:
     from credentials import CredentialHandler, DevCredentialNames
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "generators"))
 
 from generate_fake_agm import MEETING
 from generate_fake_data import DEFAULT_ENCODING, DEFAULT_SEED, load_students
@@ -364,7 +366,7 @@ def pick_applicants(seeder: Seeder, program: str, matched: dict[str, tuple[dict,
 
 
 def generate_fixtures(directory: Path, students: int) -> None:
-    subprocess.run([sys.executable, str(Path(__file__).with_name("generate_fake_data.py")),
+    subprocess.run([sys.executable, str(Path(__file__).parent / "generators/generate_fake_data.py"),
                     "--students", str(students)],
                    check=True, stdout=subprocess.DEVNULL, env={**os.environ, "UTSU_FAKE_OUTPUT_DIR": str(directory)})
 
@@ -396,7 +398,7 @@ def seed(seeder: Seeder, programs: list[str], *, per_program: int, students: int
             except PortalError as exc:
                 if exc.status != 404:
                     raise
-                weights = (ROOT / "data/wfni_weights.csv").read_text()
+                weights = (ROOT / "config/conversion_tables/wfni_weights.csv").read_text()
                 seeder.api.call("PUT", "admin/sap/weights", {"csv": weights}, seeder.admin)
                 say("Saved the default SABP weights.")
 

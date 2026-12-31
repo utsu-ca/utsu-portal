@@ -6,7 +6,6 @@ from __future__ import annotations
 import logging
 import re
 import secrets
-import unicodedata
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
@@ -15,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from core.contracts import MessageRateLimited, PluginManifest, PluginServices, RegistrationContext
 from core.access.permissions import PERM_ELECTIONS_ADMIN, PERM_VOTING_VOTE
+from core.services.content_text import clean_line as _clean_line, clean_text as _clean_text
 from chat.contracts import DiscussionService, TopicKind
 
 from .contracts import MEMBERS, METHODS, THRESHOLDS, VISIBILITIES, BallotSpec, Electorate
@@ -27,7 +27,6 @@ CAST_DRAIN_TIMEOUT = 60  # maximum seconds from closing to wait on unfinished ca
 MAX_OPTIONS = 50
 _NAME = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 _BALLOT_ID = re.compile(r"^[0-9a-f]{16}$")
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _YES_NO = [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}, {"id": "abstain", "label": "Abstain"}]
 log = logging.getLogger(__name__)
 
@@ -52,26 +51,6 @@ MANIFEST = PluginManifest(
 
 class BallotConflict(Exception):
     """The ballot is not in a state that allows this."""
-
-
-def _clean_line(value: object, limit: int, what: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError(f"{what} must be text")
-    text = " ".join(_CONTROL.sub(" ", unicodedata.normalize("NFC", value)).split())
-    if not text:
-        raise ValueError(f"{what} is required")
-    if len(text) > limit:
-        raise ValueError(f"{what} is longer than {limit} characters")
-    return text
-
-
-def _clean_text(value: object, limit: int, what: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError(f"{what} must be text")
-    text = _CONTROL.sub("", unicodedata.normalize("NFC", value.replace("\r\n", "\n").replace("\r", "\n"))).strip()
-    if len(text) > limit:
-        raise ValueError(f"{what} is longer than {limit} characters")
-    return text
 
 
 def _options(method: str, labels: tuple[str, ...] | list[str]) -> list[dict[str, str]]:

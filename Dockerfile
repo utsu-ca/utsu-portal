@@ -18,15 +18,16 @@ COPY src/clubs/frontend ./src/clubs/frontend
 COPY src/sabp/frontend ./src/sabp/frontend
 COPY src/senate/frontend ./src/senate/frontend
 COPY src/voting/frontend ./src/voting/frontend
-COPY data/wfni_weights.csv ./data/wfni_weights.csv
+COPY config/conversion_tables/wfni_weights.csv ./config/conversion_tables/wfni_weights.csv
 COPY web ./web
 # Named so that they are not exported to Vite, which reads PORTAL_FRONTEND_COMPOSITION and PORTAL_FRONTEND_PROGRAMS.
 ARG UI_COMPOSITION=full
 ARG UI_PROGRAMS=
 RUN npm --prefix web run build:core \
+ && npm --prefix web run build \
  && case "${UI_COMPOSITION}" in \
       core-only) cp -r web/.core-dist /repo/served ;; \
-      full) npm --prefix web run build && cp -r src/core/static /repo/served ;; \
+      full) cp -r web/.dist /repo/served ;; \
       selected) PORTAL_FRONTEND_PROGRAMS="${UI_PROGRAMS}" npm --prefix web run build:subset \
                 && cp -r web/.subset-dist /repo/served ;; \
       *) echo "unknown UI_COMPOSITION=${UI_COMPOSITION}" >&2; exit 1 ;; \
@@ -40,6 +41,7 @@ COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 COPY tools ./tools
 COPY --from=frontend /repo/web/.core-dist /tmp/core-dist
+COPY --from=frontend /repo/web/.dist /build/web/.dist
 ARG PORTAL_VERSION=0.2.0
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip install setuptools wheel \

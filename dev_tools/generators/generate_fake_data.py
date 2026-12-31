@@ -1,14 +1,14 @@
 """
 Generate all the fake test data. This is the single entry point; the per-form logic lives in the sibling modules.
 
-    python dev_tools/generate_fake_data.py                          # everything, with the default seeds and sizes
-    python dev_tools/generate_fake_data.py --only senate sabp       # just some of them
-    python dev_tools/generate_fake_data.py --seed 7 --students 5000 --sabp-rows 4000
+    python dev_tools/generators/generate_fake_data.py                          # everything, with the default seeds and sizes
+    python dev_tools/generators/generate_fake_data.py --only senate sabp       # just some of them
+    python dev_tools/generators/generate_fake_data.py --seed 7 --students 5000 --sabp-rows 4000
 
 The files are written to dev_tools/output/ (not committed). These generators remain available for testing and
 comparison with the web application's data processing.
 
-    students  generate_fake_student_data.py  dev_tools/output/fake_uoft_data.csv (from data/seats_senate.csv)
+    students  generate_fake_student_data.py  dev_tools/output/fake_uoft_data.csv (from config/conversion_tables/seats_senate.csv)
     senate    generate_fake_senate.py        dev_tools/output/fake_senator.csv
     sabp      generate_fake_sabp.py          dev_tools/output/fake_sabp.csv
     agm       generate_fake_agm.py           dev_tools/output/fake_agm.csv
@@ -29,7 +29,7 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DEV_TOOLS = ROOT / "dev_tools"
 OUTPUT_DIR = Path(os.environ.get("UTSU_FAKE_OUTPUT_DIR", DEV_TOOLS / "output"))
 UOFT_DATA = OUTPUT_DIR / "fake_uoft_data.csv"
@@ -181,8 +181,8 @@ def load_students(path: Path = UOFT_DATA) -> list[dict]:
 
 
 def load_seats() -> list[dict]:
-    """Rows of data/seats_senate.csv (constituency, division, seats, ...)."""
-    with open(ROOT / "data" / "seats_senate.csv", encoding=DEFAULT_ENCODING) as f:
+    """Rows of config/conversion_tables/seats_senate.csv (constituency, division, seats, ...)."""
+    with open(ROOT / "config/conversion_tables/seats_senate.csv", encoding=DEFAULT_ENCODING) as f:
         # Read all non-comment lines from the CSV file and dbstore them in memory.
         file_lines = [line_in for line_in in f if not line_in.startswith("#")]
         # Parse the lines as CSV rows and keep only non-empty rows.

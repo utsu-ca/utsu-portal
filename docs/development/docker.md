@@ -13,7 +13,7 @@ inside the container; a dedicated Docker volume isolates `web/node_modules` from
 container after changing Python or frontend dependency manifests.
 
 From the container terminal, run `python -m pytest` for backend tests or `npm --prefix web test` for
-frontend tests. `npm --prefix web run build` updates the committed frontend bundle in `src/core/static`.
+frontend tests. `npm --prefix web run build` writes the ignored full frontend bundle to `web/.dist/` for source-development serving.
 
 The editor container does not start the application stack or mount the Docker socket. Run the commands
 below in a **host terminal** to start and manage the existing stack, and open its URLs in the host browser.
@@ -264,7 +264,7 @@ provider; local configuration/YAML checks alone do not verify visual reasoning.
 | `otel-collector` | Receives application OTLP logs, traces and metrics, batches them and forwards to Elasticsearch, Jaeger and Prometheus respectively. | `127.0.0.1:4318` (`PORTAL_OTLP_PORT`, OTLP/HTTP) |
 | `grafana` | Provisioned Prometheus, Jaeger, and Elasticsearch data sources, log-to-trace links, and the **Portal operations** dashboard. First-use credentials are `admin` / `admin`. | `127.0.0.1:3000` (`PORTAL_GRAFANA_PORT`) |
 
-Compose Watch syncs frontend edits into Vite without touching the committed static bundle. Backend source
+Compose Watch syncs frontend edits into Vite without rebuilding a static bundle. Backend source
 changes restart the API container, and dependency-manifest changes rebuild the corresponding image.
 Application logs are sanitized JSON on stderr and exported once through OTLP to Elasticsearch. Container and
 collector diagnostics remain available through **Compose logs**; Kibana, Logstash, Alertmanager, and the

@@ -1,1 +1,0 @@
-../../src/core/mail/templates/historical/agm_rejection.txt

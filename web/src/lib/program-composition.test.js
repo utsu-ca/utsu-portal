@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   assertCompositionOutput,
+  assertOutputOutsideDirectory,
   createProgramContributionModule,
   PROGRAM_DEPENDENCIES,
   PROGRAM_IDS,
@@ -163,6 +164,9 @@ it("keeps every non-full composition away from the full static output", () => {
     .toThrow("cannot write to or overlap the full static output directory");
   expect(() => assertCompositionOutput("full", "/tmp/static", "/tmp/static")).not.toThrow();
   expect(() => assertCompositionOutput("selected", "/tmp/subset", "/tmp/static")).not.toThrow();
+  expect(() => assertOutputOutsideDirectory("/tmp/static/assets", "/tmp/static", "protected")).toThrow("protected");
+  expect(() => assertOutputOutsideDirectory("/tmp", "/tmp/static", "protected")).toThrow("protected");
+  expect(() => assertOutputOutsideDirectory("/tmp/dist", "/tmp/static", "protected")).not.toThrow();
 });
 
 it("builds an external contribution and rejects invalid manifests", () => {

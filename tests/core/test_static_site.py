@@ -1,15 +1,16 @@
-"""The committed front-end build (web/ -> src/core/static) is what the server ships."""
+"""Verify serving of the full source-development frontend bundle."""
 import importlib.util
 import re
 import sys
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from core import create_app
-from core.bootstrap import STATIC
 from core.settings import Settings
 
 PAGES = ["index.html", "checkin.html", "finance.html", "sso.html"]
+FULL_BUNDLE = Path(__file__).resolve().parents[2] / "web/.dist"
 
 
 @pytest.fixture(scope="module")
@@ -37,7 +38,7 @@ def test_the_portal_root_serves_the_app(client):
 def test_lazy_bundle_chunks_are_served(client):
     references = {
         name
-        for script in (STATIC / "assets").glob("*.js")
+        for script in (FULL_BUNDLE / "assets").glob("*.js")
         for name in re.findall(r'["\'](?:assets/|\./)([\w.-]+\.(?:js|css))["\']', script.read_text(encoding="utf-8"))
     }
     assert references
@@ -45,14 +46,30 @@ def test_lazy_bundle_chunks_are_served(client):
         assert client.get(f"/static/assets/{name}").status_code == 200, name
 
 
+def test_source_bundle_is_used_when_packaged_fallback_is_absent(tmp_path, monkeypatch):
+    monkeypatch.setattr("core.bootstrap.STATIC", tmp_path / "missing")
+    monkeypatch.setattr("core.bootstrap.util.find_spec", lambda name: None)
+    client = TestClient(create_app(Settings(secret="s" * 32)))
+    assert client.get("/").text == (FULL_BUNDLE / "index.html").read_text(encoding="utf-8")
+
+
+def test_api_only_does_not_require_a_frontend(tmp_path):
+    client = TestClient(create_app(Settings(secret="s" * 32, api_only=True, static_dir=str(tmp_path / "missing"))))
+    assert client.get("/healthz").status_code == 200
+    assert client.get("/").status_code == 404
+    assert client.get("/sso/authorize").status_code == 404
+
+
 def test_configured_frontend_bundle_is_served(tmp_path, monkeypatch):
     (tmp_path / "index.html").write_text("selected frontend", encoding="utf-8")
+    (tmp_path / "sso.html").write_text("selected SSO", encoding="utf-8")
     (tmp_path / "asset.js").write_text("selected asset", encoding="utf-8")
     monkeypatch.setenv("PORTAL_SECRET", "s" * 32)
     monkeypatch.setenv("PORTAL_STATIC_DIR", str(tmp_path))
     client = TestClient(create_app(Settings.from_env()))
     assert client.get("/").text == "selected frontend"
     assert client.get("/static/asset.js").text == "selected asset"
+    assert client.get("/sso/authorize").text == "selected SSO"
 
 
 def test_installed_full_frontend_is_used_unless_a_bundle_is_configured(tmp_path, monkeypatch):

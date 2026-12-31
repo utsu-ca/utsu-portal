@@ -1,7 +1,4 @@
-"""Rendering for historical, reply-based program correspondence templates.
-
-These are not the live portal's generic account-notification messages.
-"""
+"""Rendering and loading templates for live portal email."""
 
 import html
 import re
@@ -29,8 +26,7 @@ class RenderedMessage:
 @dataclass(frozen=True)
 class Template:
     """
-    A mail-merge template. Placeholders look like {{ field_name }} and are filled from a
-    recipient record (a dict of column name -> value, e.g. a uoft_data row or a verified.csv row).
+    An email template. Placeholders look like {{ field_name }} and are filled from a mapping.
 
     >>> t = Template("demo", "Hi {{ first_name }}", "Dear {{first_name}},")
     >>> t.fields == {"first_name"}
@@ -97,7 +93,7 @@ def parse_template(name: str, raw_text: str, raw_html: str | None = None) -> Tem
 def _template_directory(template_dir: str | Path | Traversable | None) -> Path | Traversable:
     if template_dir is not None:
         return Path(template_dir) if isinstance(template_dir, (str, Path)) else template_dir
-    return files(__package__).joinpath("templates", "historical")
+    return files(__package__).joinpath(*LIVE_TEMPLATE_DIR.split("/"))
 
 
 def list_templates(template_dir: str | Path | Traversable | None = None) -> list[str]:
@@ -107,8 +103,8 @@ def list_templates(template_dir: str | Path | Traversable | None = None) -> list
 
 def load_template(name: str, template_dir: str | Path | Traversable | None = None) -> Template:
     """
-    Load a historical `<name>.txt` template from bundled resources or an explicit source-tree
-    directory, and, if present, its `<name>.html` alternative.
+    Load a live `<name>.txt` template from bundled resources or an explicit directory,
+    and, if present, its `<name>.html` alternative.
     """
     if Path(name).name != name:
         raise TemplateError(f"Invalid template name '{name}'")

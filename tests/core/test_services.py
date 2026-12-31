@@ -1,45 +1,14 @@
-"""Shared services and the AGM models: doctests plus the behaviour the portal relies on."""
+"""Shared services and roster behavior used by the portal."""
 import doctest
 
 import pytest
 
-from agm import models as agm
-from core.services import selection, text
+from core.services import text
 
 
-@pytest.mark.parametrize("module", [text, selection, agm])
-def test_doctests(module):
-    result = doctest.testmod(module)
+def test_text_doctests():
+    result = doctest.testmod(text)
     assert result.attempted > 0 and result.failed == 0
-
-
-def _row(uuid, status, ts, email="a@mail.utoronto.ca", **extra):
-    return {"uuid": uuid, "status": status, "submitted_at": ts, "email": email, **extra}
-
-
-def test_newest_verified_wins_and_unverified_is_non_binding():
-    rows = [_row("old", "verified", "2026-01-01T00:00:00"), _row("new", "unverified", "2026-02-01T00:00:00")]
-    current, changes = selection.select_current(rows)
-    assert [r["uuid"] for r in current] == ["old"] and changes == {"new": "non_binding"}
-
-
-def test_newer_verified_supersedes_and_final_wins():
-    rows = [_row("a", "verified", "2026-01-01T00:00:00"), _row("b", "verified", "2026-02-01T00:00:00")]
-    assert selection.select_current(rows)[1] == {"a": "superseded"}
-    rows = [_row("a", "verified", "2026-01-01T00:00:00", final=True), _row("b", "verified", "2026-02-01T00:00:00")]
-    assert selection.select_current(rows)[1] == {"b": "not_considered"}
-
-
-def test_one_person_per_email_other_people_unaffected():
-    rows = [_row("a", "verified", "2026-01-01T00:00:00"), _row("b", "verified", "2026-02-01T00:00:00", email="b@x.ca")]
-    assert selection.select_current(rows)[1] == {}
-
-
-def test_rsvp_flags_and_determinism():
-    row = {"first_name": "Ann", "last_name": "Lee", "email": "ann@gmail.com", "submitted_at": "2026-09-01T10:00:00"}
-    a, b = agm.build_rsvp(dict(row)), agm.build_rsvp(dict(row))
-    assert a["uuid"] == b["uuid"]
-    assert set(a["flags"].split(";")) == {"no_data_confirmation", "personal_email"}
 
 
 def _roster_csv(*rows):

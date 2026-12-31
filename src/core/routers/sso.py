@@ -260,9 +260,12 @@ class SSOModule:
             return {"keys": [provider.jwk] if provider.jwk is not None else []}
 
         @r.get("/sso/authorize", include_in_schema=False)
-        def authorize_page():
+        def authorize_page(request: Request):
             """Browser entry point used by relying parties; the page completes the flow with the portal session."""
-            return FileResponse(__file__.rsplit("routers", 1)[0] + "static/sso.html")
+            static_dir = getattr(request.app.state, "static_dir", None)
+            if static_dir is None or not (static_dir / "sso.html").is_file():
+                raise HTTPException(404, "SSO frontend is unavailable")
+            return FileResponse(static_dir / "sso.html")
 
         @r.post("/api/sso/authorize")
         def authorize(b: AuthorizeIn, a: dict = verified):

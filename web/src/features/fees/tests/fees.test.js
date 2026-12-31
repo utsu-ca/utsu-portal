@@ -1,13 +1,14 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import RefundBanking from "../components/RefundBanking.svelte";
 import FeeOptOutView from "../views/FeeOptOutView.svelte";
 import FeeRefundsView from "../views/FeeRefundsView.svelte";
 import { formatCents, parseDollars } from "../lib/money.js";
 
-vi.mock("../../../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), apiAllPages: vi.fn() }));
-import { api, apiAllPages } from "../../../lib/api.js";
+vi.mock("../../../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), apiAllPages: vi.fn(), downloadReport: vi.fn() }));
+import { api, apiAllPages, downloadReport } from "../../../lib/api.js";
 
-afterEach(() => { cleanup(); api.mockReset(); apiAllPages.mockReset(); });
+afterEach(() => { cleanup(); api.mockReset(); apiAllPages.mockReset(); downloadReport.mockReset(); vi.restoreAllMocks(); });
 
 const fee = { id: "f1", name: "Radio levy", description: "", amount_cents: 1000, refundable: true, request: null };
 const offer = (banking_status = "not_submitted") => ({
@@ -69,4 +70,40 @@ it("lets finance flag incorrect banking and holds the payout until it is verifie
   expect(api).toHaveBeenCalledWith("/finance/fees/refunds/fall%3A2027%3Af1%3Aann/banking/reverify", { method: "POST" });
   expect(screen.queryByRole("button", { name: "Mark payout sent" })).toBeNull();
   expect(screen.getByRole("button", { name: "Send the banking link again" })).toBeInTheDocument();
+});
+
+it("reviews refund banking with encoded paths, eligibility and confirmation", async () => {
+  const item = { id: "a/b:c", name: "Ann", status: "refund_approved", banking_status: "reverify_received" };
+  const onchange = vi.fn();
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+  api.mockResolvedValue({ active: { institution_number: "001", transit_number: "12345", account_number: "111" },
+    pending: { institution_number: "002", transit_number: "54321", account_number: "222" }, revision: 7 });
+  const { rerender } = render(RefundBanking, { item, onchange });
+  await fireEvent.click(screen.getByRole("button", { name: "Review new banking details" }));
+  expect(await screen.findByText("222")).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Download void cheque (PDF)" }));
+  expect(downloadReport).toHaveBeenCalledWith("/finance/fees/refunds/a%2Fb%3Ac/banking/cheque", "void-cheque.pdf");
+  await fireEvent.click(screen.getByRole("button", { name: "Accept new details" }));
+  expect(confirm).toHaveBeenCalledWith("Replace the banking details on file with the new details?");
+  expect(api).toHaveBeenCalledTimes(1);
+  confirm.mockReturnValue(true);
+  await fireEvent.click(screen.getByRole("button", { name: "Accept new details" }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/finance/fees/refunds/a%2Fb%3Ac/banking/accept", {
+    method: "POST", body: { confirm: true, revision: 7 },
+  }));
+  expect(onchange).toHaveBeenCalled();
+  await rerender({ item: { ...item, status: "paid", banking_status: "on_file" } });
+  expect(screen.getByRole("button", { name: "Show banking details" })).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Banking details are incorrect" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Review new banking details" })).not.toBeInTheDocument();
+});
+
+it("clears displayed refund banking details after requesting verification", async () => {
+  api.mockResolvedValueOnce({ institution_number: "001", transit_number: "12345", account_number: "999" }).mockResolvedValueOnce({});
+  render(RefundBanking, { item: { id: "r1", status: "refund_requested", banking_status: "on_file" } });
+  await fireEvent.click(screen.getByRole("button", { name: "Show banking details" }));
+  expect(await screen.findByText(/account 999/)).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Banking details are incorrect" }));
+  expect(await screen.findByText(/The member was emailed a link/)).toBeInTheDocument();
+  expect(screen.queryByText(/account 999/)).not.toBeInTheDocument();
 });

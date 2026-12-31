@@ -85,22 +85,20 @@ def test_file_worker_entrypoints_accept_help(tmp_path, module):
                    capture_output=True, text=True)
 
 
-def test_batch_modules_do_not_require_portal_dependencies(tmp_path):
-    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
-    subprocess.run(
-        [sys.executable, "-S", "-c",
-         "import agm.program, sabp.program, "
-         "senate.program, core.mail, core.dataio; "
-         "import sys; assert 'fastapi' not in sys.modules"],
-        cwd=tmp_path, env=env, check=True,
-    )
+@pytest.mark.parametrize("module", [
+    "agm.program", "sabp.program", "senate.program", "sabp.export_banking", "sabp.merge_docx",
+    "core.pipeline.selection", "core.pipeline.verification",
+])
+def test_retired_batch_modules_are_unavailable(module):
+    with pytest.raises(ModuleNotFoundError):
+        importlib.import_module(module)
 
 
 @pytest.mark.parametrize(("statement", "forbidden"), [
     ("from core.authsvc import create_auth_app",
      ("core.app", "agm.", "sabp.", "senate.")),
     ("from core import create_app",
-     ("core.pipeline", "sabp.program", "senate.program", "agm.program")),
+     ("agm.", "sabp.", "senate.")),
 ])
 def test_composition_imports_stay_within_their_boundary(tmp_path, statement, forbidden):
     env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
@@ -113,19 +111,14 @@ def test_composition_imports_stay_within_their_boundary(tmp_path, statement, for
     )
 
 
-def test_packaged_program_schemas_and_portal_assets():
+def test_packaged_program_forms_and_portal_resources():
     for package, filename in (
-        ("agm", "schema.sql"),
-        ("sabp", "schema.sql"),
-        ("senate", "schema.sql"),
         ("agm", "forms/agm_rsvp.yaml"),
         ("senate", "forms/senate_application.yaml"),
         ("sabp", "forms/student_aid_bursary.yaml"),
         ("core.mail", "templates/live/verification_code.txt"),
         ("core", "plugin_manifests/builtin.json"),
         ("core", "plugin_manifests/protection.json"),
-        ("core", "static/index.html"),
-        ("core", "static/finance.html"),
         ("branding", "theme.json"),
         ("branding", "logo.svg"),
     ):
@@ -153,32 +146,6 @@ def isolated_core(tmp_path):
     shutil.copytree(ROOT / "src/core", site / "core",
                     ignore=shutil.ignore_patterns("frontend", "static", "__pycache__"))
     return site
-
-
-def test_schema_discovery_uses_canonical_program_package(tmp_path):
-    site = isolated_core(tmp_path)
-    package = tmp_path / "agm"
-    package.mkdir()
-    (package / "__init__.py").write_text("", encoding="utf-8")
-    (package / "schema.sql").write_text("CREATE TABLE example (id TEXT);", encoding="utf-8")
-    subprocess.run(
-        [sys.executable, "-I", "-S", "-c",
-         "import sys; sys.path[:0] = sys.argv[1:]; "
-         "from pathlib import Path; from core.resources import schema_dirs; "
-         "assert schema_dirs('agm') == [Path(sys.argv[1]) / 'agm']",
-         str(tmp_path), str(site)],
-        cwd=tmp_path, check=True,
-    )
-    (package / "__init__.py").write_text("raise RuntimeError('broken program package')", encoding="utf-8")
-    result = subprocess.run(
-        [sys.executable, "-I", "-S", "-c",
-         "import sys; sys.path[:0] = sys.argv[1:]; "
-         "from core.resources import schema_dirs; schema_dirs('agm')",
-         str(tmp_path), str(site)],
-        cwd=tmp_path, capture_output=True, text=True,
-    )
-    assert result.returncode != 0
-    assert "broken program package" in result.stderr
 
 
 @pytest.mark.parametrize("api_only", [True, False])

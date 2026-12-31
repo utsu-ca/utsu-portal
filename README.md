@@ -5,10 +5,10 @@ the Student Aid Bursary Program (SABP). The former `utsu_portal`, `utsu_programs
 packages have moved under `core` (itself renamed from `utsu_core`; the distribution is still `utsu-core`).
 Update external imports accordingly.
 
-**Migration is in progress.** The web workflows do not yet replace all historical processing. The entire SABP
-program is experimental; bulk historical application migration and payment reconciliation/EFT export are not
-implemented. Do not rely on the current system for a production aid cycle.
-The [production docs](docs/production/Home.md) contain historical batch documentation.
+**Migration is in progress.** The historical CSV/SQLite batch processors have been removed; the live portal does
+not replace every former workflow. The entire SABP program is experimental; bulk historical application migration
+and payment reconciliation/EFT export are not implemented. Do not rely on the current system for a production aid cycle.
+The [production docs](docs/production/Home.md) include archived batch documentation for reference only.
 
 ## Local development
 
@@ -92,8 +92,7 @@ notice. SMTP must be configured. This is individual messaging, not the historica
 
 - `src/core/app.py` assembles the portal; `bootstrap.py` constructs shared application infrastructure without
   importing program routers. A module's optional `configure(ctx)` runs before any module's routers are assembled.
-- `src/{agm,senate,sabp,clubs,chat,voting}/` contains the program implementations. Import these packages directly.
-  Historical CSV/SQLite processors remain available but are not loaded by live application assembly.
+- `src/{agm,senate,sabp,clubs,chat,voting}/` contains the live program implementations. Import these packages directly.
 - `src/core/modules/` and `src/core/services/` contain shared web modules and services.
 - `src/core/audit/` groups the audit log, anchoring and maintenance; `src/core/security/` groups security helpers
   and storage-protection declarations.
@@ -101,21 +100,18 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   plug-in discovery and runtime adapters.
 - `src/core/dbstore` contains the storage interface, backends, and encrypted wrapper. Upload services live in
   `src/core/services/uploads/`, with file maintenance workers in `src/core/filesvc/`.
-- `src/core/pipeline/` groups historical processing, roster verification and selection.
-- `src/{agm,senate,sabp}/forms/` contains owner-contributed form definitions;
-  `src/core/static/` contains the built web client.
-- Set `PORTAL_STATIC_DIR` to serve a separately built frontend bundle instead of the committed full-portal client.
-  The directory must contain `index.html`; select a bundle matching the enabled backend programs.
-- `src/core/mail/` groups live mail delivery with the historical mail tooling.
-  `src/core/mail/transport.py` owns SMTP delivery for both historical tooling and the live `Mailer` interface.
-  Bundled reply-based correspondence lives in `src/core/mail/templates/historical/` and loads from installed
-  package resources, not the working directory. Live generic notices keep their separate content and confirmation flow.
-- `web/` contains the shared frontend source and build tooling; its full build is written to `src/core/static/`.
+- `src/{agm,senate,sabp}/forms/` contains owner-contributed form definitions. Frontend build outputs are ignored
+  under `web/`; run `npm run build` there to build the full portal into `web/.dist/` for source development.
+- Set `PORTAL_STATIC_DIR` to serve a different built frontend bundle. The directory must contain `index.html`;
+  select a bundle matching the enabled backend programs. Installed core wheels retain a core-only fallback.
+- `src/core/mail/` contains live mail delivery and SMTP transport. Generic notices have their own content and
+  confirmation flow; the historical bulk campaign tooling is no longer included.
+- `web/` contains the shared frontend source and build tooling; its full build is written to `web/.dist/`.
   `web/src/features/` groups AGM, clubs, discussion, SABP, Senate and voting code and tests. Session, layout,
   navigation, generic forms, banking status and the live thread panel remain shared; banking status does not block
   general session startup.
-- `dev_tools/generate_fake_*.py` generates synthetic historical-form and roster data for testing. Run
-  `python dev_tools/generate_fake_data.py` or use `--help` for generator options. Generated exports are not direct
+- `dev_tools/generators/generate_fake_*.py` generates synthetic form and roster data for testing. Run
+  `python dev_tools/generators/generate_fake_data.py` or use `--help` for generator options. Generated exports are not direct
   portal-import files; some required portal fields have no historical equivalent.
 - `dev_tools/mail_sink.py` is a local mail catcher (standard library only). The Docker dev stack starts it
   automatically. When running it separately with `python dev_tools/mail_sink.py`, point SMTP at `smtp://127.0.0.1:1025` and read sign-in codes and notices at
@@ -141,7 +137,7 @@ The former compatibility imports and worker commands have been removed. Update e
 | `core.modules.clubs` | `clubs.module` |
 | `core.anchor`, `core.maintenance`, `core.protection` | `core.audit.anchor`, `core.audit.maintenance`, `core.security.protection` |
 | `core.mailer` | `core.mail.live` |
-| `core.importing_data`, `core.integrity`, `core.selection`, `core.spec`, `core.verification` | `core.pipeline.importing_data`, `.integrity`, `.selection`, `.specifications`, `.verification`, respectively |
+| `core.importing_data`, `core.integrity`, `core.selection`, `core.spec`, `core.verification`, `core.pipeline` | Removed historical batch processing; live roster operations use `core.services.roster` |
 | `core.crypto` | `core.store.crypto` |
 | `core.identity`, `core.permissions`, `core.role_catalogue` | `core.access.identity`, `.permissions`, `.role_catalogue`, respectively |
 | `core.plugin_host`, `core.plugin_runtime` | `core.plugins.host`, `core.plugins.runtime` |
@@ -151,10 +147,13 @@ The former compatibility imports and worker commands have been removed. Update e
 The unused `core.authsvc.rbac` and `core.authsvc.audit_compliance` modules were also removed; their historical
 examples are not part of the current authorization or audit implementation.
 
+Before running tests that start the source portal with its UI, run `npm ci && npm run build` in `web/`.
 Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `pyproject.toml`). Live checks
 are opt-in; see [dev_tools/integration](dev_tools/integration/README.md) for object storage and observability.
-Some integration tests additionally require Node.js. Install only the extras needed for the deployment;
-see `pyproject.toml` for database, authentication and observability extras.
+Some integration tests require Node.js. Building a wheel or source distribution from a checkout also requires
+Node.js and `npm ci` in `web/` for the core-only frontend fallback; an existing source distribution includes that
+fallback. Install only the extras needed for the deployment; see `pyproject.toml` for database, authentication and
+observability extras.
 To collect coverage, run `python -m pytest --cov --cov-report=term-missing`. Add `--cov-report=xml` or
 `--cov-report=html` to write a file report.
 

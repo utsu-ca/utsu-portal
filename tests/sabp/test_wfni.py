@@ -1,40 +1,15 @@
-﻿import json
-import shutil
 from pathlib import Path
 
 import pytest
 
-from test_sap import LC_ROW, form_csv, students_db
-from sabp import program as sap, wfni
-from core.dataio.utils import absfile
+from sabp import wfni
 
-DEFAULT = Path(absfile(wfni.WEIGHTS_FILE))
+DEFAULT = Path(__file__).resolve().parents[2] / "config/conversion_tables/wfni_weights.csv"
 
 
 def test_default_weights_match_the_policy_scale():
-    w = wfni.current_weights()
-    assert (w.max_score, w.high_threshold) == (33, 17)  # the values that used to be hard-coded
-
-
-def test_configured_weights_path_is_used_and_missing_configuration_fails(tmp_path, monkeypatch):
-    path = tmp_path / "weights.csv"
-    path.write_text(
-        DEFAULT.read_text(encoding="utf-8").replace("living_situation,Unsheltered,6", "living_situation,Unsheltered,16"),
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("SABP_WFNI_WEIGHTS_FILE", str(path))
-    assert wfni.current_weights().max_score == 43
-    assert wfni.current_weights(DEFAULT).max_score == 33
-    monkeypatch.setenv("SABP_WFNI_WEIGHTS_FILE", str(tmp_path / "missing.csv"))
-    with pytest.raises(FileNotFoundError, match="WFNI weights file not found"):
-        wfni.current_weights()
-    path.write_text("invalid", encoding="utf-8")
-    monkeypatch.setenv("SABP_WFNI_WEIGHTS_FILE", str(path))
-    with pytest.raises(wfni.WeightsError, match="header"):
-        wfni.current_weights()
-    monkeypatch.setenv("SABP_WFNI_WEIGHTS_FILE", "")
-    with pytest.raises(wfni.WeightsError, match="path must not be empty"):
-        wfni.current_weights()
+    w = wfni.parse_weights(DEFAULT.read_text(encoding="utf-8"))
+    assert (w.max_score, w.high_threshold) == (33, 17)
 
 
 # Every option as the form words it, with the points the policy table gives it.
@@ -57,7 +32,8 @@ FORM_OPTIONS = [
 
 @pytest.mark.parametrize("field, answer, points", FORM_OPTIONS)
 def test_every_form_option_scores_as_the_policy_table_says(field, answer, points):
-    assert wfni.points_for(wfni.current_weights().tables[field], answer) == points
+    weights = wfni.parse_weights(DEFAULT.read_text(encoding="utf-8"))
+    assert wfni.points_for(weights.tables[field], answer) == points
 
 
 @pytest.mark.parametrize("edit, message", [
@@ -76,36 +52,3 @@ def test_thresholds_follow_the_weights():
     text = DEFAULT.read_text(encoding="utf-8").replace("living_situation,Unsheltered,6", "living_situation,Unsheltered,16")
     w = wfni.parse_weights(text)
     assert (w.max_score, w.high_threshold) == (43, 22)
-
-
-@pytest.fixture
-def weights_file(tmp_path, monkeypatch):
-    path = tmp_path / "weights.csv"
-    shutil.copy(DEFAULT, path)
-    monkeypatch.setattr(wfni, "WEIGHTS_FILE", str(path))
-    return path
-
-
-def test_editing_the_weights_file_changes_the_next_run(tmp_path, weights_file):
-    conn = students_db(("Ann", "Lee", 3161))
-    form = form_csv(tmp_path / "sabp.csv", [LC_ROW])
-    out = tmp_path / "out"
-
-    first = sap.process_sap(form, conn, output_dir=out)
-    assert first["verified"][0]["wfni"] == 17
-    sha = json.loads((out / "sap_run.json").read_text())["wfni_weights_sha256"]
-
-    weights_file.write_text(weights_file.read_text(encoding="utf-8").replace(
-        "liquidity,$0 to $500,3", "liquidity,$0 to $500,10"), encoding="utf-8")
-    second = sap.process_sap(form, conn, output_dir=out)  # same export: the weights are applied again
-    assert second["verified"][0]["wfni"] == 24
-    assert conn.execute("SELECT wfni FROM student_aid").fetchone() == (24,)
-    assert json.loads((out / "sap_run.json").read_text())["wfni_weights_sha256"] != sha
-
-
-def test_reworded_option_is_flagged_not_scored_silently(tmp_path, weights_file):
-    weights_file.write_text(weights_file.read_text(encoding="utf-8").replace(
-        "external_supports,No,1", "external_supports,Nope,1"), encoding="utf-8")
-    app = sap.build_application({k.lower(): v for k, v in {
-        "living_situation": "Stably Housed", "external_supports": "No"}.items()})
-    assert "wfni_incomplete" in app["flags"]

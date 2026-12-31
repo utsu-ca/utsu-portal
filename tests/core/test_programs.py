@@ -1,28 +1,10 @@
 import ast
-import sqlite3
 from importlib.util import resolve_name
 from pathlib import Path
 
 import pytest
 
-from core.pipeline.specifications import ProgramSpec
-from agm.program import SPEC as AGM_SPEC
-from sabp.program import SPEC as SAP_SPEC
-from senate.program import SPEC as SENATE_SPEC
-
 SRC = Path(__file__).resolve().parents[2] / "src"
-SPECS = [SENATE_SPEC, SAP_SPEC, AGM_SPEC]
-
-
-@pytest.mark.parametrize("spec", SPECS, ids=lambda s: s.slug)
-def test_a_spec_describes_its_table(spec: ProgramSpec):
-    conn = sqlite3.connect(":memory:")
-    conn.executescript(spec.schema_text)
-    assert conn.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (spec.table,)).fetchone()
-    if spec.insert:  # what a rebuild saves must fit the table
-        row = {c: None for c in ("uuid", "student_uuid", "uoft_uuid", "verification_level", "match_method", "reason",
-                                 "submission_ts", "meeting_preference", "contact_ok", "flags", "delegated")}
-        conn.execute(spec.insert, {**row, "status": "unverified"})
 
 
 def imported_packages(package: str, recursive: bool = True) -> set[str]:
@@ -56,25 +38,23 @@ def test_a_program_depends_on_the_core_and_not_on_the_other_programs(program):
     assert_no_imports(imported_packages(program), others | {"core.mail"})
 
 
-def test_shared_processing_engine_does_not_import_programs():
-    programs = {"senate", "sabp", "agm"}
-    assert_no_imports(imported_packages("core", recursive=False), programs)
-    assert_no_imports(imported_packages("core/pipeline"), programs | {"core.mail"})
+def test_core_entrypoints_do_not_import_programs():
+    assert_no_imports(imported_packages("core", recursive=False), {"senate", "sabp", "agm"})
 
 
 def test_program_boundary_allows_own_submodules(tmp_path, monkeypatch):
     monkeypatch.setitem(globals(), "SRC", tmp_path)
     package = tmp_path / "agm"
     package.mkdir()
-    (package / "program.py").write_text("import agm.models\n", encoding="utf-8")
+    (package / "module.py").write_text("import agm.state\n", encoding="utf-8")
     test_a_program_depends_on_the_core_and_not_on_the_other_programs("agm")
 
 
-@pytest.mark.parametrize("statement", ["import agm", "from core import mail", "from .. import mail"])
-def test_shared_processing_boundary_rejects_imports_in_pipeline(tmp_path, monkeypatch, statement):
+@pytest.mark.parametrize("statement", ["import agm", "import sabp", "import senate"])
+def test_core_boundary_rejects_program_imports(tmp_path, monkeypatch, statement):
     monkeypatch.setitem(globals(), "SRC", tmp_path)
-    pipeline = tmp_path / "core" / "pipeline"
-    pipeline.mkdir(parents=True)
-    (pipeline / "selection.py").write_text(statement + "\n", encoding="utf-8")
+    core = tmp_path / "core"
+    core.mkdir()
+    (core / "app.py").write_text(statement + "\n", encoding="utf-8")
     with pytest.raises(AssertionError):
-        test_shared_processing_engine_does_not_import_programs()
+        test_core_entrypoints_do_not_import_programs()

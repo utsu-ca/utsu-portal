@@ -1,4 +1,4 @@
-"""Text cleaning, email normalisation and typed ids (ported from core.dataio.utils)."""
+"""Text cleaning, email normalisation and typed ids."""
 from __future__ import annotations
 
 import hashlib

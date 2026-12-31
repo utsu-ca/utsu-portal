@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import re
 import secrets
-import unicodedata
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
@@ -22,6 +21,7 @@ from core.contracts import (
 )
 from core.access.permissions import PERM_DISCUSSION_MODERATE, PERM_DISCUSSION_PARTICIPATE
 from core.pagination import PageOrder, paginate_page, paginate_store
+from core.services.content_text import clean_line, clean_text
 
 from .contracts import AUDIENCES, DEFAULT_KIND, THREAD_TYPE, Audience, TopicKind
 
@@ -29,7 +29,6 @@ MAX_POST = 8000
 _BOARD_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,47}$")
 _KIND_ID = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 _TOPIC_ID = re.compile(r"^[0-9a-f]{16}$")
-_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 MANIFEST = PluginManifest(
     id="discussion",
@@ -42,27 +41,6 @@ MANIFEST = PluginManifest(
 
 class AlreadyExists(Exception):
     """The record already exists."""
-
-
-def clean_line(value: object, limit: int, what: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError(f"{what} must be text")
-    text = " ".join(_CONTROL.sub(" ", unicodedata.normalize("NFC", value)).split())
-    if not text:
-        raise ValueError(f"{what} is required")
-    if len(text) > limit:
-        raise ValueError(f"{what} is longer than {limit} characters")
-    return text
-
-
-def clean_text(value: object, limit: int, what: str) -> str:
-    if not isinstance(value, str):
-        raise ValueError(f"{what} must be text")
-    text = unicodedata.normalize("NFC", value.replace("\r\n", "\n").replace("\r", "\n"))
-    text = _CONTROL.sub("", text).strip()
-    if len(text) > limit:
-        raise ValueError(f"{what} is longer than {limit} characters")
-    return text
 
 
 def _board_public(board: Mapping[str, Any]) -> dict[str, Any]:

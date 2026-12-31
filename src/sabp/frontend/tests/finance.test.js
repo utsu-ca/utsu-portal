@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
 import Finance from "../views/Finance.svelte";
+import BankingControls from "../components/BankingControls.svelte";
 
-vi.mock("@utsu/portal", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), downloadReport: vi.fn() }));
+vi.mock("../../../../web/src/lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), downloadReport: vi.fn() }));
 import { api, downloadReport } from "@utsu/portal";
 
 const ada = { uuid: "u-ada", name: "Ada Lovelace", status: "on_file", approved: true, awarded_amount: 750, request_expires: null, has_cheque: false };
@@ -139,6 +140,7 @@ describe("finance portal", () => {
 
     await fireEvent.click(bobCard.getByRole("button", { name: "Review new details" }));
     expect(await bobCard.findByText("999888")).toBeInTheDocument();
+    expect(bobCard.getByText("Void cheque: PDF, 2 KB, SHA-256 abcdef012345…")).toBeInTheDocument();
     await fireEvent.click(bobCard.getByRole("button", { name: "Download void cheque (PDF)" }));
     expect(downloadReport).toHaveBeenCalledWith("/finance/sap/banking/u-bob/cheque", "void-cheque.pdf");
 
@@ -155,4 +157,40 @@ describe("finance portal", () => {
     expect(screen.queryByRole("heading", { name: "Ada Lovelace" })).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Bob Test" })).toBeInTheDocument();
   });
+});
+
+it("keeps optional SABP destruction and status-dependent controls", async () => {
+  const paths = { details: "/admin/banking", flag: "/admin/reverify", pending: "/admin/pending",
+    cheque: "/admin/cheque", accept: "/admin/accept", destroy: true };
+  const onchange = vi.fn();
+  api.mockResolvedValue({ institution_number: "001", transit_number: "12345", account_number: "999" });
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const { rerender } = render(BankingControls, { paths, onchange });
+  expect(screen.getByRole("button", { name: "Banking failed validation" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Review new details" })).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "View banking details" }));
+  expect(await screen.findByText("999")).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Destroy banking details" }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith("/admin/banking", { method: "DELETE", body: { confirm: true } }));
+  expect(onchange).toHaveBeenCalled();
+  expect(screen.queryByText("999")).not.toBeInTheDocument();
+  expect(screen.getByText("Banking details removed from the active store.")).toBeInTheDocument();
+  await rerender({ paths: { ...paths, destroy: false }, status: "reverify_received" });
+  expect(screen.queryByRole("button", { name: "Destroy banking details" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Banking failed validation" })).not.toBeInTheDocument();
+  await rerender({ paths, status: "destroyed" });
+  expect(screen.queryByRole("button", { name: "View banking details" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Review new details" })).not.toBeInTheDocument();
+});
+
+it("retains viewed SABP details after sending a verification request", async () => {
+  const paths = { details: "/sap/banking", flag: "/sap/reverify", pending: "/sap/pending",
+    cheque: "/sap/cheque", accept: "/sap/accept" };
+  api.mockResolvedValueOnce({ institution_number: "001", transit_number: "12345", account_number: "999" }).mockResolvedValueOnce({});
+  render(BankingControls, { paths, status: "on_file" });
+  await fireEvent.click(screen.getByRole("button", { name: "View banking details" }));
+  expect(await screen.findByText("999")).toBeInTheDocument();
+  await fireEvent.click(screen.getByRole("button", { name: "Banking failed validation" }));
+  expect(await screen.findByText(/The applicant was emailed a link/)).toBeInTheDocument();
+  expect(screen.getByText("999")).toBeInTheDocument();
 });

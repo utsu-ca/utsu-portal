@@ -1,18 +1,9 @@
 """Unusual Unicode in names, numbers, emails and files must neither crash the program nor cause false mismatches."""
-import csv
-import logging
-
 import pytest
 
-from test_agm import students_db
-from test_sap import LC_ROW, form_csv as sap_form
-from test_identity import run_senate, senate_file, write_rows
-from core.pipeline import verification
-from sabp import program as sap
 from core.mail.recipients import valid_email
-from core.dataio.csv_safe import open_csv, read_cell, read_text
-from core.dataio.parsing_utils import get_trunc_id
-from core.dataio.utils import clean_text, identity_key, normalize_case, student_uuid_for
+from core.services.roster import get_trunc_id
+from core.services.text import clean_text, identity_key, normalize_case, student_uuid_for
 
 # (what was typed, what it should become): everything is folded to plain ASCII
 NAMES = [
@@ -85,82 +76,10 @@ def test_ids_are_the_same_for_text_that_looks_the_same():
     assert identity_key("\u200b", "", "Ann") == "ann"  # an email that is only invisible counts as missing
 
 
-def test_names_with_no_ascii_letters_get_their_own_ids_and_cannot_be_verified(tmp_path):
-    # two different students whose names are entirely in another script must not be treated as one person
+def test_names_with_no_ascii_letters_get_distinct_ids():
     assert identity_key(full_name="\u674e\u660e") != identity_key(full_name="\u738b\u82b3")
     assert student_uuid_for(full_name="\u674e\u660e") != student_uuid_for(full_name="\u738b\u82b3")
-    conn = students_db(("Ann", "Lee", 3161))
-    form = senate_file(tmp_path / "s.csv", [("2026/10/01 9:00:00 a.m. AST", "\u674e\u660e", "", ""),
-                                            ("2026/10/01 9:05:00 a.m. AST", "\u738b\u82b3", "", "")], with_id=False)
-    r = run_senate(form, conn, tmp_path)
-    assert r["verified"] == [] and len(r["unverified"]) == 2  # both are kept, neither replaced the other
-    matches = verification.match_students([{"full_name": "\u674e\u660e"}], conn.cursor())
-    assert matches[0].reason.startswith("name has no plain letters")
 
 
 def test_addresses_with_invisible_characters_are_not_valid():
     assert not valid_email("ann\u200b@x.ca") and not valid_email("\ufeffann@x.ca") and valid_email("jos\u00e9@x.ca")
-
-
-# ---- end to end ---------------------------------------------------------------------------------------------
-
-def test_a_name_typed_oddly_still_matches_the_roster(tmp_path):
-    conn = students_db(("Jose", "Garcia", 3971), ("Dario", "O'Neil-Smith", 1111))  # the roster is stored as ASCII
-    form = senate_file(tmp_path / "s.csv", [
-        ("2026/10/01 9:00:00 a.m. AST", "Jose\u0301\u200b GARC\u00cdA", "\uff11\uff10\uff10\uff16\uff16\uff13\uff19\uff17\uff11\uff15",
-         "jose@x.ca"),
-        ("2026/10/01 9:05:00 a.m. AST", "Dar\u00edo O\u2019Neil\u2013Smith", "1000011119\u200b", "dario@x.ca")])
-    r = run_senate(form, conn, tmp_path)
-    assert [a["verification_level"] for a in r["verified"]] == [3, 3] and r["unverified"] == []
-
-
-
-
-
-def test_emoji_and_right_to_left_text_in_a_statement_are_written_and_read_back(tmp_path):
-    conn = students_db(("Ann", "Lee", 3161))
-    statement = "Rent is due \U0001f605 \u0645\u0631\u062d\u0628\u0627 \u202eevil\u202c \u0000 end"
-    form = sap_form(tmp_path / "f.csv", [{**LC_ROW, "LC General Statement": statement}])
-    out = tmp_path / "out"
-    sap.process_sap(form, conn, output_dir=out)
-    sheet = next((out / "sap_batches").glob("batch_*.csv"))
-    rows = list(csv.DictReader(open(sheet, encoding="utf-8-sig")))
-    assert "\U0001f605" in rows[0]["general_statement"] and "\u0645\u0631\u062d\u0628\u0627" in rows[0]["general_statement"]
-
-
-# ---- files saved by spreadsheet programs --------------------------------------------------------------------
-
-def test_a_file_saved_as_excels_plain_csv_is_read_not_rejected(tmp_path, caplog):
-    path = tmp_path / "r.csv"
-    path.write_bytes("email,full_name\r\nj@x.ca,Jos\u00e9 Garc\u00eda\r\n".encode("cp1252"))
-    with caplog.at_level(logging.WARNING):
-        with open_csv(path) as f:
-            rows = [{k: read_cell((v or "").strip()) for k, v in r.items() if k} for r in csv.DictReader(f)]
-        assert rows == [{"email": "j@x.ca", "full_name": "Jos\u00e9 Garc\u00eda"}]
-    assert "Windows-1252" in caplog.text
-
-
-@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig", "utf-16"])
-def test_utf8_and_utf16_files_are_read(tmp_path, encoding):
-    path = tmp_path / "r.csv"
-    path.write_bytes("email,full_name\r\nj@x.ca,Jos\u00e9 \u674e\r\n".encode(encoding))
-    with open_csv(path) as f:
-        rows = [{k: read_cell((v or "").strip()) for k, v in r.items() if k} for r in csv.DictReader(f)]
-    assert rows == [{"email": "j@x.ca", "full_name": "Jos\u00e9 \u674e"}]
-
-
-def test_bytes_that_are_not_text_do_not_stop_the_run(tmp_path):
-    path = tmp_path / "r.csv"
-    path.write_bytes(b"email,note\r\nj@x.ca,caf\xe9 \x81\x8d bad\r\n")
-    text = read_text(path)
-    assert "j@x.ca" in text and "\ud800" not in text
-    assert list(csv.reader(open_csv(path)))[1][0] == "j@x.ca"
-
-
-def test_an_excel_resaved_decisions_sheet_is_still_recorded(tmp_path):
-    conn = students_db(("Ann", "Lee", 3161))
-    sap.process_sap(sap_form(tmp_path / "f.csv", [LC_ROW]), conn, output_dir=tmp_path / "out")
-    (uuid,) = conn.execute("SELECT uuid FROM student_aid").fetchone()
-    path = tmp_path / "decisions.csv"
-    path.write_bytes(f"uuid,decision,awarded_amount,notes\r\n{uuid},approved,650,caf\u00e9\r\n".encode("cp1252"))
-    assert sap.record_decisions(conn, path)["recorded"] == 1

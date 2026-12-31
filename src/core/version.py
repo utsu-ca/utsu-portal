@@ -6,9 +6,21 @@ import subprocess
 from importlib import metadata
 from pathlib import Path
 
-from .dataio.utils import find_project_root
-
 _COMMIT = re.compile(r"[0-9a-fA-F]{7,40}")
+
+
+def find_project_root(path: Path | str | None = None) -> Path:
+    start = Path(path) if path is not None else Path(__file__)
+    resolved = start.resolve()
+    current = resolved if resolved.is_dir() else resolved.parent
+    for candidate in (current, *current.parents):
+        if (candidate / "pyproject.toml").is_file():
+            return candidate
+        if candidate.name == "src":
+            return candidate.parent
+        if (candidate / "src").is_dir():
+            return candidate
+    return start
 
 
 def package_version() -> str:

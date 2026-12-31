@@ -62,7 +62,9 @@ def build(version: str, output: Path, core_static_dir: Path | None = None) -> No
         if declaration.get("interface") != "plugin":
             raise ValueError(f"{identifier} must use the typed plug-in interface before the split release")
 
-    full_static_dir = (ROOT / "src/core/static").resolve()
+    full_static_dir = (ROOT / "web/.dist").resolve()
+    if not full_static_dir.is_dir():
+        subprocess.run(["npm", "--prefix", str(ROOT / "web"), "run", "build"], check=True)
     if core_static_dir is None:
         core_static_dir = ROOT / "web/.core-dist"
         if not core_static_dir.is_dir():
@@ -116,11 +118,9 @@ def build(version: str, output: Path, core_static_dir: Path | None = None) -> No
                     f"{identifier} = {factory}" for identifier, factory in (entry_points or {}).items()
                 ]},
                 "package_data": {
-                    "": ["*.sql", "*.svg", "*.json", "forms/*.yaml"],
+                    "": ["*.svg", "*.json", "forms/*.yaml"],
                     "core": [
-                        "schema/*.sql", "static/*", "static/assets/*", "plugin_manifests/*.json",
-                        "mail/templates/historical/*.txt", "mail/templates/historical/*.html",
-                        "mail/templates/live/*.txt",
+                        "static/*", "static/assets/*", "plugin_manifests/*.json", "mail/templates/live/*.txt",
                     ],
                     **(extra_package_data or {}),
                 },

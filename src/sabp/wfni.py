@@ -1,23 +1,9 @@
-"""
-Weighted Financial Need Index (WFNI) for the SABP living-costs questionnaire.
-
-The answer weights live in data/wfni_weights.csv (see the comments there) and are read again whenever that file
-changes, so they can be adjusted between runs without touching the code.
-"""
+"""Weighted Financial Need Index (WFNI) for the SABP living-costs questionnaire."""
 import csv
 import hashlib
-import logging
-import os
 import re
 from dataclasses import dataclass
-from pathlib import Path
 
-from core.dataio.parsing_utils import split_multi
-from core.dataio.utils import absfile
-
-logger = logging.getLogger(__name__)
-
-WEIGHTS_FILE = "data/wfni_weights.csv"
 QUESTIONS = ("disability_mobility", "disability_invisible", "living_situation", "disposable_income", "liquidity",
              "dependents", "external_supports")
 CIRCUMSTANCES = "circumstances"
@@ -57,7 +43,7 @@ class Weights:
         return self.max_score // 2 + 1
 
 
-def parse_weights(text: str, source: str = WEIGHTS_FILE) -> Weights:
+def parse_weights(text: str, source: str = "SAP weights") -> Weights:
     """
     >>> w = parse_weights("field,answer,points\\n" + "\\n".join(f"{q},Yes,2" for q in QUESTIONS)
     ...                   + "\\ncircumstances,per_answer,3\\ncircumstances,cap,10")
@@ -101,28 +87,6 @@ def parse_weights(text: str, source: str = WEIGHTS_FILE) -> Weights:
     return Weights(tables, settings["per_answer"], settings["cap"], hashlib.sha256(text.encode("utf-8")).hexdigest())
 
 
-_cache: dict[Path, tuple[tuple[int, int], Weights]] = {}
-
-
-def current_weights(path: Path | str | None = None) -> Weights:
-    """The weights in the file, re-read whenever the file has changed since the last call."""
-    if path is None:
-        path = os.environ.get("SABP_WFNI_WEIGHTS_FILE", WEIGHTS_FILE)
-    if not str(path).strip():
-        raise WeightsError("WFNI weights file path must not be empty")
-    path = Path(absfile(path))
-    if not path.is_file():
-        raise FileNotFoundError(f"WFNI weights file not found: {path}")
-    stat = path.stat()
-    stamp = (stat.st_mtime_ns, stat.st_size)
-    if path not in _cache or _cache[path][0] != stamp:
-        weights = parse_weights(path.read_text(encoding="utf-8-sig"), str(path))
-        if path in _cache:
-            logger.info(f"WFNI weights changed; reloaded {path} ({weights.sha256[:12]})")
-        _cache[path] = (stamp, weights)
-    return _cache[path][1]
-
-
 def points_for(table: dict[str, int], value: str) -> int | None:
     """
     Points for an answer, or None when it is not a known option. An answer must match a listed option exactly,
@@ -141,19 +105,10 @@ def points_for(table: dict[str, int], value: str) -> int | None:
     return next((p for k, p in table.items() if k.endswith("*") and key.startswith(k[:-1])), None)
 
 
-def compute_wfni(app: dict[str, str], weights: Weights | None = None) -> tuple[int | None, list[str]]:
-    """
-    Weighted Financial Need Index from the questionnaire. Only the living-costs stream answers it, so other
-    applications get None. Returns (score, names of answers that were blank or not a known option).
-
-    >>> compute_wfni({"disability_mobility": "Yes", "disability_invisible": "No", "living_situation": "Stably Housed",
-    ...               "disposable_income": "Less than $100", "liquidity": "$0 to $500", "dependents": "1",
-    ...               "external_supports": "No", "circumstances": "Racial Violence;Recent estrangement"})
-    (17, [])
-    """
+def compute_wfni(app: dict[str, str], weights: Weights) -> tuple[int | None, list[str]]:
+    """Score living-costs answers using supplied weights; return the score and unknown fields."""
     if not any(app.get(k) for k in ("living_situation", "disposable_income", "liquidity")):
         return None, []
-    weights = weights or current_weights()
     total, unknown = 0, []
     for field in QUESTIONS:
         points = points_for(weights.tables[field], app.get(field, ""))
@@ -161,6 +116,7 @@ def compute_wfni(app: dict[str, str], weights: Weights | None = None) -> tuple[i
             unknown.append(field)
         else:
             total += points
-    circumstances = [c for c in split_multi(app.get(CIRCUMSTANCES, "")) if c.lower() not in ("n/a", "na", "none")]
+    circumstances = [c for part in (app.get(CIRCUMSTANCES) or "").split(";")
+                     if (c := part.strip()) and c.lower() not in ("n/a", "na", "none")]
     total += min(weights.circumstance_cap, weights.circumstance_points * len(circumstances))
     return total, unknown

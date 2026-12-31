@@ -416,6 +416,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
 
     app = FastAPI(title="UTSU applicant portal", docs_url=None, redoc_url=None, lifespan=lifespan)
     app.state.ctx = ctx
+    app.state.static_dir = None
     app.add_middleware(
         RequestGuardMiddleware,
         max_body_bytes=settings.max_body_bytes,
@@ -495,8 +496,13 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
             static_dir = Path(str(resources.files("utsu_portal_frontend").joinpath("static")))
         else:
             static_dir = STATIC
+            source_root = Path(__file__).resolve().parents[2]
+            source_bundle = source_root / "web/.dist"
+            if not (static_dir / "index.html").is_file() and (source_root / "web/vite.config.js").is_file():
+                static_dir = source_bundle
         if not (static_dir / "index.html").is_file():
             raise RuntimeError(f"frontend bundle is missing index.html: {static_dir}")
+        app.state.static_dir = static_dir
         app.mount("/static", StaticFiles(directory=static_dir), name="static")
         if settings.serve_branding:
             branding = Path(settings.branding_dir) if settings.branding_dir else Path(str(resources.files("branding")))

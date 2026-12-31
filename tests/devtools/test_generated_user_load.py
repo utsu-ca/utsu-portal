@@ -16,7 +16,7 @@ from core.settings import Settings
 def test_generated_users_agm_workflow_at_scale(tmp_path, monkeypatch):
     count = int(os.environ.get("UTSU_FAKE_USER_COUNT", "24"))
     assert 1 <= count <= 2000, "UTSU_FAKE_USER_COUNT must be between 1 and 2000"
-    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "dev_tools"))
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[2] / "dev_tools/generators"))
     import generate_fake_agm
     import generate_fake_data
     import generate_fake_student_data

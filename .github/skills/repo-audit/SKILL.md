@@ -10,7 +10,7 @@ Use this skill for recurring audits in `utsu-portal` (code review, duplication/s
 ## Scope & Guardrails
 
 - **Read-only:** Do not edit files, rebuild assets, or run mutating commands unless the user explicitly switches from audit to implementation.
-- **Exclude generated artifacts by default:** Skip `src/core/static/`, `htmlcov/`, and `coverage.xml` unless the user specifically asks to inspect compiled bundles or coverage output.
+- **Exclude generated artifacts by default:** Skip `web/.dist/`, `web/.core-dist/`, `web/.subset-dist/`, `htmlcov/`, and `coverage.xml` unless the user specifically asks to inspect compiled bundles or coverage output.
 - **Verify paths on disk:** When auditing documentation or `.github/copilot-instructions.md`, confirm every referenced directory, script, and test path actually exists.
 - **Anchor on exact files and lines:** Only report findings directly verified in the current checkout.
 - **Cap output:** Default to the highest-impact findings (top 5–10) unless the user asks for an exhaustive inventory.

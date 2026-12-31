@@ -42,7 +42,7 @@ def test_living_costs_subsidies_prioritize_emergency_reviews():
               "Ada,Lovelace,xxxxx6789x,ARTSC,UC\n"
               "Grace,Hopper,xxxxx6678x,ARTSC,UC\n")
     assert c.post("/api/admin/roster", json={"csv": roster}, headers=admin).status_code == 200
-    weights = (Path(__file__).resolve().parents[2] / "data" / "wfni_weights.csv").read_text()
+    weights = (Path(__file__).resolve().parents[2] / "config/conversion_tables/wfni_weights.csv").read_text()
     assert c.put("/api/admin/sap/weights", json={"csv": weights}, headers=admin).status_code == 200
     form = c.get("/api/forms/student_aid_bursary/static").json()
     data = {"terms": ["Fall 2026"], "enrolment": "Full-time", "monthly_income": 500,
@@ -284,7 +284,7 @@ def test_sap_scoring_requires_weights_and_complete_questionnaire():
     assert submit(data).status_code == 200
     assert c.get("/api/me/sap", headers=user).json()["wfni"]["status"] == "weights_not_configured"
     assert c.get("/api/admin/sap/weights", headers=admin).status_code == 404
-    weights = (Path(__file__).resolve().parents[2] / "data" / "wfni_weights.csv").read_text()
+    weights = (Path(__file__).resolve().parents[2] / "config/conversion_tables/wfni_weights.csv").read_text()
     assert c.put("/api/admin/sap/weights", json={"csv": weights}, headers=user).status_code == 403
     assert c.put("/api/admin/sap/weights", json={"csv": "bad"}, headers=admin).status_code == 422
     config = c.put("/api/admin/sap/weights", json={"csv": weights}, headers=admin).json()

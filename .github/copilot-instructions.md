@@ -4,7 +4,7 @@ UTSU portal: a FastAPI backend (`core`, distribution `utsu-core`) with program p
 
 ## Commands
 
-Backend (Python ≥ 3.12; `pyproject.toml` sets `testpaths = ["tests"]` and `pythonpath = ["src"]`):
+Backend (Python ≥ 3.12; `pyproject.toml` sets `testpaths = ["tests"]` and `pythonpath = ["src"]`). For tests that start the source portal with its UI, first run `npm ci && npm run build` in `web/`:
 
 ```sh
 pip install -e '.[dev]'                      # add extras as needed (observability, sql, buckets, payments...)
@@ -20,7 +20,7 @@ Frontend (run inside `web/`):
 ```sh
 npm test                                     # vitest run
 npx vitest run path/to/file.test.js          # single test file
-npm run build                                # full build, written to the COMMITTED src/core/static/
+npm run build                                # full build -> web/.dist/ (ignored)
 npm run build:core                           # core-only -> web/.core-dist/ (ignored)
 PORTAL_FRONTEND_PROGRAMS=clubs npm run build:subset   # -> web/.subset-dist/ (ignored)
 ```
@@ -45,13 +45,13 @@ Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-co
 - Program code imports host services/components from `@utsu/portal` (exports maintained in `web/src/lib/portal-api.js`), never via relative paths into `web/src`.
 - `PORTAL_FRONTEND_PROGRAMS` subsets must include dependencies explicitly (`voting` requires `discussion`). Non-full builds must not target the full static output. Backend authorization is always enforced independently of what the frontend includes.
 - Core-only/subset bundles are served by pointing `PORTAL_STATIC_DIR` at them; the bundle must match enabled backend programs.
-- Remember to rebuild (`npm run build`) so the committed `src/core/static/` stays in sync with `web/` changes.
+- Run `npm run build` to refresh the ignored `web/.dist/` for source-development serving. Wheels build their own core-only fallback.
 
 ## Workflow & hygiene
 
-- Isolate concurrent editing sessions in separate Git worktrees; reserve shared checkouts for read-only audits so parallel sessions do not collide on moves, `web/src/app.css`, or `src/core/static/` rebuilds.
+- Isolate concurrent editing sessions in separate Git worktrees; reserve shared checkouts for read-only audits so parallel sessions do not collide on moves, `web/src/app.css`, or frontend bundle rebuilds.
 - Update `.github/copilot-instructions.md` (and check referenced paths on disk) whenever directories or entry points are renamed or moved. Prefer updating committed docs or instructions over relying on ad-hoc memory notes for active migrations.
-- Exclude generated artifacts (`src/core/static/`, `htmlcov/`, `coverage.xml`) from code and documentation audits unless specifically inspecting compiled assets or coverage output.
+- Exclude generated artifacts (`web/.dist/`, `web/.core-dist/`, `web/.subset-dist/`, `htmlcov/`, `coverage.xml`) from code and documentation audits unless specifically inspecting compiled assets or coverage output.
 - Use `/security-review` for vulnerability audits, and the reusable definitions in `.github/skills/repo-audit/SKILL.md` and `.github/agents/audit.agent.md` for recurring code, dead-code, and documentation audits.
 - Leave subagent model selection on harness defaults unless a specific, verified model ID is explicitly requested.
 - Prefer Pylance LSP/reference/import tools (and scoped `grep` with file globs) over `bash` `grep`/`find`/`python -c` for code navigation, dead-code checks, and import audits.

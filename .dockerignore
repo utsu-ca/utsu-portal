@@ -8,7 +8,10 @@ wiki
 docs
 deploy
 infra
-config
+config/*
+!config/conversion_tables/
+config/conversion_tables/*
+!config/conversion_tables/wfni_weights.csv
 htmlcov
 coverage.xml
 node_modules
@@ -19,6 +22,8 @@ __pycache__
 *.egg-info
 
 web/node_modules
+web/.dist
+web/.scratch
 web/.core-dist
 web/.subset-dist
 .deploy

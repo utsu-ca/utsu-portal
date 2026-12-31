@@ -2,7 +2,7 @@
 Fake UofT student data (dev_tools/output/fake_uoft_data.csv), the roster every other form's applicants are verified against.
 Run through generate_fake_data.py.
 
-It is deterministic and built from data/seats_senate.csv: every division gets a few students, and always more than it
+It is deterministic and built from config/conversion_tables/seats_senate.csv: every division gets a few students, and always more than it
 has Faculty/College seats, and the rest of the requested size is filled with students spread over the divisions like
 the real applicants are. The generators for the forms (senate, sabp, agm) only read this file, so the size of the
 roster (how many students there are to draw applicants from) is set here, with generate(size).

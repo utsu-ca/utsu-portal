@@ -1,0 +1,4 @@
+include web/package.json web/package-lock.json web/vite.config.js web/program-composition.js
+include web/index.html web/sso.html web/checkin.html web/finance.html
+recursive-include web/src *
+include config/conversion_tables/wfni_weights.csv

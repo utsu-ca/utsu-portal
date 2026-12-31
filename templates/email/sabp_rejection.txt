@@ -1,1 +1,0 @@
-../../src/core/mail/templates/historical/sabp_rejection.txt

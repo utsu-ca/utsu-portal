@@ -1,0 +1,1668 @@
+/workspaces/utsu-portal/dev_tools/integration/test_bucket_transport_live.py
+  /workspaces/utsu-portal/dev_tools/integration/test_bucket_transport_live.py:76:10 - error: Import "test_bucket_files" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/dev_tools/integration/test_bucket_transport_live.py:77:10 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/dev_tools/integration/test_bucket_transport_live.py:95:27 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/dev_tools/integration/test_bucket_transport_live.py:95:27 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/dev_tools/mail_sink.py
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:206:28 - error: Argument of type "str | None" cannot be assigned to parameter "mail_from" of type "str" in function "add"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:244:13 - error: Method "log_message" overrides class "BaseHTTPRequestHandler" in an incompatible manner
+    Parameter 2 mismatch: base parameter "format" is keyword parameter, override parameter is position-only (reportIncompatibleMethodOverride)
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:274:18 - error: "group" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:323:18 - error: Cannot assign to attribute "_stopped" for class "MailSink*"
+    Attribute "_stopped" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:326:28 - error: Cannot access attribute "_stopped" for class "MailSink*"
+    Attribute "_stopped" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:341:50 - error: Cannot access attribute "_stopped" for class "MailSink*"
+    Attribute "_stopped" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/mail_sink.py:352:53 - error: "split" is not a known attribute of "None" (reportOptionalMemberAccess)
+/workspaces/utsu-portal/dev_tools/seed_portal.py
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "_DHPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "_DSAPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "EllipticCurvePublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "Ed25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "Ed448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "MLDSA44PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "MLDSA65PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "MLDSA87PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "MLKEM768PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "MLKEM1024PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "X25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/dev_tools/seed_portal.py:233:26 - error: Cannot access attribute "encrypt" for class "X448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/src/agm/module.py
+  /workspaces/utsu-portal/src/agm/module.py:121:40 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:138:32 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:144:39 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:162:54 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:210:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:220:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:259:48 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/module.py:289:57 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/agm/program.py
+  /workspaces/utsu-portal/src/agm/program.py:116:34 - error: Argument of type "Unknown | None" cannot be assigned to parameter "email" of type "str" in function "is_uoft_email"
+    Type "Unknown | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/program.py:215:37 - error: No overloads for "get" match the provided arguments (reportCallIssue)
+  /workspaces/utsu-portal/src/agm/program.py:215:49 - error: Argument of type "Unknown | None" cannot be assigned to parameter "key" of type "str" in function "get"
+    Type "Unknown | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/program.py:294:46 - error: Argument of type "Unknown | None" cannot be assigned to parameter "answer" of type "str" in function "real_need"
+    Type "Unknown | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/program.py:294:92 - error: Argument of type "Unknown | None" cannot be assigned to parameter "answer" of type "str" in function "real_need"
+    Type "Unknown | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+/workspaces/utsu-portal/src/agm/verify.py
+  /workspaces/utsu-portal/src/agm/verify.py:90:33 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/verify.py:95:50 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/verify.py:115:36 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/verify.py:137:35 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/verify.py:155:48 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/agm/verify.py:173:65 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/chat/plugin.py
+  /workspaces/utsu-portal/src/chat/plugin.py:316:90 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/chat/plugin.py:322:34 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "topic" of type "Mapping[str, Any]" in function "public_topic"
+    Type "dict[str, Any] | None" is not assignable to type "Mapping[str, Any]"
+      "None" is not assignable to "Mapping[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:478:30 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:501:48 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:505:67 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:509:45 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:540:63 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:545:44 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/chat/plugin.py:555:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/clubs/governance.py
+  /workspaces/utsu-portal/src/clubs/governance.py:133:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:138:61 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:146:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:158:48 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:164:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:183:61 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:192:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:201:40 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/governance.py:206:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/clubs/membership.py
+  /workspaces/utsu-portal/src/clubs/membership.py:136:26 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:152:53 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:169:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:186:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:195:69 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:222:37 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:235:53 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:254:35 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:276:26 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:288:38 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/membership.py:300:69 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/membership.py:308:56 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/src/clubs/module.py
+  /workspaces/utsu-portal/src/clubs/module.py:186:70 - error: Argument of type "Mapping[str, Any]" cannot be assigned to parameter "account" of type "dict[Unknown, Unknown]" in function "_has_admin_role"
+    "Mapping[str, Any]" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:201:48 - error: Argument of type "type[ClubDirectory]" cannot be assigned to parameter "factory" of type "(PluginServices) -> ProvidedService" in function "provide"
+    Type "type[ClubDirectory]" is not assignable to type "(PluginServices) -> ProvidedService"
+      Function return type "ClubDirectory" is incompatible with type "ProvidedService"
+        "ClubDirectory" is incompatible with protocol "ProvidedService"
+          "for_consumer" is an incompatible type
+            Type "(_consumer: str) -> ClubDirectory" is not assignable to type "(consumer: str) -> Any" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:210:67 - error: Argument of type "set[Unknown | int | None]" cannot be assigned to parameter "iterable" of type "Iterable[SupportsRichComparisonT@sorted]" in function "sorted"
+    "set[Unknown | int | None]" is not assignable to "Iterable[SupportsRichComparisonT@sorted]"
+      Type parameter "_T_co@Iterable" is covariant, but "Unknown | int | None" is not a subtype of "SupportsRichComparisonT@sorted"
+        Type "Unknown | int | None" is not assignable to type "SupportsRichComparison"
+          Type "Unknown | int | None" is not assignable to type "SupportsRichComparison"
+            Type "None" is not assignable to type "SupportsRichComparison" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:250:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:261:28 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:275:35 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:311:42 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:318:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:335:78 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:339:57 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:376:55 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:386:84 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:402:20 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:413:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:429:58 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:454:41 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:454:73 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/clubs/module.py:456:31 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:456:61 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:456:97 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/clubs/module.py:460:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:465:74 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:470:73 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:479:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:497:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:534:58 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/clubs/module.py:541:41 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:557:59 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:572:56 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:584:21 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:585:78 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:587:77 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:587:106 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/clubs/module.py:590:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/clubs/module.py:604:41 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/access/identity.py
+  /workspaces/utsu-portal/src/core/access/identity.py:113:68 - error: Argument of type "Unknown | None" cannot be assigned to parameter "uuid" of type "str" in function "user"
+    Type "Unknown | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+/workspaces/utsu-portal/src/core/audit/__init__.py
+  /workspaces/utsu-portal/src/core/audit/__init__.py:99:70 - error: Argument of type "str | None" cannot be assigned to parameter "a" of type "str" in function "_words"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/audit/__init__.py:99:73 - error: Argument of type "str | None" cannot be assigned to parameter "b" of type "str" in function "_words"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+/workspaces/utsu-portal/src/core/authsvc/service_auth.py
+  /workspaces/utsu-portal/src/core/authsvc/service_auth.py:61:23 - error: Type "None" is not assignable to declared type "str"
+    "None" is not assignable to "str" (reportAssignmentType)
+/workspaces/utsu-portal/src/core/bootstrap.py
+  /workspaces/utsu-portal/src/core/bootstrap.py:539:33 - error: Operator "/" not supported for types "Path | Unbound" and "Literal['index.html']"
+    Operator "/" not supported for types "Unbound" and "Literal['index.html']" when expected type is "str | PathLike[str]" (reportOperatorIssue)
+  /workspaces/utsu-portal/src/core/bootstrap.py:539:33 - error: "static_dir" is possibly unbound (reportPossiblyUnboundVariable)
+/workspaces/utsu-portal/src/core/dataio/csv_safe.py
+  /workspaces/utsu-portal/src/core/dataio/csv_safe.py:104:72 - error: Argument of type "str" cannot be assigned to parameter "extrasaction" of type "Literal['raise', 'ignore']" in function "__init__"
+    Type "str" is not assignable to type "Literal['raise', 'ignore']"
+      "str" is not assignable to type "Literal['raise']"
+      "str" is not assignable to type "Literal['ignore']" (reportArgumentType)
+/workspaces/utsu-portal/src/core/dbstore/chunking.py
+  /workspaces/utsu-portal/src/core/dbstore/chunking.py:75:9 - error: Method "list" overrides class "Store" in an incompatible manner
+    Return type mismatch: base method returns type "list[Doc]", override returns type "list[Doc | None]"
+      "list[Doc | None]" is not assignable to "list[Doc]"
+        Type parameter "_T@list" is invariant, but "Doc | None" is not the same as "Doc"
+        Consider switching from "list" to "Sequence" which is covariant (reportIncompatibleMethodOverride)
+  /workspaces/utsu-portal/src/core/dbstore/chunking.py:84:9 - error: Method "page" overrides class "Store" in an incompatible manner
+    Return type mismatch: base method returns type "list[Doc]", override returns type "list[Doc | None]"
+      "list[Doc | None]" is not assignable to "list[Doc]"
+        Type parameter "_T@list" is invariant, but "Doc | None" is not the same as "Doc"
+        Consider switching from "list" to "Sequence" which is covariant (reportIncompatibleMethodOverride)
+/workspaces/utsu-portal/src/core/dbstore/sql.py
+  /workspaces/utsu-portal/src/core/dbstore/sql.py:96:25 - error: Expression with type "Row[Any]" cannot be assigned to target tuple
+    Type "Row[Any]" is incompatible with target tuple
+      Tuple size mismatch; expected 2 but received 1 (reportAssignmentType)
+  /workspaces/utsu-portal/src/core/dbstore/sql.py:124:33 - error: "exc" is not a known attribute of module "sqlalchemy" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/dbstore/sql.py:134:25 - error: "exc" is not a known attribute of module "sqlalchemy" (reportAttributeAccessIssue)
+/workspaces/utsu-portal/src/core/events.py
+  /workspaces/utsu-portal/src/core/events.py:54:55 - error: Argument of type "str | None" cannot be assigned to parameter "url" of type "str" in function "from_url"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/events.py:55:74 - error: Argument of type "str | None" cannot be assigned to parameter "url" of type "str" in function "from_url"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+/workspaces/utsu-portal/src/core/mail/transport.py
+  /workspaces/utsu-portal/src/core/mail/transport.py:111:26 - error: "send_message" is not a known attribute of "None" (reportOptionalMemberAccess)
+/workspaces/utsu-portal/src/core/mailsvc/service.py
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:153:30 - error: Argument of type "Column[str]" cannot be assigned to parameter "email_id" of type "str" in function "__init__"
+    "Column[str]" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:154:28 - error: Argument of type "Column[str]" cannot be assigned to parameter "status" of type "EmailStatus" in function "__init__"
+    "Column[str]" is not assignable to "EmailStatus" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:155:32 - error: Argument of type "Column[datetime]" cannot be assigned to parameter "created_at" of type "datetime" in function "__init__"
+    "Column[datetime]" is not assignable to "datetime" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:156:29 - error: Argument of type "Column[datetime]" cannot be assigned to parameter "sent_at" of type "datetime | None" in function "__init__"
+    Type "Column[datetime]" is not assignable to type "datetime | None"
+      "Column[datetime]" is not assignable to "datetime"
+      "Column[datetime]" is not assignable to "None" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:157:35 - error: Argument of type "Column[int]" cannot be assigned to parameter "attempt_count" of type "int" in function "__init__"
+    "Column[int]" is not assignable to "int" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:174:20 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:177:20 - error: Invalid conditional operand of type "ColumnElement[bool] | Column[int]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool"
+    Method __bool__ for type "Column[int]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:184:42 - error: Argument of type "Column[str]" cannot be assigned to parameter "address" of type "str" in function "recipient_key"
+    "Column[str]" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:242:16 - error: Invalid conditional operand of type "ColumnElement[bool] | Column[int]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool"
+    Method __bool__ for type "Column[int]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:246:24 - error: Cannot assign to attribute "status" for class "EmailRecord"
+    Expression of type "Literal[EmailStatus.FAILED]" cannot be assigned to attribute "status" of class "EmailRecord"
+      "Literal[EmailStatus.FAILED]" is not assignable to "Column[str]" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:247:24 - error: Cannot assign to attribute "last_error" for class "EmailRecord"
+    Expression of type "Literal['Email delivery is not configured']" cannot be assigned to attribute "last_error" of class "EmailRecord"
+      "Literal['Email delivery is not configured']" is not assignable to "Column[str]" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:258:34 - error: Argument of type "Column[str]" cannot be assigned to parameter "to" of type "str" in function "send"
+    "Column[str]" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:258:52 - error: Argument of type "Column[str]" cannot be assigned to parameter "subject" of type "str" in function "send"
+    "Column[str]" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:258:68 - error: Argument of type "Column[str]" cannot be assigned to parameter "body" of type "str" in function "send"
+    "Column[str]" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:259:24 - error: Cannot assign to attribute "status" for class "EmailRecord"
+    Expression of type "Literal[EmailStatus.SENT]" cannot be assigned to attribute "status" of class "EmailRecord"
+      "Literal[EmailStatus.SENT]" is not assignable to "Column[str]" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:260:24 - error: Cannot assign to attribute "sent_at" for class "EmailRecord"
+    Expression of type "datetime" cannot be assigned to attribute "sent_at" of class "EmailRecord"
+      "datetime" is not assignable to "Column[datetime]" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:263:24 - error: Cannot assign to attribute "status" for class "EmailRecord"
+    Expression of type "Literal[EmailStatus.FAILED]" cannot be assigned to attribute "status" of class "EmailRecord"
+      "Literal[EmailStatus.FAILED]" is not assignable to "Column[str]" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/mailsvc/service.py:264:24 - error: Cannot assign to attribute "last_error" for class "EmailRecord"
+    Expression of type "Literal['Delivery outcome is unknown; verify provider befor…']" cannot be assigned to attribute "last_error" of class "EmailRecord"
+      "Literal['Delivery outcome is unknown; verify provider befor…']" is not assignable to "Column[str]" (reportAttributeAccessIssue)
+/workspaces/utsu-portal/src/core/pipeline/__init__.py
+  /workspaces/utsu-portal/src/core/pipeline/__init__.py:74:108 - error: Expression of type "tuple[()]" cannot be assigned to parameter of type "list[dict[Unknown, Unknown]]"
+    "tuple[()]" is not assignable to "list[dict[Unknown, Unknown]]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/pipeline/verification.py
+  /workspaces/utsu-portal/src/core/pipeline/verification.py:289:12 - error: Type "list[str | None]" is not assignable to return type "list[str]" (reportReturnType)
+/workspaces/utsu-portal/src/core/plugins/host.py
+  /workspaces/utsu-portal/src/core/plugins/host.py:332:53 - error: No parameter named "encoding" (reportCallIssue)
+/workspaces/utsu-portal/src/core/plugins/runtime.py
+  /workspaces/utsu-portal/src/core/plugins/runtime.py:366:106 - error: Argument of type "Mapping[str, Any]" cannot be assigned to parameter "actor" of type "dict[str, Any]" in function "acquire_payout_lock"
+    "Mapping[str, Any]" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/plugins/runtime.py:373:92 - error: Argument of type "Mapping[str, Any]" cannot be assigned to parameter "actor" of type "dict[str, Any]" in function "release_payout_lock"
+    "Mapping[str, Any]" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/plugins/runtime.py:388:30 - error: Argument of type "Store" cannot be assigned to parameter "bucket_store" of type "QuotaStore | None" in function "__init__"
+    Type "Store" is not assignable to type "QuotaStore | None"
+      "Store" is not assignable to "QuotaStore"
+      "Store" is not assignable to "None" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/plugins/runtime.py:575:95 - error: Object of type "object" is not callable
+    Attribute "__call__" is unknown (reportCallIssue)
+  /workspaces/utsu-portal/src/core/plugins/runtime.py:582:83 - error: Object of type "object" is not callable
+    Attribute "__call__" is unknown (reportCallIssue)
+/workspaces/utsu-portal/src/core/routers/admin.py
+  /workspaces/utsu-portal/src/core/routers/admin.py:90:39 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:153:50 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:170:24 - error: Type "Any | None" is not assignable to return type "str"
+    Type "Any | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportReturnType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:181:41 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:188:67 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:203:53 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:212:31 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:216:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:230:53 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/admin.py:239:19 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/admin.py:244:42 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/routers/admin.py:247:48 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/routers/admin.py:249:25 - warning: Expression value is unused (reportUnusedExpression)
+  /workspaces/utsu-portal/src/core/routers/admin.py:250:44 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/admin.py:255:22 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/admin.py:258:62 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/admin.py:259:62 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/admin.py:263:59 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/admin.py:266:55 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/admin.py:268:60 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/src/core/routers/audit.py
+  /workspaces/utsu-portal/src/core/routers/audit.py:39:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:53:30 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:57:35 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:61:30 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:65:30 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:69:48 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:76:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:83:30 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:89:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/audit.py:95:48 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/auth.py
+  /workspaces/utsu-portal/src/core/routers/auth.py:149:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:244:93 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:245:31 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:262:44 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:271:92 - error: Argument of type "str | None" cannot be assigned to parameter "subject" of type "str" in function "check_otp"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:280:45 - error: Argument of type "str | None" cannot be assigned to parameter "id" of type "str" in function "update"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:282:65 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:285:29 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:287:44 - error: Argument of type "Doc | None" cannot be assigned to parameter "user" of type "dict[Unknown, Unknown]" in function "_public_user"
+    Type "Doc | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:301:23 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:310:61 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:320:65 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:340:50 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:342:19 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:343:62 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/auth.py:344:143 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:345:42 - error: Argument of type "Doc | None" cannot be assigned to parameter "user" of type "dict[Unknown, Unknown]" in function "_public_user"
+    Type "Doc | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:348:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:356:41 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/routers/auth.py:356:67 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/routers/auth.py:358:46 - error: Argument of type "Doc | None" cannot be assigned to parameter "user" of type "dict[Unknown, Unknown]" in function "_public_user"
+    Type "Doc | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:380:42 - error: Argument of type "Doc | None" cannot be assigned to parameter "user" of type "dict[Unknown, Unknown]" in function "_public_user"
+    Type "Doc | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:383:75 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:406:56 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:412:48 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:412:65 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/auth.py:417:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/auth.py:496:33 - error: Argument of type "RecoveryChange" cannot be assigned to parameter "b" of type "Recover" in function "_recoverable"
+    "RecoveryChange" is not assignable to "Recover" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/content.py
+  /workspaces/utsu-portal/src/core/routers/content.py:44:81 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[str, Any]"
+    "Depends" is not assignable to "dict[str, Any]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/fees.py
+  /workspaces/utsu-portal/src/core/routers/fees.py:136:32 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:156:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:163:75 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:175:74 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:199:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:207:70 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:216:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:225:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:233:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:267:37 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:277:57 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:312:45 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/fees.py:313:45 - error: Argument of type "Doc | None" cannot be assigned to parameter "record" of type "dict[str, Any]" in function "request_view"
+    Type "Doc | None" is not assignable to type "dict[str, Any]"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:317:60 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:331:33 - error: Argument of type "Doc | None" cannot be assigned to parameter "record" of type "dict[str, Any]" in function "request_view"
+    Type "Doc | None" is not assignable to type "dict[str, Any]"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:388:32 - error: Argument of type "Doc | None" cannot be assigned to parameter "record" of type "dict[str, Any]" in function "refund_view"
+    Type "Doc | None" is not assignable to type "dict[str, Any]"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:394:36 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:402:59 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:407:76 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:424:24 - error: Argument of type "Doc | None" cannot be assigned to parameter "record" of type "dict[str, Any]" in function "notify"
+    Type "Doc | None" is not assignable to type "dict[str, Any]"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:426:24 - error: Argument of type "Doc | None" cannot be assigned to parameter "record" of type "dict[str, Any]" in function "notify"
+    Type "Doc | None" is not assignable to type "dict[str, Any]"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:430:72 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:445:20 - error: Argument of type "Doc | None" cannot be assigned to parameter "record" of type "dict[str, Any]" in function "notify"
+    Type "Doc | None" is not assignable to type "dict[str, Any]"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:449:84 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:469:69 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:479:67 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:484:66 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:489:89 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:515:42 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:520:95 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/fees.py:558:40 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/forms.py
+  /workspaces/utsu-portal/src/core/routers/forms.py:60:20 - error: Type "Doc | None" is not assignable to return type "dict[Unknown, Unknown]"
+    Type "Doc | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportReturnType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:72:57 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:72:90 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:72:112 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:86:56 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:118:40 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:123:41 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:139:34 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:144:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:150:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:160:56 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:183:100 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:183:126 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:184:52 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:184:70 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:185:28 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:188:41 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:211:52 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:211:84 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:212:52 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:212:83 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:213:42 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:216:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:227:52 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/forms.py:231:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:247:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:267:67 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/forms.py:291:63 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/messaging.py
+  /workspaces/utsu-portal/src/core/routers/messaging.py:121:66 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/messaging.py:126:76 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/messaging.py:130:73 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/messaging.py:134:73 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/messaging.py:138:87 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/messaging.py:143:36 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/notices.py
+  /workspaces/utsu-portal/src/core/routers/notices.py:50:56 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/notices.py:56:54 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/notices.py:75:55 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/notices.py:79:55 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/notices.py:85:55 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/routers/notices.py:91:38 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+/workspaces/utsu-portal/src/core/routers/payments.py
+  /workspaces/utsu-portal/src/core/routers/payments.py:94:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/payments.py:115:42 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/payments.py:127:37 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/payments.py:139:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/payments.py:143:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/profile.py
+  /workspaces/utsu-portal/src/core/routers/profile.py:69:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/roles.py
+  /workspaces/utsu-portal/src/core/routers/roles.py:68:33 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/roles.py:73:31 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/roles.py:95:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/routers/sso.py
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "Ed25519PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "Ed448PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "MLDSA44PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "MLDSA65PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "MLDSA87PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "MLKEM1024PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "MLKEM768PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "X25519PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:76:41 - error: Cannot access attribute "public_numbers" for class "X448PublicKey"
+    Attribute "public_numbers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:77:87 - error: Cannot access attribute "n" for class "DHPublicNumbers"
+    Attribute "n" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:77:87 - error: Cannot access attribute "n" for class "DSAPublicNumbers"
+    Attribute "n" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:77:87 - error: Cannot access attribute "n" for class "EllipticCurvePublicNumbers"
+    Attribute "n" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:77:109 - error: Cannot access attribute "e" for class "DHPublicNumbers"
+    Attribute "e" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:77:109 - error: Cannot access attribute "e" for class "DSAPublicNumbers"
+    Attribute "e" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:77:109 - error: Cannot access attribute "e" for class "EllipticCurvePublicNumbers"
+    Attribute "e" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:110:63 - error: Argument of type "Literal[True]" cannot be assigned to parameter "email_verified" of type "str" in function "update"
+    "Literal[True]" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:24 - error: Cannot access attribute "sign" for class "_DHPrivateKey"
+    Attribute "sign" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:24 - error: Cannot access attribute "sign" for class "MLKEM768PrivateKey"
+    Attribute "sign" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:24 - error: Cannot access attribute "sign" for class "MLKEM1024PrivateKey"
+    Attribute "sign" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:24 - error: Cannot access attribute "sign" for class "X25519PrivateKey"
+    Attribute "sign" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:24 - error: Cannot access attribute "sign" for class "X448PrivateKey"
+    Attribute "sign" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:56 - error: Expected 1 positional argument (reportCallIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:135:76 - error: Expected 2 positional arguments (reportCallIssue)
+  /workspaces/utsu-portal/src/core/routers/sso.py:223:28 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/core/routers/sso.py:223:55 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/routers/sso.py:268:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/services/banking.py
+  /workspaces/utsu-portal/src/core/services/banking.py:201:19 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/services/banking.py:201:68 - error: "get" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/services/banking.py:225:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:249:34 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:270:45 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:274:73 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:278:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:282:65 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:300:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:304:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:308:71 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:318:19 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:339:57 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:343:59 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:347:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:351:53 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/services/banking.py:355:71 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/core/services/email.py
+  /workspaces/utsu-portal/src/core/services/email.py:70:49 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/services/email.py:78:49 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/src/core/services/email.py:83:45 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+/workspaces/utsu-portal/src/core/services/fees.py
+  /workspaces/utsu-portal/src/core/services/fees.py:109:29 - error: Argument of type "Any | None" cannot be assigned to parameter "key" of type "str" in function "get"
+    Type "Any | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+/workspaces/utsu-portal/src/core/services/google_staff.py
+  /workspaces/utsu-portal/src/core/services/google_staff.py:66:11 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/src/core/services/payments.py
+  /workspaces/utsu-portal/src/core/services/payments.py:30:17 - error: Argument of type "dict[str, str | list[str] | Any | dict[str, Any] | list[dict[str, Unknown]]]" cannot be assigned to parameter "params" of type "SessionCreateParams | None" in function "create"
+    Type "dict[str, str | list[str] | Any | dict[str, Any] | list[dict[str, Unknown]]]" is not assignable to type "SessionCreateParams | None"
+      "dict[str, str | list[str] | Any | dict[str, Any] | list[dict[str, Unknown]]]" is not assignable to "SessionCreateParams"
+      "dict[str, str | list[str] | Any | dict[str, Any] | list[dict[str, Unknown]]]" is not assignable to "None" (reportArgumentType)
+/workspaces/utsu-portal/src/core/settings.py
+  /workspaces/utsu-portal/src/core/settings.py:134:68 - error: Argument of type "str | None" cannot be assigned to parameter "store" of type "str" in function "__init__"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:151:79 - error: "rstrip" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/settings.py:152:82 - error: Argument of type "str | None" cannot be assigned to parameter "zoom_url" of type "str" in function "__init__"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:153:33 - error: Argument of type "str | None" cannot be assigned to parameter "zoom_sso_url" of type "str" in function "__init__"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:154:93 - error: "split" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/core/settings.py:156:34 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:156:34 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:161:43 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:161:43 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:162:48 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:162:48 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:170:53 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:170:53 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:177:45 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:177:45 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:179:40 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:179:40 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:180:50 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:180:50 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:182:27 - error: Argument of type "str | None" cannot be assigned to parameter "anchor" of type "str" in function "__init__"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:186:45 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex"
+    ... (reportArgumentType)
+  /workspaces/utsu-portal/src/core/settings.py:186:45 - error: Argument of type "str | None" cannot be assigned to parameter "x" of type "ConvertibleToInt" in function "__new__"
+    Type "str | None" is not assignable to type "ConvertibleToInt"
+      Type "None" is not assignable to type "ConvertibleToInt"
+        "None" is not assignable to "str"
+        "None" is incompatible with protocol "Buffer"
+          "__buffer__" is not present
+        "None" is incompatible with protocol "SupportsInt"
+          "__int__" is not present
+        "None" is incompatible with protocol "SupportsIndex" (reportArgumentType)
+/workspaces/utsu-portal/src/sabp/applications.py
+  /workspaces/utsu-portal/src/sabp/applications.py:67:51 - error: "items" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/src/sabp/applications.py:149:91 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:221:88 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:288:48 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/applications.py:289:95 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/applications.py:295:19 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:310:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:334:40 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:339:36 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:346:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:353:74 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/applications.py:415:78 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/applications.py:416:51 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/src/sabp/merge_docx.py
+  /workspaces/utsu-portal/src/sabp/merge_docx.py:94:51 - error: "group" is not a known attribute of "None" (reportOptionalMemberAccess)
+/workspaces/utsu-portal/src/sabp/payouts.py
+  /workspaces/utsu-portal/src/sabp/payouts.py:161:34 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:203:31 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:212:52 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:216:68 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:274:45 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/payouts.py:275:21 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "batch" of type "dict[Unknown, Unknown]" in function "view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:278:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:290:21 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/payouts.py:300:21 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "batch" of type "dict[Unknown, Unknown]" in function "view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:303:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:326:21 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "batch" of type "dict[Unknown, Unknown]" in function "view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:329:42 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:333:70 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:352:21 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "batch" of type "dict[Unknown, Unknown]" in function "view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:355:79 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:398:21 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "batch" of type "dict[Unknown, Unknown]" in function "view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:401:83 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/payouts.py:460:21 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "batch" of type "dict[Unknown, Unknown]" in function "view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/sabp/program.py
+  /workspaces/utsu-portal/src/sabp/program.py:86:5 - error: Argument of type "int" cannot be assigned to parameter "value" of type "str" in function "__setitem__"
+    "int" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/program.py:93:5 - error: Argument of type "int | Literal['']" cannot be assigned to parameter "value" of type "str" in function "__setitem__"
+    Type "int | Literal['']" is not assignable to type "str"
+      "int" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/program.py:211:32 - error: Argument of type "dict[int, int]" cannot be assigned to parameter "amounts" of type "dict[int, float]" in function "fit_exponential"
+    "dict[int, int]" is not assignable to "dict[int, float]"
+      Type parameter "_VT@dict" is invariant, but "int" is not the same as "float"
+      Consider switching from "dict" to "Mapping" which is covariant in the value type (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/program.py:554:37 - error: Operator ">=" not supported for types "int | Literal['']" and "Literal[2]"
+    Operator ">=" not supported for types "Literal['']" and "Literal[2]" (reportOperatorIssue)
+  /workspaces/utsu-portal/src/sabp/program.py:702:60 - error: Argument of type "set[Any]" cannot be assigned to parameter "closed" of type "frozenset[Unknown]" in function "assign_batches"
+    "set[Any]" is not assignable to "frozenset[Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/program.py:708:62 - error: Argument of type "set[Any]" cannot be assigned to parameter "closed" of type "frozenset[Unknown]" in function "write_batches"
+    "set[Any]" is not assignable to "frozenset[Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/sabp/redaction.py
+  /workspaces/utsu-portal/src/sabp/redaction.py:6:42 - error: Expression of type "tuple[()]" cannot be assigned to parameter of type "list[str]"
+    "tuple[()]" is not assignable to "list[str]" (reportArgumentType)
+/workspaces/utsu-portal/src/sabp/review.py
+  /workspaces/utsu-portal/src/sabp/review.py:96:26 - error: Operator ">=" not supported for "None" (reportOptionalOperand)
+  /workspaces/utsu-portal/src/sabp/review.py:213:20 - error: Type "dict[str, Any] | None" is not assignable to return type "dict[Unknown, Unknown]"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportReturnType)
+  /workspaces/utsu-portal/src/sabp/review.py:216:45 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:250:27 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:289:27 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:319:78 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:348:33 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/review.py:351:49 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:358:72 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:370:57 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:391:54 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:405:64 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:432:34 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "submission" of type "dict[Unknown, Unknown]" in function "reviewer_view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:435:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:449:34 - error: Argument of type "dict[str, Any] | None" cannot be assigned to parameter "submission" of type "dict[Unknown, Unknown]" in function "reviewer_view"
+    Type "dict[str, Any] | None" is not assignable to type "dict[Unknown, Unknown]"
+      "None" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:455:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:481:75 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:497:41 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/review.py:500:75 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:527:35 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/review.py:528:20 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/review.py:531:62 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:553:35 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/review.py:554:20 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/src/sabp/review.py:557:56 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/sabp/review.py:570:35 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/senate/module.py
+  /workspaces/utsu-portal/src/senate/module.py:124:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:139:44 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:144:33 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:149:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:172:53 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:176:57 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:197:23 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/senate/module.py:209:42 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/src/voting/plugin.py
+  /workspaces/utsu-portal/src/voting/plugin.py:173:89 - error: Argument of type "str | None" cannot be assigned to parameter of type "str"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:638:30 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:645:32 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:651:43 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:659:44 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:663:55 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:667:46 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:671:51 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:675:52 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:679:66 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+  /workspaces/utsu-portal/src/voting/plugin.py:683:59 - error: Expression of type "Depends" cannot be assigned to parameter of type "dict[Unknown, Unknown]"
+    "Depends" is not assignable to "dict[Unknown, Unknown]" (reportArgumentType)
+/workspaces/utsu-portal/tests/agm/test_agm.py
+  /workspaces/utsu-portal/tests/agm/test_agm.py:8:6 - error: Import "test_financial_profiles" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/agm/test_agm_review.py
+  /workspaces/utsu-portal/tests/agm/test_agm_review.py:102:70 - error: "hour" is not a known attribute of "None" (reportOptionalMemberAccess)
+/workspaces/utsu-portal/tests/agm/test_agm_sso.py
+  /workspaces/utsu-portal/tests/agm/test_agm_sso.py:14:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/audit/test_anchors.py
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:57:10 - error: Cannot assign to attribute "receipt" for class "FakeNode"
+    Expression of type "dict[str, str]" cannot be assigned to attribute "receipt" of class "FakeNode"
+      "dict[str, str]" is not assignable to "None" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:61:10 - error: Cannot assign to attribute "receipt" for class "FakeNode"
+    Expression of type "dict[str, str]" cannot be assigned to attribute "receipt" of class "FakeNode"
+      "dict[str, str]" is not assignable to "None" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:62:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:65:10 - error: Cannot assign to attribute "tx" for class "FakeNode"
+    Expression of type "dict[str, str]" cannot be assigned to attribute "tx" of class "FakeNode"
+      "dict[str, str]" is not assignable to "None" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:68:10 - error: Cannot assign to attribute "tx" for class "FakeNode"
+    Expression of type "dict[Unknown, Unknown]" cannot be assigned to attribute "tx" of class "FakeNode"
+      "dict[Unknown, Unknown]" is not assignable to "None" (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:68:16 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:107:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:109:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:111:13 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:111:49 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:113:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_anchors.py:123:37 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/audit/test_audit_redis.py
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:16:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:97:5 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:98:30 - error: Argument of type "Any | None" cannot be assigned to parameter "doc" of type "Doc" in function "put"
+    Type "Any | None" is not assignable to type "Doc"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:122:19 - error: Cannot access attribute "inner" for class "MemoryStore"
+    Attribute "inner" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:134:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:134:66 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:134:80 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:134:99 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:135:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_audit_redis.py:143:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/audit/test_ledger.py
+  /workspaces/utsu-portal/tests/audit/test_ledger.py:8:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/audit/test_ledger.py:58:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_ledger.py:61:54 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/audit/test_ledger.py:78:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_ledger.py:81:47 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/audit/test_ledger.py:99:40 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+/workspaces/utsu-portal/tests/chat/test_discussion.py
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:11:6 - error: Import "test_voting" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:214:21 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:229:12 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:230:13 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:230:32 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:230:56 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:277:15 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+  /workspaces/utsu-portal/tests/chat/test_discussion.py:279:20 - error: "__getitem__" method not defined on type "object" (reportIndexIssue)
+/workspaces/utsu-portal/tests/clubs/test_club_governance.py
+  /workspaces/utsu-portal/tests/clubs/test_club_governance.py:8:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/clubs/test_club_membership.py
+  /workspaces/utsu-portal/tests/clubs/test_club_membership.py:11:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/clubs/test_clubs.py
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:17:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "_DHPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "_DSAPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "EllipticCurvePublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "Ed25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "Ed448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "MLDSA44PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "MLDSA65PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "MLDSA87PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "MLKEM768PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "MLKEM1024PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "X25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:60:22 - error: Cannot access attribute "encrypt" for class "X448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:70:27 - error: Cannot access attribute "objects" for class "Bucket"
+    Attribute "objects" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:70:27 - error: Cannot access attribute "objects" for class "S3Bucket"
+    Attribute "objects" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "_DHPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "_DSAPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "EllipticCurvePublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "Ed25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "Ed448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "MLDSA44PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "MLDSA65PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "MLDSA87PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "MLKEM768PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "MLKEM1024PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "X25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/clubs/test_clubs.py:353:30 - error: Cannot access attribute "encrypt" for class "X448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_authsvc.py
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:60:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:60:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:94:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:94:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:103:23 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:103:23 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:117:18 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:117:18 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:118:37 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:118:37 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:119:38 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:119:38 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:142:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:142:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:156:18 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:156:18 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:184:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:184:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:185:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:185:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:237:23 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:237:23 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:256:23 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:256:23 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:262:23 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:262:23 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:264:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_authsvc.py:264:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_bucket_files.py
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "_DHPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "_DSAPublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "EllipticCurvePublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "Ed25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "Ed448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "MLDSA44PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "MLDSA65PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "MLDSA87PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "MLKEM768PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "MLKEM1024PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "X25519PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_bucket_files.py:83:22 - error: Cannot access attribute "encrypt" for class "X448PublicKey"
+    Attribute "encrypt" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_bucket_keys.py
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:22:16 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:24:19 - error: Argument of type "RSAPrivateKey | None" cannot be assigned to parameter "key" of type "RSAPrivateKey" in function "key_id"
+    Type "RSAPrivateKey | None" is not assignable to type "RSAPrivateKey"
+      "None" is not assignable to "RSAPrivateKey" (reportArgumentType)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:25:19 - error: Argument of type "RSAPrivateKey | None" cannot be assigned to parameter "key" of type "RSAPrivateKey" in function "key_id"
+    Type "RSAPrivateKey | None" is not assignable to type "RSAPrivateKey"
+      "None" is not assignable to "RSAPrivateKey" (reportArgumentType)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:28:19 - error: Argument of type "RSAPrivateKey | None" cannot be assigned to parameter "key" of type "RSAPrivateKey" in function "key_id"
+    Type "RSAPrivateKey | None" is not assignable to type "RSAPrivateKey"
+      "None" is not assignable to "RSAPrivateKey" (reportArgumentType)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:40:5 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:41:52 - error: Argument of type "Any | None" cannot be assigned to parameter "doc" of type "Doc" in function "replace"
+    Type "Any | None" is not assignable to type "Doc"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:41:60 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_bucket_keys.py:58:19 - error: Argument of type "RSAPrivateKey | None" cannot be assigned to parameter "key" of type "RSAPrivateKey" in function "key_id"
+    Type "RSAPrivateKey | None" is not assignable to type "RSAPrivateKey"
+      "None" is not assignable to "RSAPrivateKey" (reportArgumentType)
+/workspaces/utsu-portal/tests/core/test_file_service.py
+  /workspaces/utsu-portal/tests/core/test_file_service.py:38:49 - error: Argument of type "SimpleNamespace" cannot be assigned to parameter "ctx" of type "Context" in function "__init__"
+    "SimpleNamespace" is not assignable to "Context" (reportArgumentType)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:42:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:62:49 - error: Argument of type "SimpleNamespace" cannot be assigned to parameter "ctx" of type "Context" in function "__init__"
+    "SimpleNamespace" is not assignable to "Context" (reportArgumentType)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:240:9 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:240:28 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:264:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:370:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:426:60 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_file_service.py:485:29 - error: "readline" is not a known attribute of "None" (reportOptionalMemberAccess)
+/workspaces/utsu-portal/tests/core/test_hardening.py
+  /workspaces/utsu-portal/tests/core/test_hardening.py:43:17 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_hardening.py:43:17 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_locking.py
+  /workspaces/utsu-portal/tests/core/test_locking.py:56:39 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/core/test_locking.py:56:49 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_locking.py:82:39 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/core/test_locking.py:82:52 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_locking.py:83:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_locking.py:83:52 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_locking.py:93:17 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_locking.py:93:17 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_locking.py:107:46 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_locking.py:135:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_locking.py:146:75 - error: Expected mapping for dictionary unpack operator (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/core/test_locking.py:155:17 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_locking.py:155:17 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_locking.py:156:15 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_locking.py:156:15 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_pagination.py
+  /workspaces/utsu-portal/tests/core/test_pagination.py:11:48 - error: Argument of type "str | None" cannot be assigned to parameter "cursor" of type "str" in function "paginate_items"
+    Type "str | None" is not assignable to type "str"
+      "None" is not assignable to "str" (reportArgumentType)
+/workspaces/utsu-portal/tests/core/test_portal.py
+  /workspaces/utsu-portal/tests/core/test_portal.py:65:16 - error: Arguments missing for parameters "challenge", "username", "student_number_trunc", "completion_token" (reportCallIssue)
+  /workspaces/utsu-portal/tests/core/test_portal.py:251:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/core/test_portal_exports.py
+  /workspaces/utsu-portal/tests/core/test_portal_exports.py:13:58 - error: Cannot access attribute "decode" for class "memoryview[int]"
+    Attribute "decode" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_program_notices.py
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:26:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:26:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:68:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:68:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:71:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:71:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:78:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:78:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:82:49 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_program_notices.py:82:49 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_roles.py
+  /workspaces/utsu-portal/tests/core/test_roles.py:35:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:35:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:43:18 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:43:18 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:43:52 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:43:52 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:44:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:44:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:45:23 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:45:23 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:49:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:49:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:53:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_roles.py:53:42 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:53:42 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:55:36 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:55:36 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:56:37 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:56:37 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:77:20 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:77:20 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:171:18 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:171:18 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:172:12 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:172:12 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_roles.py:174:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_roles.py:174:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_serverless.py
+  /workspaces/utsu-portal/tests/core/test_serverless.py:160:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_serverless.py:164:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/core/test_services.py
+  /workspaces/utsu-portal/tests/core/test_services.py:7:27 - error: "selection" is unknown import symbol (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_services.py:41:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_services.py:41:25 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_services.py:42:16 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_services.py:96:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/core/test_stores.py
+  /workspaces/utsu-portal/tests/core/test_stores.py:113:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_stores.py:114:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_stores.py:116:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/core/test_stores.py:136:11 - error: Cannot assign to attribute "before_chunk_read" for class "RacingStore"
+    Expression of type "() -> None" cannot be assigned to attribute "before_chunk_read" of class "RacingStore"
+      "FunctionType" is not assignable to "None" (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/core/test_turnstile.py
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:25:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:25:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:42:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:42:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:57:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:57:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:74:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/core/test_turnstile.py:74:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/devtools/test_dev_seed.py
+  /workspaces/utsu-portal/tests/devtools/test_dev_seed.py:6:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/devtools/test_dev_seed.py:71:17 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/devtools/test_dev_seed.py:71:17 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/devtools/test_dev_seed.py:74:18 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/devtools/test_dev_seed.py:74:18 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:9:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:149:46 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:149:77 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:151:16 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:151:47 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:178:13 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:179:43 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/devtools/test_generated_portal_data.py:179:74 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/devtools/test_generated_user_load.py
+  /workspaces/utsu-portal/tests/devtools/test_generated_user_load.py:10:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/devtools/test_seed_portal.py
+  /workspaces/utsu-portal/tests/devtools/test_seed_portal.py:16:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/devtools/test_seed_portal.py:26:12 - error: Import "seed_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/devtools/test_seed_portal.py:34:10 - error: Import "mail_sink" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/devtools/test_seed_portal.py:46:21 - error: Cannot assign to attribute "install_signal_handlers" for class "Server"
+    Attribute "install_signal_handlers" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/devtools/test_seed_portal.py:61:17 - error: Method "log_message" overrides class "BaseHTTPRequestHandler" in an incompatible manner
+    Parameter 2 mismatch: base parameter "format" is keyword parameter, override parameter is position-only (reportIncompatibleMethodOverride)
+  /workspaces/utsu-portal/tests/devtools/test_seed_portal.py:163:12 - error: Cannot assign to attribute "install_signal_handlers" for class "Server"
+    Attribute "install_signal_handlers" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/finance/test_fees.py
+  /workspaces/utsu-portal/tests/finance/test_fees.py:13:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/finance/test_financial_profiles.py
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:11:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:33:16 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:35:20 - error: Operator "in" not supported for types "str" and "Any | None"
+    Operator "in" not supported for types "str" and "None" (reportOperatorIssue)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:62:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:65:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:119:19 - error: Cannot access attribute "path" for class "BaseRoute"
+    Attribute "path" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:119:44 - error: Cannot access attribute "methods" for class "BaseRoute"
+    Attribute "methods" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:120:19 - error: Cannot access attribute "path" for class "BaseRoute"
+    Attribute "path" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/finance/test_financial_profiles.py:120:44 - error: Cannot access attribute "methods" for class "BaseRoute"
+    Attribute "methods" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/integration/test_full_export.py
+  /workspaces/utsu-portal/tests/integration/test_full_export.py:5:6 - error: Import "test_agm" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/integration/test_full_export.py:6:6 - error: Import "test_sap" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/integration/test_review_fixes.py
+  /workspaces/utsu-portal/tests/integration/test_review_fixes.py:11:6 - error: Import "test_agm" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/integration/test_review_fixes.py:12:6 - error: Import "test_sap" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/mail/test_mail_sink.py
+  /workspaces/utsu-portal/tests/mail/test_mail_sink.py:17:10 - error: Import "mail_sink" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:47:38 - error: Argument of type "SimpleNamespace" cannot be assigned to parameter "ctx" of type "Context" in function "router"
+    "SimpleNamespace" is not assignable to "Context" (reportArgumentType)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:71:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:150:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:151:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:177:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:177:23 - error: "status" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:178:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:178:23 - error: "attempt_count" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:197:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:197:23 - error: "status" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:198:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:198:23 - error: "attempt_count" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:231:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:231:23 - error: "status" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:232:16 - error: Invalid conditional operand of type "ColumnElement[bool]"
+    Method __bool__ for type "ColumnElement[bool]" returns type "NoReturn" rather than "bool" (reportGeneralTypeIssues)
+  /workspaces/utsu-portal/tests/mail/test_mailsvc_mail.py:232:23 - error: "attempt_count" is not a known attribute of "None" (reportOptionalMemberAccess)
+/workspaces/utsu-portal/tests/packaging/test_plugin_host.py
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:209:14 - error: Cannot assign to attribute "manifest" for class "type[Provider]"
+    Attribute "manifest" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:210:14 - error: Cannot assign to attribute "manifest" for class "type[Consumer]"
+    Attribute "manifest" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:483:12 - error: Cannot assign to attribute "manifest" for class "type[Sample]"
+    Attribute "manifest" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:690:10 - error: Cannot assign to attribute "manifest" for class "type[Nosy]"
+    Attribute "manifest" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:765:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:767:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:768:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:880:25 - error: Argument of type "Iterable[Distribution]" cannot be assigned to parameter "i" of type "SupportsNext[_T@next]" in function "next"
+    "Iterable[Distribution]" is incompatible with protocol "SupportsNext[_T@next]"
+      "__next__" is not present (reportArgumentType)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:985:17 - error: Cannot assign to attribute "manifest" for class "type[TypedSample]"
+    Attribute "manifest" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:1039:48 - error: Argument of type "dict[str, int]" cannot be assigned to parameter "value" of type "FormContribution" in function "register_form" (reportArgumentType)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:1041:52 - error: Argument of type "dict[str, int]" cannot be assigned to parameter "value" of type "FormContribution" in function "register_form" (reportArgumentType)
+  /workspaces/utsu-portal/tests/packaging/test_plugin_host.py:1046:46 - error: Argument of type "dict[Any, Any]" cannot be assigned to parameter "value" of type "FormContribution" in function "register_form" (reportArgumentType)
+/workspaces/utsu-portal/tests/sabp/test_export_banking.py
+  /workspaces/utsu-portal/tests/sabp/test_export_banking.py:41:67 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_export_banking.py:92:58 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/sabp/test_historical_preview.py
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:20:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:92:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:92:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:136:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:136:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:149:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:179:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:265:26 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:265:26 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:266:28 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:266:28 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_historical_preview.py:340:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+/workspaces/utsu-portal/tests/sabp/test_payouts.py
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:15:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:27:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:27:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:28:24 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:28:24 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:58:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:209:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:229:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_payouts.py:229:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/sabp/test_sap_portal.py
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:12:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:77:15 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:77:15 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:142:22 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:142:22 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:153:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:153:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:156:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:201:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:201:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:218:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:257:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:258:29 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:258:72 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:313:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:314:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:332:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:366:16 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:374:20 - error: Operator "in" not supported for types "str" and "Any | None"
+    Operator "in" not supported for types "str" and "None" (reportOperatorIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:377:63 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:377:63 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:380:17 - error: No overloads for "__init__" match the provided arguments (reportCallIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:380:22 - error: Argument of type "Any | None" cannot be assigned to parameter "iterable" of type "Iterable[list[bytes]]" in function "__init__"
+    Type "Any | None" is not assignable to type "Iterable[list[bytes]]"
+      "None" is incompatible with protocol "Iterable[list[bytes]]"
+        "__iter__" is not present (reportArgumentType)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:385:35 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:385:35 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:387:55 - error: Argument of type "Literal['destroyed_at']" cannot be assigned to parameter "key" of type "bytes" in function "__getitem__"
+    "Literal['destroyed_at']" is not assignable to "bytes" (reportArgumentType)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:388:55 - error: Argument of type "Literal['destroyed_by']" cannot be assigned to parameter "key" of type "bytes" in function "__getitem__"
+    "Literal['destroyed_by']" is not assignable to "bytes" (reportArgumentType)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:389:75 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:389:75 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:413:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:413:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:416:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:416:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:429:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:440:12 - error: Operator "not in" not supported for types "Literal['pending']" and "Any | None"
+    Operator "not in" not supported for types "Literal['pending']" and "None" (reportOperatorIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:441:62 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:441:62 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:444:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:444:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:444:108 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:444:108 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:505:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:520:62 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:520:62 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:569:16 - error: Operator "not in" not supported for types "Literal['sap_review_hardship']" and "Any | None"
+    Operator "not in" not supported for types "Literal['sap_review_hardship']" and "None" (reportOperatorIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:571:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:657:12 - error: Object of type "None" is not subscriptable (reportOptionalSubscript)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:672:59 - error: "items" is not a known attribute of "None" (reportOptionalMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:674:35 - error: Argument of type "Any | None" cannot be assigned to parameter "doc" of type "Doc" in function "put"
+    Type "Any | None" is not assignable to type "Doc"
+      "None" is not assignable to "dict[str, Any]" (reportArgumentType)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:683:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:683:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:751:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:751:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:752:11 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/sabp/test_sap_portal.py:752:11 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/senate/test_senate_portal.py
+  /workspaces/utsu-portal/tests/senate/test_senate_portal.py:6:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/senate/test_senate_portal.py:72:19 - error: Cannot access attribute "state" for class "FunctionType"
+    Attribute "state" is unknown (reportFunctionMemberAccess)
+  /workspaces/utsu-portal/tests/senate/test_senate_portal.py:72:19 - error: Cannot access attribute "state" for class "_WrapASGI2"
+    Attribute "state" is unknown (reportAttributeAccessIssue)
+/workspaces/utsu-portal/tests/testing/test_credentials.py
+  /workspaces/utsu-portal/tests/testing/test_credentials.py:5:6 - error: Import "credentials" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/verification/test_identity.py
+  /workspaces/utsu-portal/tests/verification/test_identity.py:9:6 - error: Import "test_agm" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/verification/test_identity.py:10:6 - error: Import "test_sap" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/verification/test_unicode.py
+  /workspaces/utsu-portal/tests/verification/test_unicode.py:7:6 - error: Import "test_agm" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/verification/test_unicode.py:8:6 - error: Import "test_sap" could not be resolved (reportMissingImports)
+/workspaces/utsu-portal/tests/voting/test_voting.py
+  /workspaces/utsu-portal/tests/voting/test_voting.py:12:6 - error: Import "test_portal" could not be resolved (reportMissingImports)
+  /workspaces/utsu-portal/tests/voting/test_voting.py:304:72 - error: Argument of type "(account: Unknown) -> float" cannot be assigned to parameter "is_eligible" of type "(...) -> bool" in function "__init__"
+    Type "(account: Unknown) -> float" is not assignable to type "(...) -> bool"
+      Function return type "float" is incompatible with type "bool"
+        "float" is not assignable to "bool" (reportArgumentType)
+  /workspaces/utsu-portal/tests/voting/test_voting.py:328:12 - error: Cannot assign to attribute "manifest" for class "type[Dinner]"
+    Attribute "manifest" is unknown (reportAttributeAccessIssue)
+795 errors, 1 warning, 0 informations

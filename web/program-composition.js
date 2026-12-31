@@ -214,13 +214,18 @@ export function resolveComposition(name = "full", selection) {
   return { name, programs: name === "full" ? [...PROGRAM_IDS] : [] };
 }
 
+export function assertOutputOutsideDirectory(outputDirectory, protectedDirectory, message) {
+  const resolvedOutput = resolveFilesystemPath(outputDirectory);
+  const protectedPath = resolveFilesystemPath(protectedDirectory);
+  if (containsPath(resolvedOutput, protectedPath) || containsPath(protectedPath, resolvedOutput)) {
+    throw new Error(message);
+  }
+}
+
 export function assertCompositionOutput(name, outputDirectory, fullOutputDirectory) {
   if (name === "full") return;
-  const resolvedOutput = resolveFilesystemPath(outputDirectory);
-  const resolvedFullOutput = resolveFilesystemPath(fullOutputDirectory);
-  if (containsPath(resolvedOutput, resolvedFullOutput) || containsPath(resolvedFullOutput, resolvedOutput)) {
-    throw new Error(`The "${name}" frontend composition cannot write to or overlap the full static output directory.`);
-  }
+  assertOutputOutsideDirectory(outputDirectory, fullOutputDirectory,
+    `The "${name}" frontend composition cannot write to or overlap the full static output directory.`);
 }
 
 function resolveFilesystemPath(target) {

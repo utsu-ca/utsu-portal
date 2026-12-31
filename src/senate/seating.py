@@ -1,14 +1,6 @@
-import csv
-import json
 import logging
 import random
 from collections import Counter
-from pathlib import Path
-
-from .preferences import PREF_PREFIX
-from core.dataio.csv_safe import open_csv, write_rows
-from core.dataio.parsing_utils import division_code
-from core.dataio.utils import absfile
 
 logger = logging.getLogger(__name__)
 
@@ -37,53 +29,6 @@ def tier_index(value: str) -> int | None:
         if value == tier.lower():
             return i
     return None
-
-
-def load_seats(seats_file: Path | str) -> dict[tuple[str, str], int]:
-    """
-    Load seats per constituency from a CSV with columns constituency,division,seats.
-    Lines starting with '#' are ignored. Faculty/College rows need a division code; the others must not have one.
-    """
-    path = Path(absfile(seats_file))
-    if not path.exists():
-        raise FileNotFoundError(f"Seats file not found: {path}")
-
-    with open_csv(path) as f:
-        lines = [line for line in f if line.strip() and not line.lstrip().startswith("#")]
-    seats: dict[tuple[str, str], int] = {}
-    for row in csv.DictReader(lines):
-        constituency = (row.get("constituency") or "").strip()
-        division = (row.get("division") or "").strip().upper()
-        try:
-            count = int((row.get("seats") or "").strip())
-        except ValueError:
-            raise ValueError(f"Invalid seat count for {constituency!r} {division!r}: {row.get('seats')!r}")
-        if count < 0:
-            raise ValueError(f"Negative seat count for {constituency!r} {division!r}")
-        if constituency == FACULTY and not division:
-            raise ValueError(f"{FACULTY} seats need a division code")
-        if constituency != FACULTY and division:
-            raise ValueError(f"Only {FACULTY} seats are per division; got division {division!r} for {constituency!r}")
-        if (constituency, division) in seats:
-            raise ValueError(f"Duplicate seats row for {constituency!r} {division!r}")
-        seats[(constituency, division)] = count
-    return seats
-
-
-def load_applicants(verified_csv: Path | str) -> list[dict]:
-    """Read verified.csv into applicant dicts with parsed preference tiers, sorted by uuid."""
-    with open_csv(verified_csv) as f:
-        applicants = []
-        for row in csv.DictReader(f):
-            prefs = {k[len(PREF_PREFIX):]: tier_index(v) for k, v in row.items() if k.startswith(PREF_PREFIX)}
-            applicants.append({
-                "uuid": row["uuid"],
-                "full_name": row.get("full_name", ""),
-                "division_code": division_code(row.get("division") or ""),
-                "delegated": (row.get("delegated") or "").strip().lower() == "yes",
-                "prefs": {c: t for c, t in prefs.items() if t is not None},
-            })
-    return sorted(applicants, key=lambda a: a["uuid"])
 
 
 def _min_cost_assignment(cost: list[list[int]]) -> list[int]:
@@ -241,40 +186,3 @@ def assign_seats(applicants: list[dict], seats: dict[tuple[str, str], int], seed
         "unfilled_seats": unfilled,
         "seed": seed,
     }
-
-
-def run_seating(verified_csv: Path | str, seats_file: Path | str, output_dir: Path | str, seed: int) -> dict:
-    """Seat the verified applicants and write seats.csv, unseated.csv and seating_run.json to output_dir."""
-    seats = load_seats(seats_file)
-    applicants = load_applicants(verified_csv)
-
-    known = {c for a in applicants for c in a["prefs"]} | {FACULTY}
-    for constituency, _ in seats if applicants else ():
-        if constituency not in known:
-            logger.warning(f"Seats file lists {constituency!r}, which no applicant ranked or the form doesn't have")
-
-    result = assign_seats(applicants, seats, seed)
-
-    out = Path(absfile(output_dir))
-    out.mkdir(parents=True, exist_ok=True)
-    for name, fields, rows in (
-        ("seats.csv", ["uuid", "full_name", "constituency", "division", "seat_type", "preference"], result["seated"]),
-        ("unseated.csv", ["uuid", "full_name", "reason"], result["unseated"]),
-    ):
-        write_rows(out / name, fields, rows, extrasaction="raise")
-
-    summary = {
-        "seed": seed,
-        "seats_file": str(seats_file),
-        "applicants": len(applicants),
-        "seated": len(result["seated"]),
-        "unseated": len(result["unseated"]),
-        "by_preference": dict(Counter(s["preference"] or "delegate" for s in result["seated"])),
-        "unfilled_seats": result["unfilled_seats"],
-    }
-    (out / "seating_run.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    logger.info(f"Seating (seed={seed}): {summary['seated']} seated, {summary['unseated']} unseated, "
-                f"by preference {summary['by_preference']}")
-    for gap in result["unfilled_seats"]:
-        logger.warning(f"Unfilled seat(s): {gap}")
-    return result

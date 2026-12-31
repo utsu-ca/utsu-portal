@@ -13,8 +13,8 @@ from sabp.wfni import compute_wfni, parse_weights
 
 
 def test_generated_roster_is_processed_by_portal(tmp_path, monkeypatch):
-    dev_tools = Path(__file__).resolve().parents[2] / "dev_tools"
-    monkeypatch.syspath_prepend(str(dev_tools))
+    generators = Path(__file__).resolve().parents[2] / "dev_tools/generators"
+    monkeypatch.syspath_prepend(str(generators))
     import generate_fake_agm
     import generate_fake_data
     import generate_fake_sabp
@@ -108,7 +108,7 @@ def test_generated_roster_is_processed_by_portal(tmp_path, monkeypatch):
     }
     answers = {key: sabp[header] for key, header in fields.items()}
     expected, unknown = compute_wfni(answers, parse_weights(
-        (Path(__file__).resolve().parents[2] / "data/wfni_weights.csv").read_text()))
+        (Path(__file__).resolve().parents[2] / "config/conversion_tables/wfni_weights.csv").read_text()))
     assert not unknown
     if answers["disposable_income"].startswith("A negative amount"):
         answers["disposable_income"] = "A negative amount"
@@ -120,7 +120,7 @@ def test_generated_roster_is_processed_by_portal(tmp_path, monkeypatch):
     response = client.put("/api/forms/student_aid_bursary/submission",
                           json={"version": form["version"], "hash": form["hash"], "data": data}, headers=user)
     assert response.status_code == 200, response.text
-    weights = (Path(__file__).resolve().parents[2] / "data/wfni_weights.csv").read_text()
+    weights = (Path(__file__).resolve().parents[2] / "config/conversion_tables/wfni_weights.csv").read_text()
     assert client.put("/api/admin/sap/weights", json={"csv": weights}, headers=admin).status_code == 200
     view = client.get("/api/me/sap", headers=user).json()
     assert view["eligible"] and view["wfni"]["status"] == "complete" and view["wfni"]["score"] == expected

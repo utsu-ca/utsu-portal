@@ -62,7 +62,7 @@ def test_split_build_rejects_legacy_program_before_building(tmp_path, monkeypatc
 
 def test_split_build_rejects_full_frontend_as_core_bundle(tmp_path):
     with pytest.raises(ValueError, match="must not be the full portal bundle"):
-        build_split_distributions.build("999999.0", tmp_path, ROOT / "src/core/static")
+        build_split_distributions.build("999999.0", tmp_path, ROOT / "web/.dist")
     assert not list(tmp_path.iterdir())
 
 
@@ -81,7 +81,7 @@ def test_split_build_rejects_overlapping_wheels_without_publishing(tmp_path, mon
     manifest.parent.mkdir(parents=True)
     (root / "src/example").mkdir()
     (root / "src/branding").mkdir()
-    full_static = root / "src/core/static"
+    full_static = root / "web/.dist"
     make_frontend(full_static, "full", full=True)
     core_static = tmp_path / "core-static"
     make_frontend(core_static, "core")
@@ -173,7 +173,9 @@ from fastapi.testclient import TestClient
 assert {'agm', 'agm_verify', 'sap', 'clubs', 'senate', 'discussion', 'voting'} <= discover_manifests().keys()
 create_app(Settings(secret='s' * 32, api_only=True))
 create_app(Settings(secret='s' * 32, enabled_plugins=(), api_only=True))
-assert 'id="app"' in TestClient(create_app(Settings(secret='s' * 32))).get('/').text
+client = TestClient(create_app(Settings(secret='s' * 32)))
+assert 'id="app"' in client.get('/').text
+assert client.get('/static/checkin.html').status_code == 200
 """
     subprocess.run(
         [sys.executable, "-S", "-c", script, str(installed), sysconfig.get_path("purelib")],

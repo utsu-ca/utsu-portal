@@ -7,6 +7,8 @@ from core.mail.templates import (
     Template,
     TemplateError,
     load_live_template,
+    load_template,
+    list_templates,
     parse_template,
 )
 
@@ -40,6 +42,8 @@ def test_live_verification_code_template_renders():
     )
     assert rendered.subject == "Your UTSU verification code"
     assert rendered.text == "Your code is 123456. It expires in 10 minutes.\n"
+    assert "verification_code" in list_templates()
+    assert load_template("verification_code") == load_live_template("verification_code")
 
 
 def test_shared_smtp_sender_does_not_retry_an_uncertain_send(monkeypatch):

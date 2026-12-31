@@ -1,1 +1,0 @@
-../../src/core/mail/templates/historical/senate_verified.txt

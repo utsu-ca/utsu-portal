@@ -166,8 +166,8 @@ code, not security sandboxes.
    separate frontend-bundle serving and configurable historical SABP weights.
    External typed-plugin distributions can provide one `utsu-plugin.json` or, for multiple entry points, one
    `<plugin-id>.utsu-plugin.json` per entry point. Generic and named manifests cannot be mixed in one distribution.
-   SABP's historical batch processor accepts an explicit `SABP_WFNI_WEIGHTS_FILE` path and fails on a missing or
-   invalid policy, allowing installed deployments to supply their approved weights without bundling a substitute.
+   The historical SABP batch processor and its file-based weights configuration have since been removed; the live
+   portal uses administrator-configured weights.
 5. **Branding and composition.** The default theme and assets now live in `src/branding`; the core still serves
    configured custom directories and loads the default package only when needed. It is still bundled in the
    existing distribution. Provide core-only and full-portal builds, independent package metadata, explicit
@@ -207,12 +207,14 @@ dependencies, discovered every program, and served the full UI and both
 standalone pages. A baseline-to-split-to-baseline SQLite rollback check
 retained encrypted financial and receipt records, quota usage, and
 financial-access audits.
-The builder runs with Python 3.12+ and installed `pip`, `setuptools`, `wheel` and `packaging`. First build the
-core-only frontend with `npm --prefix web run build:core`, then run
-`python tools/build_split_distributions.py --experimental --version 0.2.0 --out-dir /tmp/utsu-split-wheels --core-static-dir web/.core-dist`.
-The explicit experimental flag acknowledges the remaining gaps, and the version must be greater than the bundled
-release. Do not install these wheels into an environment that contains the older bundled `utsu-core`; build a
-separate environment and retain the old environment for rollback.
+The builder runs with Python 3.12+, `pip`, `setuptools`, `wheel`, `packaging`, Node.js and the installed frontend
+dependencies. Build fresh bundles with `npm --prefix web run build` and `npm --prefix web run build:core`, then run
+`python tools/build_split_distributions.py --version 0.2.0 --out-dir dist/split --core-static-dir web/.core-dist`.
+Both outputs are ignored under `web/`; the builder creates them if missing, but does not refresh existing bundles.
+The standard core wheel also builds and includes a core-only UI fallback; building it requires Node.js and the
+installed frontend dependencies. The full frontend package or `PORTAL_STATIC_DIR` takes precedence at runtime.
+Do not install these wheels into an environment that contains the older bundled `utsu-core`; build a separate
+environment and retain the old environment for rollback.
 
 ## Retained-policy catalogue (implemented)
 

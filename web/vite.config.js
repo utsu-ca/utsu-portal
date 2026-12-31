@@ -6,6 +6,7 @@ import { svelteTesting } from "@testing-library/svelte/vite";
 import tailwindcss from "@tailwindcss/vite";
 import {
   assertCompositionOutput,
+  assertOutputOutsideDirectory,
   createProgramContributionModule,
   externalContributionDirectories,
   resolveComposition,
@@ -15,13 +16,11 @@ import {
 
 const here = path => fileURLToPath(new URL(path, import.meta.url));
 const backend = process.env.PORTAL_DEV_PROXY || "http://localhost:8000";
-const weightsFile = here("../data/wfni_weights.csv");
+const weightsFile = here("../config/conversion_tables/wfni_weights.csv");
 const weightsModule = "\0virtual:wfni-weights";
 const programModuleId = "virtual:portal-programs";
 const resolvedProgramModuleId = `\0${programModuleId}`;
 
-// The build is committed to src/core/static so that `pip install` and the Docker image need no Node.
-// Rebuild with `npm run build` in web/ after changing anything under it.
 export default defineConfig(({ mode }) => {
   const requestedComposition = process.env.PORTAL_FRONTEND_COMPOSITION;
   if (["core-only", "selected"].includes(mode) && requestedComposition && requestedComposition !== mode) {
@@ -31,7 +30,7 @@ export default defineConfig(({ mode }) => {
     requestedComposition ?? (["core-only", "selected"].includes(mode) ? mode : "full"),
     process.env.PORTAL_FRONTEND_PROGRAMS,
   );
-  const fullOutputDirectory = here("../src/core/static");
+  const fullOutputDirectory = here(".dist");
   const externalDirectories = externalContributionDirectories(composition.programs);
   const standaloneModules = standaloneModuleEntries(composition.programs);
   const input = {
@@ -77,6 +76,8 @@ export default defineConfig(({ mode }) => {
       name: "portal-composition-output-safety",
       configResolved(config) {
         assertCompositionOutput(composition.name, config.build.outDir, fullOutputDirectory);
+        assertOutputOutsideDirectory(config.build.outDir, here("../src/core/static"),
+          "Frontend builds cannot write to or overlap the former src/core/static directory.");
       },
     }, tailwindcss(), svelte(), svelteTesting(), {
       name: "wfni-weights",
