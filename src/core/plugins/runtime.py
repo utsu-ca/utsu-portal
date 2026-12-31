@@ -290,6 +290,9 @@ class _StoreAdapter:
                 collection, order_by=order_by, after=after, limit=limit, equals=equals
             )
 
+    def supports_atomic_create(self) -> bool:
+        return self._store.supports_atomic_create()
+
     def create(self, collection: str, key: str, value: Doc) -> bool:
         with self._check(collection):
             return self._store.create(collection, key, value)

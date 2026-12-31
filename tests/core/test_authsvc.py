@@ -262,3 +262,40 @@ def test_split_portal_finds_contacts_and_honorary_members_through_the_auth_servi
     assert not pc.app.state.ctx.has_permission(account, PERM_AGM_RSVP)
     assert ac.put(f"/api/admin/members/{uid}/honorary", json={"reason": "Past president"}, headers=admin).status_code == 200
     assert pc.app.state.ctx.has_permission(account, PERM_AGM_RSVP)  # the portal sees the grant through the auth service
+
+
+@pytest.mark.parametrize("url", [
+    "https://auth.example.com",
+    "https://auth.example.com:8443/prefix",
+    "http://localhost:8001",
+    "http://127.0.0.1:8001",
+    "http://[::1]:8001",
+    "http://auth.ns.svc",
+    "http://auth.utsu-portal.svc:8080",
+    "http://auth.ns.svc.cluster.local",
+    "http://auth.ns.svc.cluster.local:8080",
+])
+def test_http_fetch_accepts_valid_auth_urls(url):
+    from core.access.identity import http_fetch
+
+    assert callable(http_fetch(url, SVC))
+
+
+@pytest.mark.parametrize("url", [
+    "http://localhost.evil.example",
+    "http://attacker-127.0.0.1.example",
+    "http://foo.svc.evil.example",
+    "http://user:pass@localhost:8001",
+    "http://user@localhost:8001",
+    "https://user@auth.example.com",
+    "file://localhost/etc/passwd",
+    "http://example.com",
+    "http://.svc",
+    "https://",
+    "",
+])
+def test_http_fetch_rejects_invalid_auth_urls(url):
+    from core.access.identity import http_fetch
+
+    with pytest.raises(ValueError, match=r"PORTAL_AUTH_URL must be https://"):
+        http_fetch(url, SVC)

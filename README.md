@@ -93,7 +93,7 @@ notice. SMTP must be configured. This is individual messaging, not the historica
 - `src/core/app.py` assembles the portal; `bootstrap.py` constructs shared application infrastructure without
   importing program routers. A module's optional `configure(ctx)` runs before any module's routers are assembled.
 - `src/{agm,senate,sabp,clubs,chat,voting}/` contains the live program implementations. Import these packages directly.
-- `src/core/modules/` and `src/core/services/` contain shared web modules and services.
+- `src/core/routers/` and `src/core/services/` contain shared HTTP modules and services.
 - `src/core/audit/` groups the audit log, anchoring and maintenance; `src/core/security/` groups security helpers
   and storage-protection declarations.
 - `src/core/access/` contains the shared identity and authorization boundaries; `src/core/plugins/` contains
@@ -107,7 +107,8 @@ notice. SMTP must be configured. This is individual messaging, not the historica
 - `src/core/mail/` contains live mail delivery and SMTP transport. Generic notices have their own content and
   confirmation flow; the historical bulk campaign tooling is no longer included.
 - `web/` contains the shared frontend source and build tooling; its full build is written to `web/.dist/`.
-  `web/src/features/` groups AGM, clubs, discussion, SABP, Senate and voting code and tests. Session, layout,
+  `web/src/features/` holds shared feature modules (`fees/`, `payments/`, `profile/`), while program frontends
+  live in `src/{agm,clubs,chat,sabp,senate,voting}/frontend/`. Session, layout,
   navigation, generic forms, banking status and the live thread panel remain shared; banking status does not block
   general session startup.
 - `dev_tools/generators/generate_fake_*.py` generates synthetic form and roster data for testing. Run
@@ -138,7 +139,7 @@ The former compatibility imports and worker commands have been removed. Update e
 | `core.anchor`, `core.maintenance`, `core.protection` | `core.audit.anchor`, `core.audit.maintenance`, `core.security.protection` |
 | `core.mailer` | `core.mail.live` |
 | `core.importing_data`, `core.integrity`, `core.selection`, `core.spec`, `core.verification`, `core.pipeline` | Removed historical batch processing; live roster operations use `core.services.roster` |
-| `core.crypto` | `core.store.crypto` |
+| `core.crypto` | `core.dbstore.crypto` |
 | `core.identity`, `core.permissions`, `core.role_catalogue` | `core.access.identity`, `.permissions`, `.role_catalogue`, respectively |
 | `core.plugin_host`, `core.plugin_runtime` | `core.plugins.host`, `core.plugins.runtime` |
 | `core.services.bucket_files`, `.bucket_keys`, `.bucket_refs` | `core.services.uploads.bucket_files`, `.bucket_keys`, `.bucket_refs`, respectively |

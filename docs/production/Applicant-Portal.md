@@ -7,7 +7,7 @@ PORTAL_SECRET=<long random, stable> PORTAL_ADMIN_EMAILS=alice@example.com uvicor
 ```
 
 `PORTAL_STORE` selects the backend: `memory` (default), `sqlite:<path>` or `firestore` (`.[firestore]`). Add a backend by
-implementing `core.store.Store` (get/put/delete/list/create). `PORTAL_SECRET` peppers the username and student-id
+implementing `core.dbstore.Store` (get/put/delete/list/create). `PORTAL_SECRET` peppers the username and student-id
 hashes, so it must stay stable.
 
 ## Identity and accounts
@@ -144,7 +144,7 @@ rules. AGM and Senate register roster requirements; SABP owns its application ro
 `save(previous, candidate)` and `validate_status_change(current)` run inside the atomic submission update and must
 be side-effect free because optimistic retries may call them again. Register each form's policy only once.
 
-## Clubs (`programs/clubs/module.py`)
+## Clubs (`src/clubs/module.py`)
 - **Public directory:** `GET /api/clubs/directory` lists only clubs approved for the current academic year, exposing
   their name, category and description (and club ID), not members, invitations, approval details or finances.
   The public Clubs → Directory view searches these fields. Club registration tells owners these details are public.
@@ -166,7 +166,7 @@ be side-effect free because optimistic retries may call them again. Register eac
   `storage_usage` (used/limit/remaining bytes and outstanding reservation count).
   Archived receipts still count and retain the same authorized download endpoint. The optional nightly worker
   selects previous academic-year receipts OR receipts not successfully accessed for 365 days; archiving is
-  report-only until explicitly enabled. See [deployment](Deployment.md#upload-quotas-and-cold-receipt-storage).
+  report-only until explicitly enabled. See [deployment](Deployment.md#upload-quotas).
 - **Personal upload allocation:** account activation/recovery scans, AGM scans, and active/pending void cheques
   share 15 MB (15,000,000 decoded bytes). Deleting scans or destroying/replacing banking documents releases their
   bytes. Per-file limits are unchanged. `GET /api/auth/storage` and `GET /api/profile/storage` return the signed-in
@@ -178,20 +178,20 @@ be side-effect free because optimistic retries may call them again. Register eac
 - The approval mechanism is the reusable `record_decision` helper (N distinct approvers, no self-approval).
 
 ## AGM: SSO provider, online ID verifier, invitation panel and check-in
-- **SSO provider** (`modules/sso.py`, part of the core): OpenID Connect authorization-code flow with RS256 ID tokens
+- **SSO provider** (`src/core/routers/sso.py`, part of the core): OpenID Connect authorization-code flow with RS256 ID tokens
   (`/sso/.well-known/openid-configuration`, `/sso/jwks`, `/sso/authorize`, `/sso/token`, `/sso/userinfo`), optional PKCE,
   single-use 60 s codes, exact redirect-URI matching and pairwise subjects. The legacy default scope remains
   `openid profile email`; explicitly requested allowed scopes filter ID-token and UserInfo claims. Modules register
   relying parties via `ctx.services["sso"].register_client(...)` with an eligibility callback. Set `PORTAL_SSO_KEY`
   (PEM) so keys survive restarts, and `PORTAL_BASE_URL` as the issuer. Portal API permissions are not exposed to
   relying parties as OAuth scopes.
-- **Online ID verifier** (`programs/agm/verify.py`, separate from account activation): an `agm_rsvp` registrant who chose
+- **Online ID verifier** (`src/agm/verify.py`, separate from account activation): an `agm_rsvp` registrant who chose
   *Online* submits a fresh live face and student ID photo. An admin or staff member with `agm_id_reviewer` opens
   **Admin mode → AGM → Online ID review queue** and compares the photos. They can approve Zoom sign-in or ask the
   attendee to resubmit with a reason. The queue is ordered by submission time, and the attendee page shows their
   position and checks again after the server's `wait_after` interval (8–60 seconds based on position and queue size).
   Approval unlocks Zoom SSO for 12 hours by default. Photos are purged after the decision. Automatic approval is disabled.
-- **Invitation panel** (`programs/agm/module.py`, "AGM" in the portal): in-person registrants see a QR code of their
+- **Invitation panel** (`src/agm/module.py`, "AGM" in the portal): in-person registrants see a QR code of their
   registration UUID; online registrants verify, then "Log in to Zoom" returns the Zoom link and SSO start URL
   (`PORTAL_ZOOM_URL`, `PORTAL_ZOOM_SSO_URL`, `PORTAL_ZOOM_CLIENT_SECRET`, `PORTAL_ZOOM_REDIRECT_URIS`).
 - **Check-in screen** (`/static/checkin.html`, admins only): scan the QR (camera where `BarcodeDetector` exists, or a
@@ -207,7 +207,8 @@ be side-effect free because optimistic retries may call them again. Register eac
 - **Admin mode.** Staff (anyone with a role) get an "Enter admin mode" button at the bottom of the sidebar. Only in that mode do staff tools appear (SABP review and admin, finance portal, Senate seating, club reviews, form editor, identity checks, roles, roster), and the page switches to the admin colours. It is a client-side convenience: the server enforces each route's permission on every request. Roles grant permissions; the `admin` role remains the explicit superuser grant.
 - **Branding and theme.** `theme.json` and the logos live in `src/branding/` and are served at `/branding`, uncached, so edits show on the next page load without rebuilding. To use your own, point `PORTAL_BRANDING_DIR` at a folder with the same layout. `theme.json` sets `name`, `logo`, `favicon`, `colors.user` (`accent`, `accentHover`, `chrome`, `page`), `colors.admin` (`accent`, `accentHover`, `chrome`) and `copyright` (`holder`, `startYear`). Colours must be hex values and files bare names; anything else is ignored. Every page ends with a copyright line built from it.
 - **Loading.** Every view is a separate lazily loaded chunk with a hashed file name, so a program's code is downloaded when it is first opened and cached independently of the others.
-- **Feature ownership.** Program views, components, state and tests live under `web/src/features/{agm,clubs,sabp,senate}/`.
+- **Feature ownership.** Program views, components, state and tests live under `src/<program>/frontend/`
+  (with shared features under `web/src/features/`).
   Their menu actions and view loaders live with each feature; the shared navigation shows actions only when the program is enabled.
   Public information pages remain available when a program is disabled, but Senate results are loaded only when Senate is enabled.
   Authentication/session, navigation, layout, branding and generic form rendering remain shared. The shared banking UI

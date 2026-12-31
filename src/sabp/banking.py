@@ -1,15 +1,14 @@
 """Compatibility imports for student aid's shared financial profile workflow."""
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import HTTPException
 
-from core.context import Context
 from core.contracts import FormsService
 from core.access.permissions import PERM_SAP_APPLICATIONS, PERM_SAP_FINANCE
 from core.services.banking import (
     BANKING_ACTIVE, BANKING_FIELDS, CHEQUE_DATA_URL,
     AcceptBankingIn, BankingIn, BankingRoutePolicy, DestroyBankingIn, ReverifyBankingIn,
-    banking_router as shared_banking_router, parse_void_cheque,
+    banking_router, parse_void_cheque,
 )
 
 
@@ -33,15 +32,8 @@ def student_aid_banking_policy(forms: FormsService) -> BankingRoutePolicy:
     )
 
 
-def legacy_banking_policy(ctx: Context) -> BankingRoutePolicy:
-    return student_aid_banking_policy(ctx.forms.for_owner("sap"))
-
-
-def banking_router(ctx: Context, *, legacy: bool = False) -> APIRouter:
-    return shared_banking_router(ctx, policy=legacy_banking_policy(ctx) if legacy else None)
-
-
 __all__ = [
     "BANKING_ACTIVE", "BANKING_FIELDS", "CHEQUE_DATA_URL", "AcceptBankingIn",
     "BankingIn", "DestroyBankingIn", "ReverifyBankingIn", "banking_router", "parse_void_cheque",
+    "student_aid_banking_policy",
 ]

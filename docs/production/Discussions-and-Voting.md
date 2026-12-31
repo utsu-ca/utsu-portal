@@ -105,5 +105,5 @@ ballot is also audited.
 - Large threads are reconciled in full on the server; this is not yet a high-volume chat service.
 
 Other plug-ins can create and run their own ballots and register their own electorates through the provided
-`VotingService` (see [plan 08](../docs/design/08-messaging-discussion-voting-plan.md)). AGM motions are a planned
+`VotingService` (see [plan 08](../design/08-messaging-discussion-voting-plan.md)). AGM motions are a planned
 integration.

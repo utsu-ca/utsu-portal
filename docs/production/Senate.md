@@ -3,7 +3,7 @@
 This page describes the current portal workflow. The previous CSV-import and command-line seating process is
 retained in [the archive](archive/Senate-and-Seating.md) for historical reference only.
 
-For sign-in, roster, and deployment details, see the [README](../README.md), [Applicant Portal](Applicant-Portal.md),
+For sign-in, roster, and deployment details, see the [README](../../README.md), [Applicant Portal](Applicant-Portal.md),
 and [Deployment](Deployment.md).
 
 ## Applications

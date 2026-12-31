@@ -102,3 +102,24 @@ def test_ballots_need_an_existing_club_scope(env):
     assert c.post("/api/voting/ballots", json=body, headers=h["boss"]).status_code == 422
     assert c.post("/api/voting/ballots", json={**body, "electorate": "club_governance:club"}, headers=h["boss"]).status_code == 422
     assert c.post(f"/api/clubs/{chess}/ballots", json=ballot_body(board="general"), headers=h["ada"]).status_code == 422
+
+
+def test_failed_club_ballot_registration_cancels_created_ballot(env, monkeypatch):
+    c, h, chess, _ = env
+    store = c.app.state.ctx.store
+    real_put = store.put
+
+    def failing_put(col, key, doc):
+        if col == "club_ballots":
+            raise RuntimeError("club_ballots write failed")
+        return real_put(col, key, doc)
+
+    monkeypatch.setattr(store, "put", failing_put)
+    with pytest.raises(RuntimeError, match="club_ballots write failed"):
+        c.post(f"/api/clubs/{chess}/ballots", json=ballot_body(), headers=h["ada"])
+
+    assert store.list("club_ballots") == []
+    ballots = store.list("ballots")
+    assert len(ballots) == 1
+    assert ballots[0]["status"] == "cancelled"
+    assert ballots[0]["cancel_reason"] == "club ballot registration failed"

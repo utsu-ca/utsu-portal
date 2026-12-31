@@ -630,9 +630,9 @@ Shared bootstrap already initializes private providers and explicitly instrument
 shared boundaries. Do not register global providers or add framework/database
 auto-instrumentation: those can duplicate spans and export raw URLs or query details.
 
-The supported [Collector configuration](../config/observability/collector.yaml)
+The supported [Collector configuration](../../config/observability/collector.yaml)
 routes logs to Elasticsearch, traces to Jaeger, and metrics to Prometheus.
-[Docker development](../docs/development/docker.md#local-observability) documents
+[Docker development](../development/docker.md#local-observability) documents
 the local stack, Grafana dashboard, privacy rules, and synthetic ingestion check.
 
 Use the same application instrumentation across clouds, but separately configure

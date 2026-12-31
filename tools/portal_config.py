@@ -107,11 +107,10 @@ def load(path: Path = DEFAULT_CONFIG) -> PortalConfig:
     return PortalConfig(enabled, branding_path, plugin_config)
 
 
-def shell_assignments(config: PortalConfig) -> str:
-    """KEY=value lines safe to `eval` in a POSIX shell."""
+def env_values(config: PortalConfig) -> dict[str, str]:
     import json
 
-    values = {
+    return {
         "PORTAL_PROGRAMS": ",".join(config.programs),
         "PORTAL_ENABLED_PLUGINS": ",".join(config.plugin_ids),
         "PORTAL_FRONTEND_COMPOSITION": config.composition,
@@ -119,15 +118,33 @@ def shell_assignments(config: PortalConfig) -> str:
         "PORTAL_BRANDING_PATH": str(config.branding),
         "PORTAL_PLUGIN_CONFIG": json.dumps(config.plugin_config, separators=(",", ":")) if config.plugin_config else "",
     }
-    return "\n".join(f"{key}={shlex.quote(value)}" for key, value in values.items())
+
+
+def shell_assignments(config: PortalConfig) -> str:
+    """KEY=value lines safe to `eval` in a POSIX shell."""
+    return "\n".join(f"{key}={shlex.quote(value)}" for key, value in env_values(config).items())
+
+
+def nul_assignments(config: PortalConfig) -> str:
+    """NUL-delimited KEY=value records readable by bash without `eval`."""
+    values = env_values(config)
+    for key, value in values.items():
+        if "\0" in value:
+            raise ConfigError(f"{key} cannot contain NUL bytes")
+    return "".join(f"{key}={value}\0" for key, value in values.items())
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=DEFAULT_CONFIG)
+    parser.add_argument("--format", choices=("shell", "nul"), default="shell")
     args = parser.parse_args()
     try:
-        print(shell_assignments(load(args.config)))
+        config = load(args.config)
+        if args.format == "nul":
+            sys.stdout.write(nul_assignments(config))
+        else:
+            print(shell_assignments(config))
     except ConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

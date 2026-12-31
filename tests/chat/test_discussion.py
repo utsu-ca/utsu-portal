@@ -306,3 +306,15 @@ def test_stream_removes_internal_notes_when_staff_access_ends(env):
     events = _events(asyncio.run(collect()))
     assert [data for kind, data in events if kind == "sync"] == [{"seqs": [1, 2]}, {"seqs": [2]}]
     assert [row["body"] for row in runtime.messages("sample-thread", "r1", account)] == ["Public reply"]
+
+
+def test_board_and_topic_creation_return_503_without_atomic_create(env, monkeypatch):
+    monkeypatch.setattr(env.store, "supports_atomic_create", lambda: False)
+    board = env.c.post("/api/discussion/boards", json={"id": "new-board", "title": "New Board"},
+                       headers=env.h["boss"])
+    assert board.status_code == 503
+    assert "atomic document creation" in board.json()["detail"]
+    topic = env.c.post("/api/discussion/boards/general/topics", json={"title": "Blocked", "body": "Opening"},
+                       headers=env.h["ada"])
+    assert topic.status_code == 503
+    assert "atomic document creation" in topic.json()["detail"]

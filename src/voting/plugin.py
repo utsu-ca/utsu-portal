@@ -12,7 +12,13 @@ from typing import Any, Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from core.contracts import MessageRateLimited, PluginManifest, PluginServices, RegistrationContext
+from core.contracts import (
+    MessageRateLimited,
+    PluginManifest,
+    PluginServices,
+    RegistrationContext,
+    ServiceUnavailable,
+)
 from core.access.permissions import PERM_ELECTIONS_ADMIN, PERM_VOTING_VOTE
 from core.services.content_text import clean_line as _clean_line, clean_text as _clean_text
 from chat.contracts import DiscussionService, TopicKind
@@ -187,6 +193,8 @@ class VotingRuntime:
             "status": "draft", "opens_at": opens_at, "closes_at": closes_at, "board": spec.board, "topic": None,
             "created_by": actor["uuid"], "created_at": now, "unsealed": [],
         }
+        if not self._s.store.supports_atomic_create():
+            raise ServiceUnavailable("ballot creation requires atomic document creation")
         if not self._s.store.create("ballots", ballot_id, ballot):
             raise RuntimeError("ballot ID collision")
         if spec.board is not None:
@@ -279,13 +287,35 @@ class VotingRuntime:
                                  {"scheduled": True})
         return self._ensure_record(ballot, now)
 
+    def _release_pending_receipt(self, receipt_key: str, token: str) -> None:
+        existing = self._s.store.get("ballot_receipts", receipt_key)
+        if existing is not None and existing.get("pending") == token:
+            self._s.store.delete("ballot_receipts", receipt_key)
+
     def _fence_pending_vote(self, vote_id: str) -> dict[str, Any] | None:
         # A pending vote starts at revision 0. Either the caster or the tally can replace it, never both.
+        pending = self._s.store.get("ballot_votes", vote_id)
         if self._s.store.replace("ballot_votes", vote_id, {"abandoned": True}, expected_rev=0):
+            if pending is not None and pending.get("pending_receipt") and pending.get("pending_token"):
+                self._release_pending_receipt(str(pending["pending_receipt"]), str(pending["pending_token"]))
             self._s.store.delete("ballot_votes", vote_id)
             return None
         vote = self._s.store.get("ballot_votes", vote_id)
         return vote if vote is not None and "leaf" in vote else None
+
+    def _reclaim_abandoned_receipt(self, ballot_id: str, receipt_key: str, now: int) -> bool:
+        existing = self._s.store.get("ballot_receipts", receipt_key)
+        if existing is None or "pending" not in existing:
+            return False
+        pending_at = existing.get("pending_at")
+        if type(pending_at) is not int or now < pending_at + CAST_DRAIN_TIMEOUT:
+            return False
+        stale_token = str(existing["pending"])
+        reclaimed = False
+        for row in self._s.store.list("ballot_votes", ballot=ballot_id, pending_token=stale_token):
+            if "pending" in row and self._fence_pending_vote(row["pending"]) is None:
+                reclaimed = True
+        return reclaimed
 
     def _ensure_record(self, ballot: dict[str, Any], now: int) -> dict[str, Any]:
         if ballot["status"] != "closed":
@@ -449,10 +479,22 @@ class VotingRuntime:
             receipt["leaf"] = leaf
             vote["voter"] = account["uuid"]
 
+        now = self._s.now()
+        token = secrets.token_hex(16)
+        pending_vote = {
+            "ballot": ballot_id,
+            "pending": vote_id,
+            "pending_receipt": receipt_key,
+            "pending_token": token,
+        }
+        pending_receipt: dict[str, Any] = {**receipt, "pending": token, "pending_at": now}
+
         # Register the slot before rechecking admission so a closed ballot's snapshot cannot miss it.
-        if not self._s.store.create("ballot_votes", vote_id, {"ballot": ballot_id, "pending": vote_id}):
+        if not self._s.store.supports_atomic_create():
+            raise ServiceUnavailable("vote casting requires atomic document creation")
+        if not self._s.store.create("ballot_votes", vote_id, pending_vote):
             raise RuntimeError("vote ID collision")
-        receipt_created = committed = False
+        committed = False
         try:
             current = self._s.store.get("ballots", ballot_id)
             if current is None or current["status"] != "open" or current.get("record"):
@@ -460,20 +502,24 @@ class VotingRuntime:
             closes_at = current.get("closes_at")
             if closes_at is not None and self._s.now() >= closes_at:
                 raise BallotConflict("this ballot is not open for voting")
-            receipt_created = self._s.store.create("ballot_receipts", receipt_key, receipt)
-            if not receipt_created:
-                raise BallotConflict("you have already voted on this ballot")
+            if not self._s.store.create("ballot_receipts", receipt_key, pending_receipt):
+                if not self._reclaim_abandoned_receipt(ballot_id, receipt_key, self._s.now()) or not self._s.store.create(
+                    "ballot_receipts", receipt_key, pending_receipt
+                ):
+                    raise BallotConflict("you have already voted on this ballot")
             committed = self._s.store.replace("ballot_votes", vote_id, vote, expected_rev=0)
             if not committed:
                 raise BallotConflict("the ballot closed before your vote was recorded")
             current = self._s.store.get("ballots", ballot_id)
             if current is None or current["status"] == "cancelled":
                 self._s.store.delete("ballot_votes", vote_id)
+                self._release_pending_receipt(receipt_key, token)
                 committed = False
                 raise BallotConflict("the ballot closed before your vote was recorded")
+            self._s.store.replace("ballot_receipts", receipt_key, receipt, expected_rev=0)
         finally:
-            if not committed and self._fence_pending_vote(vote_id) is None and receipt_created:
-                self._s.store.delete("ballot_receipts", receipt_key)
+            if not committed:
+                self._fence_pending_vote(vote_id)
         self._s.audit.record(account["uuid"], "ballot.voted", f"ballots/{ballot_id}", None, None,
                              {"visibility": ballot["visibility"]})
         return {"receipt": leaf, "kept": not secret}
@@ -588,6 +634,8 @@ def _call(fn: Callable[..., Any], *args: Any) -> Any:
         raise HTTPException(403, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except ServiceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 class VotingPlugin:

@@ -261,8 +261,8 @@ Verified on the alpha cutover:
   both; the catalogue is now written by one atomic update that bumps the epoch only when it changes, covered by
   `test_replicas_starting_together_do_not_fence_each_other`.
 
-- **Config-driven build and deploy.** `config/portal.yaml` selects programs; `scripts/build.sh` installs only those and
-  builds a matching UI (full, selected or core-only); `scripts/deploy.sh` enables them and refuses a config that asks
+- **Config-driven build and deploy.** `config/portal.yaml` selects programs; `tools/build.sh` installs only those and
+  builds a matching UI (full, selected or core-only); `tools/deploy.sh` enables them and refuses a config that asks
   for a program the image lacks. Verified: the full config built and ran the dev stack; an AGM+Senate config produced an
   image with only `utsu-program-agm` and `utsu-program-senate`, served `checkin.html` and not `finance.html`, and
   `deploy.sh` rejected the full config against it.

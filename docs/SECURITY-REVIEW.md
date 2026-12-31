@@ -8,7 +8,7 @@ current deployment risks, test status, and the documented migration backlog.
 
 | # | Severity | Area | Finding | Confidence |
 |---|---|---|---|---|
-| 1 | MEDIUM | Kubernetes deployment | [portal.yaml](deploy/k8s/portal.yaml), [auth.yaml](deploy/k8s/auth.yaml), and [maintenance-cronjob.yaml](deploy/k8s/maintenance-cronjob.yaml) use the mutable `:latest` image tag. A replacement image under that tag can run with mounted production secrets. | 9/10 |
+| 1 | MEDIUM | Kubernetes deployment | [portal.yaml](../deploy/k8s/portal.yaml), [auth.yaml](../deploy/k8s/auth.yaml), and [maintenance-cronjob.yaml](../deploy/k8s/maintenance-cronjob.yaml) use the mutable `:latest` image tag. A replacement image under that tag can run with mounted production secrets. | 9/10 |
 | 2 | LOW | Frontend development marker | The collapsed desktop sidebar hides both the `DEV LOCAL` badge and service name. The theme tint and footer still identify the environment, but the sidebar badge is not visible until expanded. | 10/10 |
 
 ## Remaining deployment risk
@@ -21,7 +21,7 @@ deployment. The mutable-tag warning applies even though the default manifests in
 - Frontend: 32 test files passed; 191 tests passed.
 - Core package-layout and portal tests passed.
 - The focused generated-user test passed.
-- The full frontend build passed and rebuilt [src/core/static](src/core/static).
+- The full frontend build passed and rebuilt `src/core/static`.
 - Voting: `tests/voting/test_voting.py` passed (16 tests) on 2026-12-27.
 
 ## Documented work still outstanding
@@ -33,4 +33,4 @@ The repository explicitly identifies production aid-cycle limitations that remai
 - Payment reconciliation and EFT export are not implemented.
 - Do not rely on the current system for a production aid cycle.
 
-Source: [README.md](README.md).
+Source: [README.md](../README.md).

@@ -355,3 +355,95 @@ def test_consumer_plugin_runs_its_own_ballots_with_its_own_electorate(monkeypatc
     assert c.get(f"/api/dinner/foreign/{own['id']}").json() == {"ballot": None}
     with pytest.raises(RuntimeError, match="frozen"):
         app.state.ctx.provided["voting"][1].register_electorate("dinner", "late", Electorate("Late", bool))
+
+
+def test_ballot_and_vote_creation_return_503_without_atomic_create(env, monkeypatch):
+    bid = _ballot(env)["id"]
+    assert env.c.post(f"/api/voting/ballots/{bid}/open", headers=env.h["boss"]).status_code == 200
+    monkeypatch.setattr(env.store, "supports_atomic_create", lambda: False)
+    ballot = env.c.post("/api/voting/ballots", json={"title": "Blocked", "method": "yes_no", "visibility": "secret"},
+                        headers=env.h["boss"])
+    assert ballot.status_code == 503
+    assert "atomic document creation" in ballot.json()["detail"]
+    vote = env.c.post(f"/api/voting/ballots/{bid}/vote", json={"selection": ["yes"]}, headers=env.h["ada"])
+    assert vote.status_code == 503
+    assert "atomic document creation" in vote.json()["detail"]
+
+
+def test_crashed_vote_cast_recovers_orphaned_receipt_without_breaking_secret_ballot_unlinkability(env, monkeypatch):
+    c, h = env.c, env.h
+    now = env.ctx.now()
+    env.ctx.now = lambda: now
+
+    def simulate_crash_before_vote_commit(bid: str) -> None:
+        real_create = env.store.create
+        real_replace = env.store.replace
+        captured: list[tuple[str, str, dict]] = []
+
+        def record_create(col, doc_id, doc):
+            created = real_create(col, doc_id, doc)
+            if created and col in ("ballot_votes", "ballot_receipts"):
+                captured.append((col, doc_id, dict(doc)))
+            return created
+
+        def crash_on_commit(col, doc_id, doc, expected_rev):
+            if col == "ballot_votes" and "leaf" in doc:
+                raise RuntimeError("simulated process crash")
+            return real_replace(col, doc_id, doc, expected_rev)
+
+        with monkeypatch.context() as mp:
+            mp.setattr(env.store, "create", record_create)
+            mp.setattr(env.store, "replace", crash_on_commit)
+            with pytest.raises(RuntimeError, match="simulated process crash"):
+                c.post(f"/api/voting/ballots/{bid}/vote", json={"selection": ["yes"]}, headers=h["ada"])
+        # Re-apply the pre-crash pending docs as if the process died before `finally` could run.
+        for col, doc_id, doc in captured:
+            assert env.store.create(col, doc_id, doc)
+
+    # Case 1: ballot stays open — voter can reclaim and cast after CAST_DRAIN_TIMEOUT.
+    bid_open = _ballot(env, visibility="secret")["id"]
+    assert c.post(f"/api/voting/ballots/{bid_open}/open", headers=h["boss"]).status_code == 200
+    simulate_crash_before_vote_commit(bid_open)
+    assert c.post(f"/api/voting/ballots/{bid_open}/vote", json={"selection": ["yes"]}, headers=h["ada"]).status_code == 409
+    now += voting.CAST_DRAIN_TIMEOUT
+    retry = c.post(f"/api/voting/ballots/{bid_open}/vote", json={"selection": ["yes"]}, headers=h["ada"])
+    assert retry.status_code == 200
+    assert [set(v) - {"_rev"} for v in env.store.list("ballot_votes", ballot=bid_open)] == [
+        {"ballot", "leaf", "selection", "salt"}
+    ]
+    assert [set(r) - {"_rev"} for r in env.store.list("ballot_receipts", ballot=bid_open)] == [{"ballot"}]
+    assert c.post(f"/api/voting/ballots/{bid_open}/close", headers=h["boss"]).status_code == 200
+    rec_open = c.get(f"/api/voting/ballots/{bid_open}/record", headers=h["ada"]).json()
+    assert rec_open["committed"]["count"] == rec_open["committed"]["receipts"] == 1
+
+    # Case 2: ballot closes after crash without retry — tally cleans up orphaned receipt too.
+    bid_closed = _ballot(env, visibility="secret")["id"]
+    assert c.post(f"/api/voting/ballots/{bid_closed}/open", headers=h["boss"]).status_code == 200
+    simulate_crash_before_vote_commit(bid_closed)
+    assert c.post(f"/api/voting/ballots/{bid_closed}/close", headers=h["boss"]).status_code == 200
+    now += voting.CAST_DRAIN_TIMEOUT
+    rec_closed = c.get(f"/api/voting/ballots/{bid_closed}/record", headers=h["ada"]).json()
+    assert rec_closed["committed"]["count"] == 0
+    assert rec_closed["committed"]["receipts"] == 0
+    assert not c.get(f"/api/voting/ballots/{bid_closed}", headers=h["ada"]).json()["voted"]
+    assert env.store.list("ballot_receipts", ballot=bid_closed) == []
+
+    # Case 3: crash after vote commit and before receipt finalization cannot allow double-voting.
+    bid_post = _ballot(env, visibility="secret")["id"]
+    assert c.post(f"/api/voting/ballots/{bid_post}/open", headers=h["boss"]).status_code == 200
+    real_replace = env.store.replace
+
+    def crash_on_receipt_finalize(col, doc_id, doc, expected_rev):
+        if col == "ballot_receipts":
+            raise RuntimeError("simulated post-commit crash")
+        return real_replace(col, doc_id, doc, expected_rev)
+
+    with monkeypatch.context() as mp:
+        mp.setattr(env.store, "replace", crash_on_receipt_finalize)
+        with pytest.raises(RuntimeError, match="simulated post-commit crash"):
+            c.post(f"/api/voting/ballots/{bid_post}/vote", json={"selection": ["yes"]}, headers=h["ada"])
+    now += voting.CAST_DRAIN_TIMEOUT
+    assert c.post(f"/api/voting/ballots/{bid_post}/vote", json={"selection": ["no"]}, headers=h["ada"]).status_code == 409
+    assert c.post(f"/api/voting/ballots/{bid_post}/close", headers=h["boss"]).status_code == 200
+    rec_post = c.get(f"/api/voting/ballots/{bid_post}/record", headers=h["ada"]).json()
+    assert rec_post["committed"]["count"] == rec_post["committed"]["receipts"] == 1

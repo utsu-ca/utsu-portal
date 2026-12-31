@@ -148,6 +148,8 @@ class AgmModule:
                 raise HTTPException(403, "complete online ID verification first")
             if not zoom_url:
                 raise HTTPException(503, "Zoom link not configured")
+            if not store.supports_atomic_create():
+                raise HTTPException(503, "AGM online join requires atomic document creation")
             if store.create(
                 "agm_attendance",
                 account["uuid"],

@@ -550,6 +550,45 @@ def test_typed_store_put_and_compare_and_swap_are_scoped(
         store.replace("other_records", "one", {"value": "forbidden"}, 0)
 
 
+class _NonAtomicMemoryStore(MemoryStore):
+    pass
+
+
+@pytest.mark.parametrize(("store_factory", "expected"), [
+    (MemoryStore, True),
+    (SQLiteStore, True),
+    (_NonAtomicMemoryStore, False),
+])
+def test_typed_store_reports_atomic_create_support_through_wrapper_chain(
+    store_factory: Callable[[], Store], expected: bool, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from core.plugins import host as plugin_host
+
+    assert hasattr(StoreService, "supports_atomic_create")
+    inner = store_factory()
+    stores: list[StoreService] = []
+    manifest = PluginManifest("sample", "1.0", 1, "sample:Plugin", services=("dbstore",),
+                              collections=("sample_records",))
+
+    class Sample:
+        manifest: PluginManifest
+
+        def configure(self, registration: RegistrationContext) -> None:
+            pass
+
+        def router(self, services: PluginServices) -> APIRouter:
+            stores.append(services.store)
+            return APIRouter()
+
+    Sample.manifest = manifest
+    monkeypatch.setattr(plugin_host, "discover_manifests", lambda: {manifest.id: manifest})
+    monkeypatch.setattr(plugin_host.importlib, "import_module", lambda _name: SimpleNamespace(Plugin=Sample))
+    _, modules = load_modules("local", ("sample",))
+    build_app(Settings(secret="s" * 32, audit_db_access=True), inner, None, modules, seed=False, ui=False,
+              role_catalogue={}, permission_catalogue={}, role_permissions={})
+    assert stores[0].supports_atomic_create() is expected
+
+
 def test_typed_auth_dependencies_return_only_account_projection(monkeypatch: pytest.MonkeyPatch) -> None:
     from core.plugins import host as plugin_host
     from core.access.identity import Identity

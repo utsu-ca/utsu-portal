@@ -3,7 +3,7 @@
 This page describes the current portal surfaces. The archived page documents the retired batch processor and is
 not an operating guide: [historical SABP batch reference](archive/Student-Aid-Bursary-Program.md).
 
-For identity, deployment, and shared banking details, see the [README](../README.md), [Applicant Portal](Applicant-Portal.md),
+For identity, deployment, and shared banking details, see the [README](../../README.md), [Applicant Portal](Applicant-Portal.md),
 and [Deployment](Deployment.md).
 
 ## Applicant workflow
@@ -152,7 +152,7 @@ Use synthetic data only. Never upload real exports or transmit a test file to a 
 
 #### Historical migration
 
-1. Start the local stack as described in [local development](../docs/development/docker.md), with `sap` enabled.
+1. Start the local stack as described in [local development](../development/docker.md), with `sap` enabled.
    Create a verified synthetic applicant with an email different from the administrator's.
 2. Authenticate as an administrator with SABP application access. Set `PORTAL_BASE_URL` to the local portal
    URL and `PORTAL_TOKEN` to that administrator's bearer token in a private shell.

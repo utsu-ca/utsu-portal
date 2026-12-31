@@ -32,8 +32,20 @@ done
 
 python="$root/.venv/bin/python"
 [ -x "$python" ] || python="$(command -v python3)"
-settings="$("$python" "$root/tools/portal_config.py" --config "$config")" || exit $?
-eval "$settings"
+while IFS= read -r -d '' entry; do
+  key="${entry%%=*}"
+  value="${entry#*=}"
+  case "$key" in
+    PORTAL_PROGRAMS|PORTAL_ENABLED_PLUGINS|PORTAL_FRONTEND_COMPOSITION|PORTAL_FRONTEND_PROGRAMS|PORTAL_BRANDING_PATH|PORTAL_PLUGIN_CONFIG)
+      printf -v "$key" '%s' "$value"
+      ;;
+    *)
+      echo "unexpected configuration key: $key" >&2
+      exit 2
+      ;;
+  esac
+done < <("$python" "$root/tools/portal_config.py" --config "$config" --format nul)
+wait "$!" || exit $?
 
 files=(-f "$root/deploy/docker-compose.yml")
 [ "$dev" = 1 ] && files+=(-f "$root/dev_tools/docker-compose-dev.yml")

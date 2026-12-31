@@ -1,7 +1,7 @@
 **[Home](Home)**
 
 **Current web application**
-- [Setup and current functionality](../README.md)
+- [Setup and current functionality](../../README.md)
 - [Applicant Portal](Applicant-Portal)
 - [AGM registration and attendance](AGM)
 - [Senate applications and seating](Senate)

@@ -112,13 +112,22 @@ def test_program_banking_policy_controls_routes_validation_and_listing():
 
 
 def test_shared_banking_router_matches_sabp_policy():
-    from sabp.banking import banking_router as sap_banking_router, legacy_banking_policy
+    from fastapi.routing import iter_route_contexts
+    from sabp.banking import student_aid_banking_policy
 
-    app = create_app(Settings(secret="s" * 32), mailer=OutboxMailer())
+    app = create_app(Settings(secret="s" * 32, enabled_plugins=("sap",)), mailer=OutboxMailer())
     ctx = app.state.ctx
-    old = {(route.path, tuple(sorted(route.methods))) for route in banking_router(ctx, policy=legacy_banking_policy(ctx)).routes}
-    new = {(route.path, tuple(sorted(route.methods))) for route in sap_banking_router(ctx, legacy=True).routes}
-    assert old == new
+    expected = {
+        (route.path, tuple(sorted(route.methods)))
+        for route in banking_router(ctx, policy=student_aid_banking_policy(ctx.forms.for_owner("sap"))).routes
+    }
+    expected_paths = {path for path, _ in expected}
+    mounted = {
+        (route.path, tuple(sorted(route.methods)))
+        for route in iter_route_contexts(app.routes)
+        if route.methods and route.path in expected_paths
+    }
+    assert expected == mounted
 
 
 def test_sap_cheque_authorizer_is_absent_when_program_is_disabled():

@@ -1,8 +1,8 @@
 # Docker development
 
 Docker Compose 2.32 or newer is the supported local development environment. The standalone SQLite launcher
-is retired. The [base Compose file](../../docker-compose.yml) runs the deployment-style services, and the
-[dev override](../../docker-compose-dev.yml) adds hot reload, local sign-in accounts, and observability.
+is retired. The [base Compose file](../../deploy/docker-compose.yml) runs the deployment-style services, and the
+[dev override](../../dev_tools/docker-compose-dev.yml) adds hot reload, local sign-in accounts, and observability.
 
 ## VS Code Dev Container
 
@@ -36,7 +36,7 @@ URL-safe. Neither value should be reused from production.
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml up --build --watch
+  -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml up --build --watch
 ```
 
 Open http://127.0.0.1:5173/static/ and sign in as `admin@dev-local.test` or another `<role>@dev-local.test` account.
@@ -61,13 +61,13 @@ direct Compose workflow, add the visual override to the same command:
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml -f dev_tools/docker-compose-visual.yml up --build --watch
+  -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml -f dev_tools/docker-compose-visual.yml up --build --watch
 ```
 
 Edit that JSON to change the display name, hex colours and copyright. Optional `logo` and `favicon` entries
 are bare file names in the same directory; place the corresponding files there. Changes appear on reload
 without rebuilding. For a different directory, change the read-only mount in the
-[visual override](../../dev_tools/docker-compose-visual.yml). With `scripts/deploy.sh --dev`, branding is instead
+[visual override](../../dev_tools/docker-compose-visual.yml). With `tools/deploy.sh --dev`, branding is instead
 selected by `branding` in [config/portal.yaml](../../config/portal.yaml); its default is
 [config/branding/theme.json](../../config/branding/theme.json).
 
@@ -181,7 +181,7 @@ helper using the same project and environment file as your running stack:
 ```sh
 visual_compose() {
   docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-    -f docker-compose.yml -f docker-compose-dev.yml \
+    -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml \
     -f dev_tools/docker-compose-visual-runner.yml "$@"
 }
 
@@ -272,7 +272,7 @@ experimental separate audit database are not started.
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml logs -f portal
+  -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml logs -f portal
 ```
 
 ## Local S3-compatible bucket
@@ -294,13 +294,14 @@ Start just the bucket and run the live S3 contract and upload-flow checks agains
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml up -d bucket
+  -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml up -d bucket
 TEST_RECEIPT_BUCKET_ENDPOINT=http://127.0.0.1:19001 \
   .venv/bin/python -m pytest dev_tools/integration/test_bucket_transport_live.py
 ```
 
 Change the endpoint port if `PORTAL_BUCKET_DEV_PORT` is overridden. These tests use temporary buckets;
-the separate [disposable bucket test service](../../docker-compose-bucket-test.yml) remains available.
+a separate disposable `bucket-test` service is also available via `--profile bucket-test` in
+[dev_tools/docker-compose-dev.yml](../../dev_tools/docker-compose-dev.yml).
 
 ### Upload lifecycle and troubleshooting
 
@@ -327,7 +328,7 @@ To start only the observability services, using the same project and environment
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml up -d otel-collector grafana
+  -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml up -d otel-collector grafana
 ```
 
 Check Elasticsearch readiness with `curl --fail http://127.0.0.1:9200/_cluster/health`.
@@ -403,19 +404,19 @@ capacity and retention, and access controls before using these local-only config
 
 ## Load sample records
 
-`scripts/seed.sh` fills a running dev portal with sample applicants, form submissions and bursary applications. It is
+`dev_tools/seed.sh` fills a running dev portal with sample applicants, form submissions and bursary applications. It is
 an external client: it makes the same HTTP calls a browser does, signs in as `admin@dev-local.test`, and reads
 sign-in codes from the dev mail inbox. It never touches the database, so it works on whatever instance is running and
 runs the real validation. Nothing is seeded at start-up.
 
 ```sh
-scripts/deploy.sh --dev              # start the stack first
-scripts/seed.sh                      # roster + 30 submissions each for AGM, Senate and SABP
-scripts/seed.sh --only senate sabp --per-program 10
-scripts/seed.sh --skip-roster        # run it again: nothing is duplicated
+tools/deploy.sh --dev                # start the stack first
+dev_tools/seed.sh                    # roster + 30 submissions each for AGM, Senate and SABP
+dev_tools/seed.sh --only senate sabp --per-program 10
+dev_tools/seed.sh --skip-roster      # run it again: nothing is duplicated
 ```
 
-It generates a fake roster and form exports (`dev_tools/generate_fake_*.py`), imports the roster, then for each
+It generates a fake roster and form exports (`dev_tools/generators/generate_fake_*.py`), imports the roster, then for each
 program that is enabled on the instance registers and verifies a student account (`student+NNNN@dev-local.test`,
 where `NNNN` is the roster's four-digit identifier) for applicants the portal verifies, and files their application.
 Half of the SABP applicants also get synthetic banking details. Programs that are not enabled are skipped, so it works
@@ -424,11 +425,11 @@ on a subset deployment. The data is deterministic, so a second run uses the same
 - **Roster.** It refuses to replace a roster that is already loaded. Use `--skip-roster` when an earlier seed loaded it,
   or `--replace-roster` to overwrite it.
 - **Speed.** Auth endpoints allow 30 requests a minute per client and the seeder waits when told to, which makes a
-  full seed slow. Redeploy with `PORTAL_RATE_LIMIT_AUTH=0 scripts/deploy.sh --dev` and it takes about a minute.
+  full seed slow. Redeploy with `PORTAL_RATE_LIMIT_AUTH=0 tools/deploy.sh --dev` and it takes about a minute.
 - **Safety.** It needs `PORTAL_DEV_ADMIN=1` on a localhost `PORTAL_BASE_URL`, and refuses a non-local `--url`
   unless `--allow-remote` is given for a test environment you own.
 - **Other instances.** Point it elsewhere with `--url` and `--mail-url` (or `PORTAL_URL` and `PORTAL_MAIL_URL`);
-  `scripts/seed.sh` reads `PORTAL_PORT` and `PORTAL_MAIL_INBOX_PORT` when you run the stack on other ports.
+  `dev_tools/seed.sh` reads `PORTAL_PORT` and `PORTAL_MAIL_INBOX_PORT` when you run the stack on other ports.
 
 To reset the dev project, `docker compose ... down -v` removes all its named volumes, including the database,
 bucket, encryption key and monitoring data. This permanently deletes the project's local data.
@@ -439,14 +440,14 @@ To stop containers without deleting the database and monitoring volumes:
 
 ```sh
 docker compose --env-file secrets/dev.env -p utsu-portal-dev \
-  -f docker-compose.yml -f docker-compose-dev.yml down
+  -f deploy/docker-compose.yml -f dev_tools/docker-compose-dev.yml down
 ```
 
 For the generated stack, use `-p utsu-portal-generated`. `down -v` deletes that project's data; do not use it
 unless you want to reset the project.
 
 Deploy the standard [portal image](../../Dockerfile), not the dev override, to Cloud Run or Azure Container Apps.
-The image build runs the frontend build automatically and `scripts/build.sh` selects its exact composition from
+The image build runs the frontend build automatically and `tools/build.sh` selects its exact composition from
 `config/portal.yaml`. Set the public `PORTAL_BASE_URL`, inject secrets, and use managed persistence via `PORTAL_STORE`
 and `DATABASE_URL` (and `PORTAL_REDIS_URL` if using Redis). Keep dev sign-in accounts disabled in deployments.
 Neither managed platform nor this Compose workflow requires a local Knative installation.

@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from chat.contracts import Audience, DiscussionService
-from core.contracts import PluginManifest, PluginServices, RegistrationContext
+from core.contracts import PluginManifest, PluginServices, RegistrationContext, ServiceUnavailable
 from core.access.permissions import PERM_CLUB_BALLOTS_MANAGE, PERM_CLUB_DISCUSS, PERM_CLUB_VOTE, PERM_VOTING_VOTE
 from voting.contracts import BallotSpec, Electorate, VotingService
 
@@ -127,6 +127,8 @@ class ClubGovernancePlugin:
                 return HTTPException(403, str(exc))
             if isinstance(exc, LookupError):
                 return HTTPException(404, str(exc) or "not found")
+            if isinstance(exc, ServiceUnavailable):
+                return HTTPException(503, str(exc))
             return HTTPException(422 if isinstance(exc, ValueError) else 409, str(exc))
 
         @r.get("/governance")
@@ -172,10 +174,17 @@ class ClubGovernancePlugin:
                               closes_at=b.closes_at, board=b.board or None, ref=cid)
             try:
                 ballot = voting.create_ballot(spec, a)
-            except (ValueError, PermissionError, LookupError) as exc:
+            except (ValueError, PermissionError, LookupError, ServiceUnavailable) as exc:
                 raise failed(exc) from exc
-            S.put(COL_BALLOTS, ballot["id"], {"ballot_id": ballot["id"], "club_id": cid, "created_by": a["uuid"],
-                                              "at": services.now()})
+            try:
+                S.put(COL_BALLOTS, ballot["id"], {"ballot_id": ballot["id"], "club_id": cid, "created_by": a["uuid"],
+                                                  "at": services.now()})
+            except BaseException:
+                try:
+                    voting.cancel_ballot(ballot["id"], a, "club ballot registration failed")
+                except Exception:
+                    pass
+                raise
             services.audit.record(a["uuid"], "club.ballot_created", f"club:{cid}", None, {"ballot": ballot["id"]})
             return ballot
 
@@ -208,7 +217,7 @@ class ClubGovernancePlugin:
             board_id = f"club-{cid}-{secrets.token_hex(3)}"
             try:
                 board = discussion.ensure_board(board_id, b.title, b.description, f"{AUDIENCE}/{cid}")
-            except ValueError as exc:
+            except (ValueError, ServiceUnavailable) as exc:
                 raise failed(exc) from exc
             services.audit.record(a["uuid"], "club.board_created", f"club:{cid}", None, {"board": board["id"]})
             return board

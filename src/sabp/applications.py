@@ -140,7 +140,8 @@ def applications_router(services: PluginServices) -> APIRouter:
                         raise HTTPException(409, "historical applications require administrator review")
                     if isinstance(old_source, str) and source_key(old_source) == key:
                         raise HTTPException(409, "source reference already imported")
-            services.store.create("sap_history_sources", key, {"id": key, "record": expected})
+            if services.store.create("sap_history_sources", key, {"id": key, "record": expected}):
+                return
             existing = services.store.get("sap_history_sources", key)
         if not existing or existing.get("record") != expected:
             raise HTTPException(409, "source reference is reserved for another import")

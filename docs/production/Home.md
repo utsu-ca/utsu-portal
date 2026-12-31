@@ -1,7 +1,7 @@
 # UTSU core
 
 The unified UTSU web application uses `core` and separately packaged program modules. See the repository
-[README](../README.md) for setup, current functionality and known limitations, and
+[README](../../README.md) for setup, current functionality and known limitations, and
 [Applicant Portal](Applicant-Portal.md) for portal architecture.
 
 **Migration is not complete.** The current program guides below describe the live portal; the archived pages
@@ -17,5 +17,5 @@ Current program guides:
 
 Historical references are collected in the [archived documentation index](archive/README.md).
 
-The [design documents](../docs/design/00-overview.md) describe the proposed migration and outstanding work.
+The [design documents](../design/00-overview.md) describe the proposed migration and outstanding work.
 The synthetic data generators remain in `dev_tools/` for testing; their CSVs are not portal import files.

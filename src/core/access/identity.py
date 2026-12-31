@@ -11,6 +11,7 @@ import logging
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
@@ -126,9 +127,26 @@ class LocalIdentity(Identity):
 Fetch = Callable[[str, dict | None], dict | None]
 
 
+def _is_local_or_cluster_host(host: str) -> bool:
+    if host in ("localhost", "127.0.0.1", "::1"):
+        return True
+    for suffix in (".svc", ".svc.cluster.local"):
+        if host.endswith(suffix) and len(host) > len(suffix) and not host.startswith("."):
+            return True
+    return False
+
+
 def http_fetch(base: str, service_token: str, timeout: float = 3.0) -> Fetch:
     base = base.rstrip("/")
-    if not base.startswith("https://") and "localhost" not in base and "127.0.0.1" not in base and ".svc" not in base:
+    parsed = urllib.parse.urlsplit(base)
+    host = parsed.hostname
+    if (
+        parsed.scheme not in ("https", "http")
+        or not host
+        or parsed.username is not None
+        or parsed.password is not None
+        or (parsed.scheme == "http" and not _is_local_or_cluster_host(host))
+    ):
         raise ValueError("PORTAL_AUTH_URL must be https:// (or a cluster-internal .svc address)")
 
     def fetch(path: str, body: dict | None = None) -> dict | None:

@@ -16,6 +16,7 @@ from core.contracts import (
     PluginManifest,
     PluginServices,
     RegistrationContext,
+    ServiceUnavailable,
     ThreadAccess,
     ThreadType,
 )
@@ -188,6 +189,8 @@ class DiscussionRuntime:
                  "archived": False, "owner": owner, "created_by": actor, "created_at": self._s.now()}
         if audience not in AUDIENCES:
             board["audience_kind"] = audience.partition("/")[0]
+        if not self._s.store.supports_atomic_create():
+            raise ServiceUnavailable("board creation requires atomic document creation")
         if not self._s.store.create("discussion_boards", board_id, board):
             raise AlreadyExists(f"board {board_id} already exists")
         self._s.audit.record(actor or "system", "discussion.board.created", f"discussion_boards/{board_id}", None,
@@ -284,6 +287,8 @@ class DiscussionRuntime:
         topic = {"id": topic_id, "board": board_id, "title": clean_line(title, 200, "title"), "kind": kind,
                  "ref": ref, "author": author["uuid"], "author_name": "Member", "pinned": False, "locked": False,
                  "created_at": self._s.now()}
+        if not self._s.store.supports_atomic_create():
+            raise ServiceUnavailable("topic creation requires atomic document creation")
         if not self._s.store.create("discussion_topics", topic_id, topic):
             raise RuntimeError("topic ID collision")
         try:
@@ -418,6 +423,8 @@ def _call(fn: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
         raise HTTPException(403, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except ServiceUnavailable as exc:
+        raise HTTPException(503, str(exc)) from exc
 
 
 class DiscussionPlugin:

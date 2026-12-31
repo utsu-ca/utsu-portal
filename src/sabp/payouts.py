@@ -236,8 +236,7 @@ def payouts_router(services: PluginServices) -> APIRouter:
             candidate = {"id": key, "_rev": 1, "created_at": services.now(), "status": "reserving",
                          "record": {"selection": selection, "items": items, "prepared_by": actor["uuid"],
                                     "effective_date": body.effective_date.isoformat()}}
-            store.create("sap_payout_batches", key, candidate)
-            batch = get_batch(key)
+            batch = candidate if store.create("sap_payout_batches", key, candidate) else get_batch(key)
         if (batch["record"]["selection"] != selection
                 or batch["record"]["effective_date"] != body.effective_date.isoformat()):
             raise HTTPException(409, "batch identifier is already used for a different selection")

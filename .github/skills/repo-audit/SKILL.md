@@ -24,6 +24,15 @@ Pick the checklist matching the request:
 - **Documentation accuracy:** Compare commands, env vars, and directory names in `README.md`, `docs/`, and `.github/copilot-instructions.md` against disk and `pyproject.toml`. Flag stale paths immediately.
 - **Third-party / unknown code check:** Inspect `git log -p` alongside source for unexpected network access, persistence, obfuscation, or dangerous build/Makefile steps.
 
+## Delegating Subtasks (`ask_openrouter`)
+
+Use `ask_openrouter` (from the `openrouter-bridge` MCP server) to delegate self-contained audit subtasks—such as scoped code reviews, cross-file summaries, or documentation-drift checks—to OpenRouter models to balance token spending.
+
+- **Match model to task:** Pass an explicit `model` ID suited to the subtask (e.g., faster/lower-cost models for routine checks and summarization, stronger models for nuanced hardening or reasoning).
+- **Keep prompts self-contained:** Include only the relevant code snippets, file excerpts, or focused question in `prompt` (and optional role guidance in `system_prompt`). Enable `web_search` only when external verification is needed.
+- **Verify locally:** Treat delegated output as unverified until you confirm exact `path:line` references against the current checkout.
+- **Protect sensitive data:** Never send secrets, credentials, or sensitive personal data to third-party models.
+
 ## Output Format
 
 Group findings by priority (`High`, `Medium`, `Low`). For each item, include:

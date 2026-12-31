@@ -25,7 +25,7 @@ npm run build:core                           # core-only -> web/.core-dist/ (ign
 PORTAL_FRONTEND_PROGRAMS=clubs npm run build:subset   # -> web/.subset-dist/ (ignored)
 ```
 
-Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-compose-dev.yml` gives hot reload, Postgres, Redis, observability, mail sink). `python dev_tools/mail_sink.py` catches mail locally (SMTP 127.0.0.1:1025, inbox at :8025). `PORTAL_DEV_ADMIN=1` seeds `<role>@dev-local.test` accounts (localhost `PORTAL_BASE_URL` only).
+Local stack: follow `docs/development/docker.md` (Docker Compose with `deploy/docker-compose.yml` and `dev_tools/docker-compose-dev.yml` gives hot reload, Postgres, Redis, observability, mail sink). `python dev_tools/mail_sink.py` catches mail locally (SMTP 127.0.0.1:1025, inbox at :8025). `PORTAL_DEV_ADMIN=1` seeds `<role>@dev-local.test` accounts (localhost `PORTAL_BASE_URL` only).
 
 ## Architecture
 

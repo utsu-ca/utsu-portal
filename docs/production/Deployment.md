@@ -6,18 +6,18 @@ when `PORTAL_STORE=firestore`.
 
 ## Supported entry points
 
-The root [Dockerfile](../Dockerfile) is the one supported image for the portal and authentication service.
+The root [Dockerfile](../../Dockerfile) is the one supported image for the portal and authentication service.
 `PORTAL_APP` selects `core:create_app` (default) or `core.authsvc:create_auth_app`. Both use the shared
 bootstrap, `/healthz` for liveness, and `/readyz` for readiness. `/docs` is deliberately disabled.
 
-The root [Compose configuration](../docker-compose.yml) runs a single portal application with PostgreSQL and Redis:
+The [Compose configuration](../../deploy/docker-compose.yml) runs a single portal application with PostgreSQL and Redis:
 
 ```sh
 export PORTAL_SECRET="$(openssl rand -hex 32)"       # save securely and reuse across restarts
 export PORTAL_DB_PASSWORD="$(openssl rand -hex 24)"  # URL-safe; save and reuse for the database volume
 export PORTAL_ADMIN_EMAILS="admin@example.com"
 # Set PORTAL_SMTP_URL and PORTAL_MAIL_FROM to a working TLS SMTP provider before testing sign-in.
-docker compose up --build
+docker compose -f deploy/docker-compose.yml up --build
 ```
 
 Only the portal is published, on `127.0.0.1:8000` by default (`PORTAL_PORT` overrides the host port). PostgreSQL data
@@ -25,10 +25,10 @@ uses a named volume; Redis is transient. This is a local HTTP stack with HSTS di
 The database password is embedded in a connection URL: use URL-safe characters as generated above.
 
 For a local no-delivery inbox, run the portal natively with `python dev_tools/mail_sink.py` as described in the
-[README](../README.md); the SMTP exception for plaintext sinks applies only to loopback hosts. Inside a container,
+[README](../../README.md); the SMTP exception for plaintext sinks applies only to loopback hosts. Inside a container,
 `127.0.0.1` is that container, not the host. Compose does not pretend an unconfigured mail service can deliver codes.
 
-For split authentication, use the [Kustomization](../deploy/k8s/kustomization.yaml). Superseded multi-service
+For split authentication, use the [Kustomization](../../deploy/k8s/kustomization.yaml). Superseded multi-service
 Docker/Compose/RBAC manifests have been removed. The optional mail API is not the portal's configured delivery
 transport and has no durable automatic worker.
 Optional observability examples are not automatically initialized by the application.
@@ -201,7 +201,7 @@ A modified client is outside the threat model: the signed request cannot prove e
 
 ### Isolated S3 transport test
 
-For synthetic fixtures only, use the standalone [bucket test compose file](../docker-compose-bucket-test.yml), which starts RustFS on loopback and is not part of production:
+For synthetic fixtures only, use the `bucket-test` profile in [dev_tools/docker-compose-dev.yml](../../dev_tools/docker-compose-dev.yml) (`--profile bucket-test`), which starts RustFS on loopback and is not part of production:
 
 Follow the [live integration test instructions](../../dev_tools/integration/README.md#object-storage) to run the
 transport contract and encrypted upload flow. The suite is localhost-only. Separately validate the intended
@@ -294,7 +294,7 @@ an empty `PORTAL_ENABLED_PLUGINS` selects no programs, and AGM verification shar
 The portal warns if an enabled program declaring `"frontend": true` is missing from its frontend build. List external
 frontend packages in `PORTAL_FRONTEND_MANIFEST` at build time to include them in the composition.
 Core-only UI deployments without the default branding package also
-need `PORTAL_BRANDING_DIR`. See [frontend builds](../web/README.md) for available IDs and dependency requirements.
+need `PORTAL_BRANDING_DIR`. See [frontend builds](../../web/README.md) for available IDs and dependency requirements.
 Changing the allowlist or static directory requires an application restart.
 
 Typed program packages may declare their own configuration keys in their manifest. Supply values as a JSON
@@ -330,9 +330,9 @@ branding: branding
 ```
 
 ```sh
-scripts/build.sh  [--config FILE] [--tag NAME] [--version X.Y.Z] [--dev]
-scripts/deploy.sh [--config FILE] [--env-file FILE] [--image NAME] [--dev]
-scripts/deploy.sh --down [--config FILE] [--env-file FILE] [--image NAME] [--dev]
+tools/build.sh  [--config FILE] [--tag NAME] [--version X.Y.Z] [--dev]
+tools/deploy.sh [--config FILE] [--env-file FILE] [--image NAME] [--dev]
+tools/deploy.sh --down [--config FILE] [--env-file FILE] [--image NAME] [--dev]
 ```
 
 Build decides what is *installed*; deploy decides what is *enabled* (`PORTAL_ENABLED_PLUGINS`) and mounts the branding
@@ -352,7 +352,7 @@ install split wheels into an environment containing the older bundled
 `utsu-core`, which owns the same paths. The core wheel contains a core-only
 frontend; the separate `utsu-portal-frontend` wheel supplies the full UI when
 installed. `PORTAL_STATIC_DIR` overrides either. See the
-[migration plan](../docs/design/09-program-package-migration.md) for the
+[migration plan](../design/09-program-package-migration.md) for the
 fresh-environment and rollback requirements.
 
 ## Kubernetes
@@ -426,7 +426,7 @@ Limits: the HMAC chain cannot stop an attacker holding both the DB and `PORTAL_S
 
 ## Roles (RBAC)
 
-The auth service is the only issuer of roles (`modules/roles.py`). They are stored on the account (`roles`), exposed to the portal through the service-token-gated `/internal/accounts` projection (cached ~15 s, so a revocation reaches every service within that time), and are **not** embedded in session tokens.
+The auth service is the only issuer of roles (`src/core/routers/roles.py`). They are stored on the account (`roles`), exposed to the portal through the service-token-gated `/internal/accounts` projection (cached ~15 s, so a revocation reaches every service within that time), and are **not** embedded in session tokens.
 
 | Role | Grants |
 |---|---|

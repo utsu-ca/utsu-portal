@@ -1,7 +1,7 @@
 # AGM registration and attendance
 
 This page describes the live portal workflow, not the retired CSV RSVP processor. For account setup, roster
-management, and deployment, see the [README](../README.md), [Applicant Portal](Applicant-Portal.md), and
+management, and deployment, see the [README](../../README.md), [Applicant Portal](Applicant-Portal.md), and
 [Deployment](Deployment.md).
 
 ## Enablement and roles
@@ -44,7 +44,7 @@ Online attendees must complete a separate manual ID check; account activation is
    rejected, the submitted images are deleted. Automatic approval is not available.
 4. The attendee uses the AGM invitation panel to start the configured Zoom sign-in. The Zoom URL and SSO client
    settings must be configured; see [Deployment](Deployment.md#configuration) and the AGM section of the
-   [README](../README.md).
+   [README](../../README.md).
 
 The challenge phrase helps reviewers assess a fresh capture; a photo and phrase are not cryptographic proof of
 liveness. Reviewers make the decision.

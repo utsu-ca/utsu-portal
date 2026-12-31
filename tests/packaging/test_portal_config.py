@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import shlex
+import subprocess
 import sys
 from pathlib import Path
 
@@ -88,3 +89,52 @@ def test_shell_output_is_quoted_and_round_trips(tmp_path):
     values = dict(shlex.split(line)[0].split("=", 1) for line in portal_config.shell_assignments(config).splitlines())
     assert values["PORTAL_ENABLED_PLUGINS"] == "sap"
     assert json.loads(values["PORTAL_PLUGIN_CONFIG"]) == {"sap": {"note": "it's $(unsafe)"}}
+
+
+def test_nul_output_round_trips_in_bash_without_eval(tmp_path):
+    branding_dir = tmp_path / "my branding dir"
+    branding_dir.mkdir()
+    (branding_dir / "theme.json").write_text("{}", encoding="utf-8")
+    cfg_path = write(
+        tmp_path,
+        "branding: 'my branding dir'\n"
+        "programs: {sabp: true}\n"
+        "plugin_config:\n"
+        "  sap: {note: \"it's $(touch pwned) `id` a=b=\"}\n",
+        branding=False,
+    )
+    script = """
+set -euo pipefail
+while IFS= read -r -d '' entry; do
+  key="${entry%%=*}"
+  value="${entry#*=}"
+  case "$key" in
+    PORTAL_PROGRAMS|PORTAL_ENABLED_PLUGINS|PORTAL_FRONTEND_COMPOSITION|PORTAL_FRONTEND_PROGRAMS|PORTAL_BRANDING_PATH|PORTAL_PLUGIN_CONFIG)
+      printf -v "$key" '%s' "$value"
+      ;;
+    *)
+      exit 2
+      ;;
+  esac
+done < <("$1" "$2" --config "$3" --format nul)
+wait "$!" || exit $?
+printf '%s\\0%s\\0%s\\0' "$PORTAL_ENABLED_PLUGINS" "$PORTAL_BRANDING_PATH" "$PORTAL_PLUGIN_CONFIG"
+"""
+    result = subprocess.run(
+        ["bash", "-c", script, "_", sys.executable, str(ROOT / "tools/portal_config.py"), str(cfg_path)],
+        check=True,
+        capture_output=True,
+    )
+    enabled, branding_path, plugin_cfg, trailing = result.stdout.decode("utf-8").split("\0")
+    assert trailing == ""
+    assert enabled == "sap"
+    assert branding_path == str(branding_dir.resolve())
+    assert json.loads(plugin_cfg) == {"sap": {"note": "it's $(touch pwned) `id` a=b="}}
+    assert not (tmp_path / "pwned").exists()
+
+
+def test_build_and_deploy_scripts_do_not_use_eval():
+    for script in ("tools/build.sh", "tools/deploy.sh"):
+        content = (ROOT / script).read_text(encoding="utf-8")
+        assert "eval " not in content
+        assert "--format nul" in content

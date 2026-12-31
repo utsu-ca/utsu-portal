@@ -12,7 +12,8 @@
   ],
   "remoteEnv": {
     "PATH": "/home/vscode/.venvs/portal/bin:${containerEnv:PATH}",
-    "PYTHONPATH": "${containerWorkspaceFolder}/src"
+    "PYTHONPATH": "${containerWorkspaceFolder}/src",
+    "OPENROUTER_API_KEY": "${localEnv:OPENROUTER_API_KEY}"
   },
   "postCreateCommand": "bash .devcontainer/setup.sh",
   "customizations": {
@@ -23,6 +24,18 @@
       ],
       "settings": {
         "python.defaultInterpreterPath": "/home/vscode/.venvs/portal/bin/python"
+      },
+      "mcp": {
+        "servers": {
+          "openrouter-bridge": {
+            "type": "stdio",
+            "command": "node",
+            "args": [
+              "--env-file=${containerWorkspaceFolder}/secrets/dev.env",
+              "${containerWorkspaceFolder}/.vscode/mcp/openrouter-mcp.mjs"
+           ]
+          }
+        }
       }
     }
   }
