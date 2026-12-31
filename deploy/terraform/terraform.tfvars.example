@@ -2,33 +2,31 @@
 # Copy to terraform.tfvars and fill in your values
 
 # Which clouds to deploy to: "azure", "gcp", "aws", or any combination
-deployment_targets = ["azure", "gcp", "aws"]
+deployment_targets = ["gcp"]
 
-# Docker image tag (typically git commit SHA or version number)
-image_tag = "v1.0.0"
+# Single container image built from the repository Dockerfile (switched per service via PORTAL_APP)
+image = "ghcr.io/utsu-ca/utsu-portal:v0.2.0"
+
+# Set true to deploy portal, authsvc, and mailsvc as separate services; false deploys portal only
+enable_split_services = false
 
 # Environment name: dev, staging, prod
-environment = "dev"
+environment = "prod"
 
 # Primary region (varies by cloud)
-region = "us-east-1"
+region = "us-central1"
 
 # Container resources
 cpu    = "0.5"   # 0.5 vCPU
 memory = "1"     # 1 GB RAM
 
-# ===== AZURE CONFIGURATION =====
-# Get these from Azure Portal
-
-azure_subscription_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-azure_resource_group  = "utsu-portal-rg"
-
 # ===== GCP CONFIGURATION =====
-# Get these from Google Cloud Console
-
 gcp_project = "utsu-portal-project"
 
-# ===== AWS CONFIGURATION =====
-# Get these from AWS Console
+# ===== AZURE CONFIGURATION (only needed if "azure" is in deployment_targets) =====
+# azure_subscription_id = "xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+# azure_resource_group  = "utsu-portal-rg"
+# azure_location        = "eastus"
 
-aws_account_id = "123456789012"
+# ===== AWS CONFIGURATION (only needed if "aws" is in deployment_targets) =====
+# aws_account_id = "123456789012"

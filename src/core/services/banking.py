@@ -210,18 +210,11 @@ class BankingOperations:
 
 def pdf_response(raw: bytes) -> Response:
     return Response(raw, media_type="application/pdf",
-                    headers={"Cache-Control": "no-dbstore", "Content-Disposition": 'inline; filename="void-cheque.pdf"',
+                    headers={"Cache-Control": "no-store", "Content-Disposition": 'inline; filename="void-cheque.pdf"',
                              "X-Content-Type-Options": "nosniff"})
 
 
-def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
-                   legacy: bool = False) -> APIRouter:
-    if legacy:
-        if policy is not None:
-            raise ValueError("legacy banking routes cannot be combined with a policy")
-        # Compatibility for callers of the old shared-router API.
-        from sabp.banking import legacy_banking_policy
-        policy = legacy_banking_policy(ctx)
+def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None) -> APIRouter:
     policy = policy or BankingRoutePolicy()
     router = APIRouter(prefix="/api")
     admin = ctx.require_permission(policy.admin_permission)

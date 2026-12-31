@@ -1,4 +1,5 @@
 """AGM review fixes: UofT email rule, safe writes, "no need" answers, unreadable timestamps, rebuilt tables."""
+import csv
 import logging
 import os
 import sqlite3
@@ -8,7 +9,6 @@ import pytest
 from test_agm import form_csv, rsvp, students_db
 from core.pipeline import selection
 from agm import program as agm
-from core.mail.notices import EMAIL_FIELD, diagnose
 from core.dataio import csv_safe
 from core.dataio.database import replace_table
 
@@ -29,15 +29,6 @@ def test_only_a_mail_utoronto_ca_address_verifies(tmp_path):
     assert {r["full_name"]: r["reason"] for r in result["unverified"]} == {
         "Bo Chan": agm.EMAIL_REASON, "Cy Doe": agm.EMAIL_REASON, "Di Fox": agm.EMAIL_REASON}
     assert all(r["uoft_uuid"] is None for r in result["unverified"])
-
-
-def test_the_more_information_email_asks_for_the_uoft_email():
-    conn = students_db(("Ann", "Lee", 3161))
-    cur = conn.cursor()
-    app = {"full_name": "Ann Lee", "email": "ann@gmail.com"}
-    assert diagnose(app, cur, "agm")[1] == [EMAIL_FIELD]
-    assert diagnose(app, cur)[1] == []  # the other programs have no such rule
-    assert diagnose({**app, "email": "ann@mail.utoronto.ca"}, cur, "agm")[1] == []
 
 
 # ---- writes -------------------------------------------------------------------------------------------------------
@@ -152,5 +143,6 @@ def test_output_files_open_in_excel_with_accents_and_read_back(tmp_path):
     agm.process_agm(form_csv(tmp_path / "rsvp.csv", [row]), conn, output_dir=out)
     raw = (out / "agm_list_all.csv").read_bytes()
     assert raw.startswith(b"\xef\xbb\xbf") and "Jos\u00e9".encode("utf-8") in raw
-    from core.mail.recipients import read_csv
-    assert read_csv(out / "agm_list_all.csv")[0]["preferred_name"] == "Jos\u00e9"  # the BOM is not in the first header
+    with csv_safe.open_csv(out / "agm_list_all.csv") as f:
+        rows = list(csv.DictReader(f))
+    assert csv_safe.read_cell(rows[0]["preferred_name"]) == "Jos\u00e9"  # the BOM is not in the first header

@@ -120,17 +120,6 @@ class Roster(Protocol):
     def by_last(self, last_name: str) -> list[Student]: ...
 
 
-class MemoryRoster:
-    def __init__(self, students: Iterable[Student]) -> None:
-        self.students = list(students)
-
-    def by_name(self, full_name):
-        return [s for s in self.students if s.full_name == full_name]
-
-    def by_last(self, last_name):
-        return [s for s in self.students if s.last_name == last_name]
-
-
 class StoreRoster:
     """The roster as imported into a `Store` (two reads per person)."""
 

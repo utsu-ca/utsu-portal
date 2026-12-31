@@ -111,12 +111,12 @@ def test_program_banking_policy_controls_routes_validation_and_listing():
     assert client.get("/api/finance/sap/banking", headers=finance).status_code == 404
 
 
-def test_legacy_shared_banking_router_remains_compatible():
-    from sabp.banking import banking_router as sap_banking_router
+def test_shared_banking_router_matches_sabp_policy():
+    from sabp.banking import banking_router as sap_banking_router, legacy_banking_policy
 
     app = create_app(Settings(secret="s" * 32), mailer=OutboxMailer())
     ctx = app.state.ctx
-    old = {(route.path, tuple(sorted(route.methods))) for route in banking_router(ctx, legacy=True).routes}
+    old = {(route.path, tuple(sorted(route.methods))) for route in banking_router(ctx, policy=legacy_banking_policy(ctx)).routes}
     new = {(route.path, tuple(sorted(route.methods))) for route in sap_banking_router(ctx, legacy=True).routes}
     assert old == new
 

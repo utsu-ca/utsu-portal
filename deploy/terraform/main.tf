@@ -17,6 +17,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 5.0"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 }
 
@@ -24,24 +28,24 @@ terraform {
 variable "deployment_targets" {
   description = "Which clouds to deploy to: azure, gcp, aws"
   type        = set(string)
-  default     = ["azure", "gcp", "aws"]
+  default     = ["gcp"]
 }
 
-variable "image_tag" {
-  description = "Docker image tag to deploy"
+variable "image" {
+  description = "Single container image built from the repository Dockerfile (switched per service via PORTAL_APP)"
   type        = string
 }
 
 variable "environment" {
   description = "Environment: dev, staging, prod"
   type        = string
-  default     = "dev"
+  default     = "prod"
 }
 
 variable "region" {
   description = "Primary deployment region"
   type        = string
-  default     = "us-east-1"
+  default     = "us-central1"
 }
 
 variable "cpu" {
@@ -54,24 +58,37 @@ variable "memory" {
   default = "1"
 }
 
-# Azure variables
+variable "enable_split_services" {
+  description = "When false, deploys only the monolithic portal service; when true, deploys portal, authsvc, and mailsvc"
+  type        = bool
+  default     = false
+}
+
+# Cloud-specific variables (only required for enabled deployment_targets)
 variable "azure_subscription_id" {
   type      = string
   sensitive = true
+  default   = ""
 }
 
 variable "azure_resource_group" {
-  type = string
+  type    = string
+  default = ""
 }
 
-# GCP variables
+variable "azure_location" {
+  type    = string
+  default = "eastus"
+}
+
 variable "gcp_project" {
-  type = string
+  type    = string
+  default = ""
 }
 
-# AWS variables
 variable "aws_account_id" {
-  type = string
+  type    = string
+  default = ""
 }
 
 # ===== LOCALS =====
@@ -80,26 +97,33 @@ locals {
   deploy_to_azure = contains(var.deployment_targets, "azure")
   deploy_to_gcp   = contains(var.deployment_targets, "gcp")
   deploy_to_aws   = contains(var.deployment_targets, "aws")
-  
-  services = ["portal", "authsvc", "mailsvc"]
+
+  services = var.enable_split_services ? {
+    portal  = "core:create_app"
+    authsvc = "core.authsvc:create_auth_app"
+    mailsvc = "core.mailsvc.service:create_mail_app"
+  } : {
+    portal = "core:create_app"
+  }
 }
 
 # ===== AZURE CONTAINER APPS =====
 
 provider "azurerm" {
   features {}
-  subscription_id = var.azure_subscription_id
+  skip_provider_registration = !local.deploy_to_azure
+  subscription_id            = var.azure_subscription_id != "" ? var.azure_subscription_id : null
 }
 
 module "azure" {
   count = local.deploy_to_azure ? 1 : 0
-  
+
   source = "./azure"
-  
+
   resource_group_name = var.azure_resource_group
-  location            = "eastus"
+  location            = var.azure_location
   environment_name    = var.environment
-  image_tag           = var.image_tag
+  image               = var.image
   services            = local.services
   cpu                 = var.cpu
   memory              = var.memory
@@ -108,18 +132,18 @@ module "azure" {
 # ===== GCP CLOUD RUN =====
 
 provider "google" {
-  project = var.gcp_project
+  project = var.gcp_project != "" ? var.gcp_project : null
   region  = var.region
 }
 
 module "gcp" {
   count = local.deploy_to_gcp ? 1 : 0
-  
+
   source = "./gcp"
-  
+
   project_id = var.gcp_project
   region     = var.region
-  image_tag  = var.image_tag
+  image      = var.image
   services   = local.services
   cpu        = var.cpu
   memory     = var.memory
@@ -133,16 +157,16 @@ provider "aws" {
 
 module "aws" {
   count = local.deploy_to_aws ? 1 : 0
-  
+
   source = "./aws"
-  
-  region           = var.region
-  cluster_name     = "utsu-portal-${var.environment}"
-  image_tag        = var.image_tag
-  services         = local.services
-  cpu              = var.cpu
-  memory           = var.memory
-  aws_account_id   = var.aws_account_id
+
+  region         = var.region
+  cluster_name   = "utsu-portal-${var.environment}"
+  image          = var.image
+  services       = local.services
+  cpu            = var.cpu
+  memory         = var.memory
+  aws_account_id = var.aws_account_id
 }
 
 # ===== OUTPUTS =====
@@ -150,23 +174,9 @@ module "aws" {
 output "endpoints" {
   description = "Service endpoints from deployed clouds"
   value = {
-    azure = local.deploy_to_azure ? {
-      portal  = try(module.azure[0].portal_url, null)
-      authsvc = try(module.azure[0].authsvc_url, null)
-      mailsvc = try(module.azure[0].mailsvc_url, null)
-    } : null
-    
-    gcp = local.deploy_to_gcp ? {
-      portal  = try(module.gcp[0].portal_url, null)
-      authsvc = try(module.gcp[0].authsvc_url, null)
-      mailsvc = try(module.gcp[0].mailsvc_url, null)
-    } : null
-    
-    aws = local.deploy_to_aws ? {
-      portal  = try(module.aws[0].portal_url, null)
-      authsvc = try(module.aws[0].authsvc_url, null)
-      mailsvc = try(module.aws[0].mailsvc_url, null)
-    } : null
+    azure = local.deploy_to_azure ? module.azure[0].service_urls : null
+    gcp   = local.deploy_to_gcp ? module.gcp[0].service_urls : null
+    aws   = local.deploy_to_aws ? module.aws[0].service_urls : null
   }
   sensitive = false
 }

@@ -115,7 +115,6 @@ def test_composition_imports_stay_within_their_boundary(tmp_path, statement, for
 
 def test_packaged_program_schemas_and_portal_assets():
     for package, filename in (
-        ("core", "schema/uoft_data.sql"),
         ("agm", "schema.sql"),
         ("sabp", "schema.sql"),
         ("senate", "schema.sql"),

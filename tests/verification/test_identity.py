@@ -12,10 +12,7 @@ from core.pipeline import verification
 from agm import program as agm
 from sabp import program as sap
 from senate import program as senate
-from core.mail import campaign
-from core.mail.recipients import read_csv
-from core.dataio.csv_safe import SafeDictWriter, read_cell, safe_cell
-from core.dataio.database import backup_database
+from core.dataio.csv_safe import SafeDictWriter, open_csv, read_cell, safe_cell
 from core.dataio.parsing_utils import get_trunc_id
 from core.dataio.utils import absfile, application_uuid_for, identity_key, parse_id, student_uuid_for
 
@@ -333,8 +330,7 @@ def test_a_division_that_does_not_match_the_roster_is_unverified_and_asks_for_th
     other = senate_file(tmp_path / "s2.csv", [("2026/10/02 9:00:00 a.m. AST", "Ann Lee", "1001231617", "bob@x.ca")])
     r = run_senate(other, conn, tmp_path / "other")
     assert r["verified"] == [] and len(r["unverified"]) == 1
-    from core.mail.notices import DIVISION_FIELD, diagnose
-    assert diagnose(r["unverified"][0], conn.cursor())[1] == [DIVISION_FIELD]
+    assert r["unverified"][0]["reason"] == "division does not match"
 
 
 def test_a_student_with_no_college_belongs_to_their_faculty(tmp_path):
@@ -360,40 +356,6 @@ def test_a_division_alone_identifies_nobody(tmp_path):
     # the form has a division, but this row has neither a name nor a student number
     r = run_senate(form, conn, tmp_path)
     assert r["verified"] == []
-
-
-# ---- backups -----------------------------------------------------------------------------------------------
-
-def make_db(path):
-    conn = sqlite3.connect(path)
-    conn.execute("CREATE TABLE t (x)")
-    conn.execute("INSERT INTO t VALUES (1)")
-    conn.commit()
-    conn.close()
-
-
-def test_backup_is_a_timestamped_consistent_copy(tmp_path):
-    db = tmp_path / "db.sqlite"
-    assert backup_database(db) is None  # nothing to back up yet
-    make_db(db)
-    first = backup_database(db)
-    second = backup_database(db)  # in the same second
-    assert first.parent == tmp_path / "backups" and first != second
-    assert first.name.startswith("db_") and first.suffix == ".sqlite"
-    assert sqlite3.connect(first).execute("SELECT x FROM t").fetchall() == [(1,)]
-
-
-def test_backups_can_be_pruned_to_the_newest(tmp_path):
-    db = tmp_path / "db.sqlite"
-    make_db(db)
-    folder = tmp_path / "backups"
-    folder.mkdir()
-    for stamp in ("20260101-000000", "20260102-000000", "20260103-000000"):
-        (folder / f"db_{stamp}.sqlite").write_bytes(b"old")
-    (folder / "other_20260101-000000.sqlite").write_bytes(b"not ours")
-    made = backup_database(db, keep=2)
-    assert sorted(p.name for p in folder.glob("db_*")) == ["db_20260103-000000.sqlite", made.name]
-    assert (folder / "other_20260101-000000.sqlite").exists()
 
 
 # ---- spreadsheet safety ------------------------------------------------------------------------------------
@@ -424,11 +386,9 @@ def test_an_email_that_starts_with_a_plus_survives_the_round_trip(tmp_path):
         writer.writeheader()
         writer.writerow({"email": "+tag@x.ca"})
     assert "'+tag@x.ca" in path.read_text(encoding="utf-8")
-    assert read_csv(path) == [{"email": "+tag@x.ca"}]
-
-    log = tmp_path / "log.csv"
-    campaign.append_log(log, "+tag@x.ca", "sent")
-    assert campaign.already_sent(log) == {"+tag@x.ca"}
+    with open_csv(path) as f:
+        rows = [{k: read_cell((v or "").strip()) for k, v in r.items() if k} for r in csv.DictReader(f)]
+    assert rows == [{"email": "+tag@x.ca"}]
 
 
 # ---- privacy -----------------------------------------------------------------------------------------------

@@ -80,7 +80,6 @@ class Settings:
     zoom_redirect_uris: tuple[str, ...] = ()
     zoom_url: str = ""  # meeting link handed to verified online attendees
     zoom_sso_url: str = ""  # Zoom vanity-URL SSO start (SP-initiated login)
-    agm_verify_mode: str = "manual"  # deprecated; AGM review is always manual
     agm_grant_ttl: int = 12 * 3600
     sap_review_enabled: bool = True
     redis_url: str | None = None  # shared realtime bus + rate limits across replicas; in-process when unset
@@ -143,7 +142,6 @@ class Settings:
                    zoom_client_secret=env("PORTAL_ZOOM_CLIENT_SECRET"), zoom_url=env("PORTAL_ZOOM_URL", ""),
                    zoom_sso_url=env("PORTAL_ZOOM_SSO_URL", ""),
                    zoom_redirect_uris=tuple(u for u in env("PORTAL_ZOOM_REDIRECT_URIS", "").split(",") if u),
-                   agm_verify_mode=env("PORTAL_AGM_VERIFY_MODE", "manual"),
                    sap_review_enabled=env("PORTAL_SAP_REVIEW_ENABLED", "1") == "1",
                    token_ttl=int(env("PORTAL_TOKEN_TTL", str(8 * 3600))),
                    auth_signing_key=env("PORTAL_AUTH_SIGNING_KEY"), auth_url=env("PORTAL_AUTH_URL"),

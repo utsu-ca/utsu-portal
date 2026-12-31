@@ -73,9 +73,24 @@ def rsvp(ts, first, last, email="", dietary="", confirm="Yes", extra=None, meeti
     return row + ([extra] if extra is not None else [])
 
 
+UOFT_DATA_SCHEMA = """
+DROP TABLE IF EXISTS uoft_data;
+CREATE TABLE IF NOT EXISTS uoft_data (
+    uuid TEXT PRIMARY KEY,
+    trunc_id INTEGER,
+    first_name TEXT NOT NULL,
+    last_name TEXT NOT NULL,
+    full_name TEXT NOT NULL,
+    division TEXT NOT NULL,
+    faculty TEXT NOT NULL,
+    import_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+"""
+
+
 def students_db(*people):
     conn = sqlite3.connect(":memory:")
-    conn.executescript(package_text("core", "schema/uoft_data.sql"))
+    conn.executescript(UOFT_DATA_SCHEMA)
     for i, (first, last, trunc) in enumerate(people):
         conn.execute("INSERT INTO uoft_data (uuid, trunc_id, first_name, last_name, full_name, division, faculty) "
                      "VALUES (?, ?, ?, ?, ?, 'UC', 'ARTSC')", (f"u{i}", trunc, first, last, f"{first} {last}"))

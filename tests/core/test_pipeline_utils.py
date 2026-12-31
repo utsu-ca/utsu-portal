@@ -1,6 +1,5 @@
 import sqlite3
 
-from core.pipeline.importing_data import ascii_digits, read_uoft_rows
 from core.pipeline.integrity import duplicate_verified
 from core.pipeline.selection import add_flag, dedupe_by_uuid, parse_submission_ts, select_current, set_statuses
 
@@ -43,19 +42,3 @@ def test_set_statuses_updates_chunks_and_integrity_reports_duplicates():
 
     found = duplicate_verified(conn, "applications", "test")
     assert found == []
-
-
-def test_roster_csv_uses_ascii_digits_and_title_case(tmp_path):
-    assert ascii_digits("Ａ123-４") == "1234"
-    csv_file = tmp_path / "roster.csv"
-    csv_file.write_text(
-        "First Name,Last Name,Truncated Student Number,Faculty,Division\n"
-        "ada,lovelace,xxxxx1234x,ARTSC,UC\n",
-        encoding="utf-8",
-    )
-
-    rows = read_uoft_rows(csv_file)
-    assert len(rows) == 1
-    assert rows[0]["first_name"] == "Ada"
-    assert rows[0]["last_name"] == "Lovelace"
-    assert rows[0]["trunc_id"] == "1234"

@@ -9,63 +9,12 @@ from pathlib import Path
 import pytest
 
 from test_agm import students_db
-from test_mail import SETTINGS
 from test_sap import LC_ROW, fill_sheet, form_csv as sap_form, students_db as sap_students
-from core.pipeline import importing_data
 from agm import program as agm
 from sabp import program as sap, wfni
-from core.mail.campaign import Prepared, send_all
-from core.mail.notices import DIVISION_FIELD, NUMBER_FIELD, diagnose
-from core.mail.templates import RenderedMessage
-from core.mail.transport import SmtpSender
 from core.dataio.utils import absfile
 from core.resources import package_text
 from core.pipeline.verification import construct_lookup_tables
-
-ROSTER_HEADER = "First Name,Last Name,Truncated Student Number,Faculty,Division\n"
-
-
-# ---- the student data import ---------------------------------------------------------------------------------
-
-def test_roster_import_skips_blank_lines_and_leaves_no_copy(tmp_path):
-    roster = tmp_path / "roster.csv"
-    roster.write_text(ROSTER_HEADER + "Ann,Lee,xxxxx3971x,ARTSC,UC\n,,,,\n\n", encoding="utf-8")
-    conn = sqlite3.connect(":memory:")
-    assert importing_data.import_uoft_data(conn, roster)
-    assert conn.execute("SELECT full_name, trunc_id FROM uoft_data").fetchall() == [("Ann Lee", 3971)]
-    assert list(tmp_path.iterdir()) == [roster]
-
-
-def test_roster_row_with_too_few_columns_is_an_error(tmp_path):
-    roster = tmp_path / "roster.csv"
-    roster.write_text(ROSTER_HEADER + "Ann,Lee\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="Line 2"):
-        importing_data.read_uoft_rows(roster)
-
-
-def test_a_failed_import_leaves_the_previous_student_data(tmp_path):
-    good = tmp_path / "good.csv"
-    good.write_text(ROSTER_HEADER + "Ann,Lee,xxxxx3971x,ARTSC,UC\n", encoding="utf-8")
-    conn = sqlite3.connect(":memory:")
-    importing_data.import_uoft_data(conn, good)
-
-    no_columns = tmp_path / "bad.csv"
-    no_columns.write_text("First Name,Last Name\nBo,Chan\n", encoding="utf-8")
-    empty = tmp_path / "empty.csv"
-    empty.write_text(ROSTER_HEADER, encoding="utf-8")
-    for bad in (no_columns, empty, tmp_path / "missing.csv"):
-        with pytest.raises((ValueError, FileNotFoundError)):
-            importing_data.import_uoft_data(conn, bad)
-        assert conn.execute("SELECT full_name FROM uoft_data").fetchall() == [("Ann Lee",)]
-
-
-def test_identical_roster_rows_are_kept_once(tmp_path, caplog):
-    roster = tmp_path / "roster.csv"
-    roster.write_text(ROSTER_HEADER + "Ann,Lee,xxxxx3971x,ARTSC,UC\nAnn,Lee,xxxxx3971x,ARTSC,UC\n", encoding="utf-8")
-    conn = sqlite3.connect(":memory:")
-    with caplog.at_level(logging.WARNING):
-        importing_data.import_uoft_data(conn, roster)
-    assert conn.execute("SELECT COUNT(*) FROM uoft_data").fetchone() == (1,) and "duplicate" in caplog.text
 
 
 # ---- SABP ------------------------------------------------------------------------------------------------------
@@ -183,48 +132,3 @@ def test_a_negated_in_person_answer_is_not_in_person():
     assert agm.is_in_person("Yes, I'll be attending in-person.")
 
 
-# ---- mail ----------------------------------------------------------------------------------------------------
-
-class DroppedClient:
-    def send_message(self, msg):
-        raise smtplib.SMTPServerDisconnected("dropped")
-
-    def quit(self):
-        raise smtplib.SMTPServerDisconnected("gone")
-
-    def close(self):
-        pass
-
-
-def test_send_survives_a_failed_reconnect(tmp_path):
-    class Sender(SmtpSender):
-        def __init__(self, settings):
-            self.settings, self._client = settings, DroppedClient()
-
-        def __enter__(self):
-            return self
-
-        def _connect(self):
-            raise OSError("network down")
-
-    import core.mail.campaign as campaign
-    original, campaign.SmtpSender = campaign.SmtpSender, Sender
-    try:
-        items = [Prepared(f"x{i}@b.ca", RenderedMessage("s", "t")) for i in range(3)]
-        counts = send_all(SETTINGS, items, tmp_path / "log.csv", sleep=lambda _: None)
-    finally:
-        campaign.SmtpSender = original
-    assert counts == {"sent": 0, "failed": 3, "remaining": 0}
-
-
-def test_diagnose_asks_for_what_a_shared_name_still_needs():
-    conn = sqlite3.connect(":memory:")
-    conn.executescript(package_text("core", "schema/uoft_data.sql"))
-    conn.executemany("INSERT INTO uoft_data (uuid, trunc_id, first_name, last_name, full_name, division, faculty) "
-                     "VALUES (?, 1111, 'Sam', 'Lee', 'Sam Lee', ?, 'ARTSC')", [("a", "UC"), ("b", "UC")])
-    cur = conn.cursor()
-    # the number is given and still shared: asking for the number again would be wrong
-    assert diagnose({"full_name": "Sam Lee", "id": "1000011119", "email": "s@x.ca"}, cur)[1] == [DIVISION_FIELD]
-    assert diagnose({"full_name": "Sam Lee", "id": "1000011119", "division": "UC", "email": "s@x.ca"}, cur)[1] \
-        == [NUMBER_FIELD, DIVISION_FIELD]
-    assert diagnose({"full_name": "Sam Lee", "email": "s@x.ca"}, cur)[1] == [NUMBER_FIELD]

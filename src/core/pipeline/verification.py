@@ -283,11 +283,6 @@ def setup_reader(csv_file: Path, mapping_file: Path, optional=(), identity=()):
     return csv.DictReader(f_in, fieldnames=new_headers)
 
 
-def mapped_names(mapping_file: Path) -> list[str]:
-    """The replacement names a lookup table gives the form's columns: the fields the program uses from a form."""
-    return sorted(construct_lookup_tables(mapping_file)[1])
-
-
 def name_table_mapping_forms(name_table_mapping: dict[str, str], names) -> list[str]:
     """The form column headers behind some replacement names (a name with no lookup row is its own header)."""
     by_name = {name: form for form, name in name_table_mapping.items()}

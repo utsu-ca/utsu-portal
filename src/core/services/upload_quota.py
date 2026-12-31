@@ -67,14 +67,6 @@ class RetainedPolicy:
         return hashlib.sha256(payload.encode()).hexdigest()
 
 
-def _policy_fingerprint(policy: UploadQuotaPolicy) -> str:
-    return RetainedPolicy(
-        name=policy.name,
-        collections=policy.collections,
-        item_prefixes=policy.item_prefixes,
-    ).fingerprint()
-
-
 def _catalogue_doc(epoch: int, policies: Iterable[RetainedPolicy]) -> Doc:
     return {
         "id": CATALOGUE_ID,

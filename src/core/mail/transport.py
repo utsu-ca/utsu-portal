@@ -25,15 +25,6 @@ class SmtpSettings:
     timeout: float = 30.0
     delay: float = 0.5
 
-    @classmethod
-    def from_config(cls, cfg: dict) -> "SmtpSettings":
-        """Build settings from the `smtp` section of config.json (unknown keys, including any password, are ignored)."""
-        known = {k: v for k, v in (cfg or {}).items() if k in cls.__dataclass_fields__ and k != "password"}
-        missing = [k for k in ("host", "from_addr") if not known.get(k)]
-        if missing:
-            raise ValueError(f"SMTP config is missing: {', '.join(missing)} (set them in the 'smtp' section of the config file)")
-        return cls(**known)
-
     def validate(self):
         if self.security not in SECURITY_MODES:
             raise ValueError(f"smtp security must be one of {SECURITY_MODES}, got '{self.security}'")

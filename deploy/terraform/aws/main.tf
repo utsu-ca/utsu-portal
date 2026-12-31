@@ -8,12 +8,13 @@ variable "cluster_name" {
   type = string
 }
 
-variable "image_tag" {
+variable "image" {
   type = string
 }
 
 variable "services" {
-  type = list(string)
+  type        = map(string)
+  description = "Map of service name to PORTAL_APP factory string"
 }
 
 variable "cpu" {
@@ -91,8 +92,8 @@ resource "aws_security_group" "ecs_tasks" {
   vpc_id = aws_vpc.main.id
 
   ingress {
-    from_port       = 8000
-    to_port         = 8002
+    from_port       = 8080
+    to_port         = 8080
     protocol        = "tcp"
     security_groups = [aws_security_group.alb.id]
   }
@@ -115,10 +116,10 @@ resource "aws_lb" "main" {
 }
 
 resource "aws_lb_target_group" "main" {
-  for_each = toset(var.services)
-  
-  name        = "${each.value}-tg"
-  port        = 8000
+  for_each = var.services
+
+  name        = "${each.key}-tg"
+  port        = 8080
   protocol    = "HTTP"
   vpc_id      = aws_vpc.main.id
   target_type = "ip"
@@ -128,7 +129,7 @@ resource "aws_lb_target_group" "main" {
     unhealthy_threshold = 2
     timeout             = 3
     interval            = 30
-    path                = "/health"
+    path                = "/readyz"
     matcher             = "200"
   }
 }
@@ -164,9 +165,9 @@ resource "aws_cloudwatch_log_group" "ecs" {
 
 # ECS Task Definition
 resource "aws_ecs_task_definition" "main" {
-  for_each = toset(var.services)
-  
-  family                   = each.value
+  for_each = var.services
+
+  family                   = each.key
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
   cpu                      = "512"
@@ -175,25 +176,37 @@ resource "aws_ecs_task_definition" "main" {
 
   container_definitions = jsonencode([
     {
-      name      = each.value
-      image     = "${var.aws_account_id}.dkr.ecr.${var.region}.amazonaws.com/${each.value}:${var.image_tag}"
+      name      = each.key
+      image     = var.image
       essential = true
       portMappings = [
         {
-          containerPort = 8000
-          hostPort      = 8000
+          containerPort = 8080
+          hostPort      = 8080
           protocol      = "tcp"
         }
       ]
 
       environment = [
         {
+          name  = "PORTAL_APP"
+          value = each.value
+        },
+        {
+          name  = "PORTAL_STORE"
+          value = "sql"
+        },
+        {
+          name  = "PORTAL_SECRET"
+          value = random_password.portal_secret.result
+        },
+        {
           name  = "PORTAL_SERVICE_TOKEN"
           value = random_password.service_token.result
         },
         {
           name  = "DATABASE_URL"
-          value = "postgresql://${aws_rds_cluster.db.master_username}:${random_password.db_password.result}@${aws_rds_cluster.db.endpoint}:5432/utsudb"
+          value = "postgresql+psycopg://${aws_rds_cluster.db.master_username}:${random_password.db_password.result}@${aws_rds_cluster.db.endpoint}:5432/utsudb"
         }
       ]
 
@@ -211,9 +224,9 @@ resource "aws_ecs_task_definition" "main" {
 
 # ECS Service
 resource "aws_ecs_service" "main" {
-  for_each = toset(var.services)
-  
-  name            = each.value
+  for_each = var.services
+
+  name            = each.key
   cluster         = aws_ecs_cluster.main.id
   task_definition = aws_ecs_task_definition.main[each.key].arn
   desired_count   = 2
@@ -227,8 +240,8 @@ resource "aws_ecs_service" "main" {
 
   load_balancer {
     target_group_arn = aws_lb_target_group.main[each.key].arn
-    container_name   = each.value
-    container_port   = 8000
+    container_name   = each.key
+    container_port   = 8080
   }
 
   depends_on = [aws_lb_listener.main]
@@ -246,17 +259,17 @@ resource "aws_lb_listener" "main" {
   }
 }
 
-# RDS PostgreSQL
+# RDS PostgreSQL 15
 resource "aws_rds_cluster" "db" {
-  cluster_identifier     = "${var.cluster_name}-db"
-  engine                 = "aurora-postgresql"
-  engine_version         = "14.6"
-  database_name          = "utsudb"
-  master_username        = "utsuadmin"
-  master_password        = random_password.db_password.result
-  db_subnet_group_name   = aws_db_subnet_group.main.name
-  skip_final_snapshot    = true
-  publicly_accessible    = false
+  cluster_identifier   = "${var.cluster_name}-db"
+  engine               = "aurora-postgresql"
+  engine_version       = "15.6"
+  database_name        = "utsudb"
+  master_username      = "utsuadmin"
+  master_password      = random_password.db_password.result
+  db_subnet_group_name = aws_db_subnet_group.main.name
+  skip_final_snapshot  = true
+  publicly_accessible  = false
 
   depends_on = [aws_internet_gateway.main]
 }
@@ -282,14 +295,19 @@ resource "aws_internet_gateway" "main" {
   }
 }
 
+resource "random_password" "portal_secret" {
+  length  = 48
+  special = false
+}
+
 resource "random_password" "service_token" {
   length  = 32
-  special = true
+  special = false
 }
 
 resource "random_password" "db_password" {
-  length  = 24
-  special = true
+  length  = 32
+  special = false
 }
 
 data "aws_availability_zones" "available" {
@@ -297,14 +315,6 @@ data "aws_availability_zones" "available" {
 }
 
 # Outputs
-output "portal_url" {
-  value = "http://${aws_lb.main.dns_name}"
-}
-
-output "authsvc_url" {
-  value = "http://authsvc-ecs.${var.region}.compute.internal"
-}
-
-output "mailsvc_url" {
-  value = "http://mailsvc-ecs.${var.region}.compute.internal"
+output "service_urls" {
+  value = { for name, _ in var.services : name => "http://${aws_lb.main.dns_name}" }
 }

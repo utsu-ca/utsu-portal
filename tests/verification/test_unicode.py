@@ -9,9 +9,8 @@ from test_sap import LC_ROW, form_csv as sap_form
 from test_identity import run_senate, senate_file, write_rows
 from core.pipeline import verification
 from sabp import program as sap
-from core.pipeline.importing_data import ascii_digits
-from core.mail.recipients import read_csv, valid_email
-from core.dataio.csv_safe import open_csv, read_text
+from core.mail.recipients import valid_email
+from core.dataio.csv_safe import open_csv, read_cell, read_text
 from core.dataio.parsing_utils import get_trunc_id
 from core.dataio.utils import clean_text, identity_key, normalize_case, student_uuid_for
 
@@ -80,11 +79,6 @@ def test_nonsense_numbers_never_crash(number):
     get_trunc_id(number)
 
 
-def test_ascii_digits():
-    assert ascii_digits("xxxxx3971x") == "3971" and ascii_digits("\uff13\uff19\u00b3") == "393"
-    assert ascii_digits("\u0667\u0661") == "" and ascii_digits("none") == ""
-
-
 def test_ids_are_the_same_for_text_that_looks_the_same():
     assert student_uuid_for("Ann@X.ca") == student_uuid_for("\uff21nn@x.ca") == student_uuid_for("A\u200bnn@x.ca ")
     assert student_uuid_for(full_name="Jose\u0301 Garc\u00eda") == student_uuid_for(full_name="JOSE garcia")
@@ -120,16 +114,7 @@ def test_a_name_typed_oddly_still_matches_the_roster(tmp_path):
     assert [a["verification_level"] for a in r["verified"]] == [3, 3] and r["unverified"] == []
 
 
-def test_the_roster_is_imported_as_ascii(tmp_path):
-    from core.pipeline.importing_data import import_uoft_data
-    roster = tmp_path / "roster.csv"
-    roster.write_bytes("First Name,Last Name,Truncated Student Number,Faculty,Division\r\n"
-                       "Jos\u00e9,Garc\u00eda,xxxxx3971x,Arts \u00c6,UC\r\n".encode("cp1252", "ignore"))
-    conn = students_db()
-    conn.execute("DROP TABLE uoft_data")
-    assert import_uoft_data(conn, roster)
-    assert conn.execute("SELECT full_name, trunc_id, faculty FROM uoft_data").fetchall() == [
-        ("Jose Garcia", 3971, "ARTS AE")]
+
 
 
 def test_emoji_and_right_to_left_text_in_a_statement_are_written_and_read_back(tmp_path):
@@ -149,7 +134,9 @@ def test_a_file_saved_as_excels_plain_csv_is_read_not_rejected(tmp_path, caplog)
     path = tmp_path / "r.csv"
     path.write_bytes("email,full_name\r\nj@x.ca,Jos\u00e9 Garc\u00eda\r\n".encode("cp1252"))
     with caplog.at_level(logging.WARNING):
-        assert read_csv(path) == [{"email": "j@x.ca", "full_name": "Jos\u00e9 Garc\u00eda"}]
+        with open_csv(path) as f:
+            rows = [{k: read_cell((v or "").strip()) for k, v in r.items() if k} for r in csv.DictReader(f)]
+        assert rows == [{"email": "j@x.ca", "full_name": "Jos\u00e9 Garc\u00eda"}]
     assert "Windows-1252" in caplog.text
 
 
@@ -157,7 +144,9 @@ def test_a_file_saved_as_excels_plain_csv_is_read_not_rejected(tmp_path, caplog)
 def test_utf8_and_utf16_files_are_read(tmp_path, encoding):
     path = tmp_path / "r.csv"
     path.write_bytes("email,full_name\r\nj@x.ca,Jos\u00e9 \u674e\r\n".encode(encoding))
-    assert read_csv(path) == [{"email": "j@x.ca", "full_name": "Jos\u00e9 \u674e"}]
+    with open_csv(path) as f:
+        rows = [{k: read_cell((v or "").strip()) for k, v in r.items() if k} for r in csv.DictReader(f)]
+    assert rows == [{"email": "j@x.ca", "full_name": "Jos\u00e9 \u674e"}]
 
 
 def test_bytes_that_are_not_text_do_not_stop_the_run(tmp_path):

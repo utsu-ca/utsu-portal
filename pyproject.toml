@@ -44,7 +44,7 @@ where = ["src"]
 include = ["core", "core.*"]
 
 [tool.setuptools.package-data]
-core = ["schema/*.sql", "static/*", "static/assets/*", "plugin_manifests/*.json", "mail/templates/historical/*.txt", "mail/templates/historical/*.html", "mail/templates/live/*.txt"]
+core = ["static/*", "static/assets/*", "plugin_manifests/*.json", "mail/templates/live/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -57,8 +57,7 @@ def test_agm_client_registration_does_not_depend_on_router_order():
 def env():
     mail = OutboxMailer()
     c = TestClient(create_app(Settings(secret="s" * 32, admin_emails=("boss@x.ca",), zoom_client_secret="zsecret", zoom_redirect_uris=(REDIR,),
-                                       zoom_url="https://zoom.example/j/1", zoom_sso_url="https://zoom.example/sso",
-                                       agm_verify_mode="auto"), mailer=mail))
+                                       zoom_url="https://zoom.example/j/1", zoom_sso_url="https://zoom.example/sso"), mailer=mail))
     register(c, mail, "boss", "boss@x.ca", sn="9999999999", first="Bo", last="Ss")
     h = {"boss": login(c, mail, "boss")}
     for u, sn in (("ada", "1234567890"), ("bob", "2234567890")):

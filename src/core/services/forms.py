@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from importlib import resources
 from typing import Any
 
 from ..contracts import FormContribution, SubmissionPolicy
@@ -61,11 +60,6 @@ class FormRegistry:
     def _ensure_mutable(self) -> None:
         if self._frozen:
             raise RuntimeError("form registry is frozen")
-
-
-def register_form_resource(ctx: Any, owner: str, form_id: str, package: str) -> None:
-    raw = resources.files(package).joinpath("forms", f"{form_id}.yaml").read_text(encoding="utf-8")
-    ctx.form_registry.register_form(owner, form_id, FormContribution(yaml=raw))
 
 
 class FormsRuntime:
