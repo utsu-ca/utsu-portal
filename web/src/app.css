@@ -18,22 +18,34 @@
 }
 
 :root {
-  --color-accent: var(--user-accent, #1e3a8a);
-  --color-accent-hover: var(--user-accent-hover, #1e40af);
-  --color-chrome: var(--user-chrome, #172554);
-  --color-page: var(--user-page, #f1f5f9);
+  --brand-accent: var(--user-accent, #1e3a8a);
+  --brand-accent-hover: var(--user-accent-hover, #1e40af);
+  --brand-chrome: var(--user-chrome, #172554);
+  --brand-page: var(--user-page, #f1f5f9);
+  --color-accent: var(--brand-accent);
+  --color-accent-hover: var(--brand-accent-hover);
+  --color-chrome: var(--brand-chrome);
+  --color-page: var(--brand-page);
 }
 :root[data-mode="admin"] {
-  --color-accent: var(--admin-accent, #b45309);
-  --color-accent-hover: var(--admin-accent-hover, #92400e);
-  --color-chrome: var(--admin-chrome, #451a03);
+  --brand-accent: var(--admin-accent, #b45309);
+  --brand-accent-hover: var(--admin-accent-hover, #92400e);
+  --brand-chrome: var(--admin-chrome, #451a03);
 }
-/* A server holding the local-development admin is always red, in both modes, whatever the branding theme says. */
-:root[data-env="dev-local"], :root[data-env="dev-local"][data-mode="admin"] {
+/* Keep development visually distinct while retaining the configured theme. */
+:root[data-env="dev-local"] {
   --color-accent: #b91c1c;
   --color-accent-hover: #991b1b;
   --color-chrome: #7f1d1d;
   --color-page: #fef2f2;
+}
+@supports (color: color-mix(in srgb, white, black)) {
+  :root[data-env="dev-local"] {
+    --color-accent: color-mix(in srgb, var(--brand-accent) 80%, #b91c1c);
+    --color-accent-hover: color-mix(in srgb, var(--brand-accent-hover) 80%, #991b1b);
+    --color-chrome: color-mix(in srgb, var(--brand-chrome) 80%, #7f1d1d);
+    --color-page: color-mix(in srgb, var(--brand-page) 85%, #fca5a5);
+  }
 }
 
 @layer base {
@@ -98,8 +110,11 @@
    the right and collapses to a narrow rail that keeps the menu button. The sidebar has a border on each side in its own colour, a
    share of the viewport width (--column-border, default 1vw), between 5px and 15px; the collapsed rail keeps a fixed 5px. */
 @layer components {
-  .topbar { @apply sticky top-0 z-30 flex items-center justify-between gap-3 bg-chrome px-3 py-2 text-white md:hidden; }
-  .topbar .hamburger, .side-head .hamburger { @apply order-last ml-auto; }
+  .topbar { @apply sticky top-0 z-30 flex min-w-0 items-center gap-2 bg-chrome px-3 py-2 text-white md:hidden; }
+  .topbar .top-name { @apply min-w-0 flex-1 truncate; }
+  .topbar .logo { @apply h-11 w-11 shrink-0 object-contain; }
+  .topbar .hamburger, .side-head .hamburger { @apply order-last ml-auto shrink-0; }
+  .dev-badge { @apply shrink-0 rounded border border-white/70 px-1.5 py-0.5 text-xs font-bold tracking-wide text-white; }
   .sidebar { @apply invisible fixed inset-y-0 right-0 z-40 flex w-full translate-x-full flex-col overflow-y-auto bg-chrome text-white md:visible md:w-64 md:translate-x-0; border-inline: clamp(5px, var(--column-border, 1vw), 15px) solid var(--color-chrome); }
   .sidebar.open { @apply visible translate-x-0; }
   .side-head { @apply flex items-center gap-3 px-2 py-2; }
@@ -123,8 +138,8 @@
   .content { @apply md:mr-64; }
   .content.collapsed { @apply md:mr-16; }
   .sidebar.collapsed { @apply md:w-16; border-inline-width: 5px; }
-    .sidebar.collapsed .side-bottom, .sidebar.collapsed .side-name, .sidebar.collapsed .side-label,
-  .sidebar.collapsed .side-fold, .sidebar.collapsed .side-nav ul ul { @apply md:hidden; }
+  .sidebar.collapsed .side-bottom, .sidebar.collapsed .side-name, .sidebar.collapsed .side-label,
+  .sidebar.collapsed .side-fold, .sidebar.collapsed .side-nav ul ul, .sidebar.collapsed .dev-badge { @apply md:hidden; }
   .sidebar.collapsed .side-link { @apply md:justify-center md:px-0; }
   .sidebar.collapsed .side-head { @apply md:px-0; }
   .sidebar.collapsed .side-link[data-active] { @apply md:bg-white/25 md:ring-1 md:ring-white/60; }

@@ -19,7 +19,7 @@ Running it again is safe: existing accounts are signed in instead of re-register
 with the same content. Auth endpoints are rate limited per client address (30 a minute by default); the client
 waits as the server asks. For a faster run start the dev stack with PORTAL_RATE_LIMIT_AUTH=0.
 
-Requirements: a local instance with PORTAL_DEV_ADMIN=1 (it signs in as admin@dev-local.test) and its mail going to
+Requirements: a local instance with PORTAL_DEV_ADMIN=1 (it signs in as devadmin@dev-local.test) and its mail going to
 the dev mail sink. Refuses a non-local address unless --allow-remote is given.
 """
 from __future__ import annotations
@@ -47,6 +47,10 @@ from urllib.request import Request, urlopen
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+try:
+    from .credentials import CredentialHandler, DevCredentialNames
+except ImportError:
+    from credentials import CredentialHandler, DevCredentialNames
 
 from generate_fake_agm import MEETING
 from generate_fake_data import DEFAULT_ENCODING, DEFAULT_SEED, load_students
@@ -55,6 +59,7 @@ from generate_fake_senate import DELEGATE, TIERS
 
 ROOT = Path(__file__).resolve().parents[1]
 DEV_DOMAIN = "dev-local.test"
+DEV_CREDENTIALS = CredentialHandler(DevCredentialNames(DEV_DOMAIN))
 SCAN = b"\x89PNG\r\n\x1a\nsynthetic seed scan"
 LOOPBACK = {"localhost", "127.0.0.1", "::1"}
 
@@ -176,12 +181,19 @@ class Seeder:
 
     def sign_in(self, email: str) -> str:
         newest = self.inbox.newest_id(email)
-        self.api.call("POST", "auth/login-email", {"email": email})
-        code = self.inbox.code_after(email, newest)
-        return self.api.call("POST", "auth/token-email", {"email": email, "code": code})["token"]
+        def request_code(address: str) -> None:
+            self.api.call("POST", "auth/login-email", {"email": address})
+
+        def read_code(address: str) -> str:
+            return self.inbox.code_after(address, newest)
+
+        def exchange_code(address: str, code: str) -> str:
+            return self.api.call("POST", "auth/token-email", {"email": address, "code": code})["token"]
+
+        return DEV_CREDENTIALS.sign_in(email, request_code, read_code, exchange_code)
 
     def sign_in_admin(self) -> None:
-        email = f"admin@{self.domain}"
+        email = DevCredentialNames(self.domain).admin_email
         try:
             self.admin = self.sign_in(email)
         except SeedError as exc:

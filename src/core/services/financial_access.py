@@ -32,6 +32,9 @@ class FinancialAccessStore(Store):
     def __init__(self, inner: Store, ctx: Context):
         self.inner, self.ctx = inner, ctx
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is FinancialAccessStore and self.inner.supports_atomic_create()
+
     def _audit(self, operation: str, collection: str, key: str | None = None) -> None:
         if collection not in FINANCIAL_AUDIT_COLLECTIONS and collection != "submissions":
             return

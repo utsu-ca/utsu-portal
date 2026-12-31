@@ -10,7 +10,7 @@ replacement message. Only an unattempted PENDING request may be dispatched.
 """
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 import hashlib
 import hmac
 import logging
@@ -133,7 +133,7 @@ class MailModule:
                 return EmailResponse(
                     email_id=email_id,
                     status=status,
-                    scheduled_at=datetime.utcnow()
+                    scheduled_at=datetime.now(timezone.utc)
                 )
             finally:
                 session.close()
@@ -257,7 +257,7 @@ class MailModule:
             try:
                 self.mailer.send(record.recipient, record.subject, record.body)
                 record.status = EmailStatus.SENT
-                record.sent_at = datetime.utcnow()
+                record.sent_at = datetime.now(timezone.utc)
                 log.info("Sent email %s", email_id)
             except Exception as e:
                 record.status = EmailStatus.FAILED

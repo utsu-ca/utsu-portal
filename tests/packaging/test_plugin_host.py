@@ -224,7 +224,7 @@ def test_sap_typed_manifest_keeps_banking_routes_core_owned():
     assert manifest.interface == "plugin"
     assert "sap_banking" in manifest.services
     assert "file_authorizers" in manifest.services and "files" not in manifest.services
-    assert manifest.collections == ("sap_config",)
+    assert manifest.collections == ("sap_config", "sap_history_sources", "sap_payout_batches", "sap_payout_reservations")
     with pytest.raises(PluginHostError, match="restricted to sap"):
         parse_manifest({
             "id": "other",
@@ -281,7 +281,7 @@ def test_core_only_profile_does_not_import_or_mount_programs():
             "for name in sys.modules); "
             "paths = {route.path for route in app.routes if hasattr(route, 'path')}; "
             "assert not any(path.startswith(('/api/agm', '/api/senate', '/api/sap', '/api/clubs')) for path in paths); "
-            "assert not app.state.ctx.dbstore.list('form_versions')",
+            "assert not app.state.ctx.store.list('form_versions')",
         ],
         cwd=ROOT,
         env=env,
@@ -1132,6 +1132,10 @@ def test_enabled_plugin_environment_parses_empty_and_lists(monkeypatch: pytest.M
     assert Settings.from_env().enabled_plugins == ("agm", "clubs", "sap")
     monkeypatch.setenv("PORTAL_ENABLED_PLUGINS", "")
     assert Settings.from_env().enabled_plugins == ()
+    monkeypatch.delenv("PORTAL_SAP_REVIEW_ENABLED", raising=False)
+    assert Settings.from_env().sap_review_enabled
+    monkeypatch.setenv("PORTAL_SAP_REVIEW_ENABLED", "0")
+    assert not Settings.from_env().sap_review_enabled
 
 
 def _installed_copy_of(identifier: str, tmp_path: Path, **overrides: object) -> metadata.EntryPoint:

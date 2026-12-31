@@ -7,7 +7,7 @@ from typing import Any
 
 from ..contracts import FormContribution, SubmissionPolicy
 from ..formdef import parse_yaml
-from ..pagination import PageOrder
+from ..pagination import PageOrder, page_key
 from ..dbstore import Doc, Store
 
 
@@ -87,14 +87,22 @@ class FormsView:
         self._owner = owner
 
     def submission(self, form_id: str, uid: str) -> Doc | None:
+        doc = self.stored_submission(form_id, uid)
+        return doc if doc and not doc.get("history_only") else None
+
+    def stored_submission(self, form_id: str, uid: str) -> Doc | None:
         self._check_form(form_id)
         return self._store.get("submissions", f"{form_id}:{uid}")
+
+    def supports_atomic_create(self) -> bool:
+        return self._store.supports_atomic_create()
 
     def submissions(self, form_id: str, **filters: Any) -> list[Doc]:
         self._check_form(form_id)
         if "form_id" in filters:
             raise ValueError("submission form_id is controlled by the forms service")
-        return self._store.list("submissions", form_id=form_id, **filters)
+        return [doc for doc in self._store.list("submissions", form_id=form_id, **filters)
+                if not doc.get("history_only")]
 
     def page_submissions(
         self,
@@ -109,13 +117,19 @@ class FormsView:
         filters = dict(filters or {})
         if "form_id" in filters:
             raise ValueError("submission form_id is controlled by the forms service")
-        return self._store.page(
-            "submissions",
-            order_by=order_by,
-            after=after,
-            limit=limit,
-            equals={"form_id": form_id, **filters},
-        )
+        if not 1 <= limit <= 500:
+            raise ValueError("page limit must be between 1 and 500")
+        result: list[Doc] = []
+        while len(result) < limit:
+            page = self._store.page(
+                "submissions", order_by=order_by, after=after, limit=limit,
+                equals={"form_id": form_id, **filters},
+            )
+            result.extend(doc for doc in page if not doc.get("history_only"))
+            if len(page) < limit:
+                break
+            after = page_key(page[-1], order_by)
+        return result[:limit]
 
     def update_submission(self, form_id: str, uid: str,
                           update: Callable[[Doc | None], Doc | None]) -> Doc | None:

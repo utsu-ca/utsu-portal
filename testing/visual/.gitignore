@@ -1,0 +1,5 @@
+node_modules/
+midscene_run/
+midscene-node-spec*.md
+.env
+midscene-results.tar

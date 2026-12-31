@@ -3,6 +3,7 @@ ballot is created and decides who can ever link a vote to its voter. Results are
 record (sorted receipt leaves, Merkle root, result) is digested and anchored through the core anchor service."""
 from __future__ import annotations
 
+import logging
 import re
 import secrets
 import unicodedata
@@ -22,11 +23,13 @@ from .tally import tally
 
 BALLOT_KIND = "voting-ballot"
 GRACE = 10  # seconds after closing before counting, so votes admitted just before the close are written
+CAST_DRAIN_TIMEOUT = 60  # maximum seconds from closing to wait on unfinished casts
 MAX_OPTIONS = 50
 _NAME = re.compile(r"^[a-z][a-z0-9_-]{0,63}$")
 _BALLOT_ID = re.compile(r"^[0-9a-f]{16}$")
 _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _YES_NO = [{"id": "yes", "label": "Yes"}, {"id": "no", "label": "No"}, {"id": "abstain", "label": "Abstain"}]
+log = logging.getLogger(__name__)
 
 NOTICES = {
     "open": "Recorded vote. Elections officials and the organizers of this ballot can see how each person voted, "
@@ -297,15 +300,31 @@ class VotingRuntime:
                                  {"scheduled": True})
         return self._ensure_record(ballot, now)
 
+    def _fence_pending_vote(self, vote_id: str) -> dict[str, Any] | None:
+        # A pending vote starts at revision 0. Either the caster or the tally can replace it, never both.
+        if self._s.store.replace("ballot_votes", vote_id, {"abandoned": True}, expected_rev=0):
+            self._s.store.delete("ballot_votes", vote_id)
+            return None
+        vote = self._s.store.get("ballot_votes", vote_id)
+        return vote if vote is not None and "leaf" in vote else None
+
     def _ensure_record(self, ballot: dict[str, Any], now: int) -> dict[str, Any]:
         if ballot["status"] != "closed":
             return ballot
         if ballot.get("record"):
             return self._anchor_record(ballot) if not ballot["record"].get("anchor") else ballot
-        if now < int(ballot["closed_at"]) + GRACE:
+        closed_at = int(ballot["closed_at"])
+        if now < closed_at + GRACE:
             return ballot
         ballot_id = ballot["id"]
-        votes = self._s.store.list("ballot_votes", ballot=ballot_id)
+        rows = self._s.store.list("ballot_votes", ballot=ballot_id)
+        if now < closed_at + CAST_DRAIN_TIMEOUT and any("pending" in row for row in rows):
+            return ballot
+        votes = []
+        for row in rows:
+            vote = self._fence_pending_vote(row["pending"]) if "pending" in row else row
+            if vote is not None:
+                votes.append(vote)
         receipts = len(self._s.store.list("ballot_receipts", ballot=ballot_id))
         leaves = sorted(vote["leaf"] for vote in votes)
         option_ids = [option["id"] for option in ballot["options"]]
@@ -333,6 +352,9 @@ class VotingRuntime:
         assert stored is not None
         if not wrote[0]:
             return stored
+        if receipts != len(leaves):
+            log.warning("Ballot %s closed with %d committed votes and %d receipt reservations",
+                        ballot_id, len(leaves), receipts)
         self._s.audit.record("system", "ballot.tallied", f"ballots/{ballot_id}", None,
                              {"digest": digest, "count": len(leaves)}, {"receipts": receipts})
         return self._anchor_record(stored)
@@ -443,24 +465,36 @@ class VotingRuntime:
         leaf = leaf_hash(ballot_id, vote_id, choice, salt)
         receipt_key = self._receipt_key(ballot_id, account["uuid"])
         receipt: dict[str, Any] = {"ballot": ballot_id}
-        if not secret:
-            receipt["leaf"] = leaf
-        if not self._s.store.create("ballot_receipts", receipt_key, receipt):
-            raise BallotConflict("you have already voted on this ballot")
         vote: dict[str, Any] = {"ballot": ballot_id, "leaf": leaf, "selection": choice, "salt": salt}
         if not secret:
+            receipt["leaf"] = leaf
             vote["voter"] = account["uuid"]
+
+        # Register the slot before rechecking admission so a closed ballot's snapshot cannot miss it.
+        if not self._s.store.create("ballot_votes", vote_id, {"ballot": ballot_id, "pending": vote_id}):
+            raise RuntimeError("vote ID collision")
+        receipt_created = committed = False
         try:
-            if not self._s.store.create("ballot_votes", vote_id, vote):
-                raise RuntimeError("vote ID collision")
-        except BaseException:
-            self._s.store.delete("ballot_receipts", receipt_key)
-            raise
-        current = self._s.store.get("ballots", ballot_id)
-        if current is None or current.get("record") or current["status"] == "cancelled":
-            self._s.store.delete("ballot_votes", vote_id)
-            self._s.store.delete("ballot_receipts", receipt_key)
-            raise BallotConflict("the ballot closed before your vote was recorded")
+            current = self._s.store.get("ballots", ballot_id)
+            if current is None or current["status"] != "open" or current.get("record"):
+                raise BallotConflict("this ballot is not open for voting")
+            closes_at = current.get("closes_at")
+            if closes_at is not None and self._s.now() >= closes_at:
+                raise BallotConflict("this ballot is not open for voting")
+            receipt_created = self._s.store.create("ballot_receipts", receipt_key, receipt)
+            if not receipt_created:
+                raise BallotConflict("you have already voted on this ballot")
+            committed = self._s.store.replace("ballot_votes", vote_id, vote, expected_rev=0)
+            if not committed:
+                raise BallotConflict("the ballot closed before your vote was recorded")
+            current = self._s.store.get("ballots", ballot_id)
+            if current is None or current["status"] == "cancelled":
+                self._s.store.delete("ballot_votes", vote_id)
+                committed = False
+                raise BallotConflict("the ballot closed before your vote was recorded")
+        finally:
+            if not committed and self._fence_pending_vote(vote_id) is None and receipt_created:
+                self._s.store.delete("ballot_receipts", receipt_key)
         self._s.audit.record(account["uuid"], "ballot.voted", f"ballots/{ballot_id}", None, None,
                              {"visibility": ballot["visibility"]})
         return {"receipt": leaf, "kept": not secret}
@@ -479,6 +513,8 @@ class VotingRuntime:
         names: dict[str, str | None] = {}
         roll = []
         for vote in self._s.store.list("ballot_votes", ballot=ballot_id):
+            if "pending" in vote:
+                continue
             voter = str(vote.get("voter") or "")
             if voter not in names:
                 names[voter] = self._s.auth.display_name(voter) if voter else None

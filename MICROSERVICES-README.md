@@ -467,11 +467,12 @@ kubectl port-forward svc/prometheus 9090:9090
 
 ## 🔗 Related Documentation
 
-- **Architecture Guide:** `wiki/Microservice-Architecture.md`
-- **Cloud Deployments:** `wiki/Cloud-Deployment-Options.md`
-- **Quick Start:** `wiki/Deployment-Quick-Start.md`
-- **Platform Comparison:** `wiki/Deployment-Architecture-Comparison.md`
-- **Full Summary:** `wiki/Implementation-Summary.md`
+- **Archive index:** `wiki/archive/README.md`
+- **Architecture Guide:** `wiki/archive/Microservice-Architecture.md`
+- **Cloud Deployments:** `wiki/archive/Cloud-Deployment-Options.md`
+- **Quick Start:** `wiki/archive/Deployment-Quick-Start.md`
+- **Platform Comparison:** `wiki/archive/Deployment-Architecture-Comparison.md`
+- **Full Summary:** `wiki/archive/Implementation-Summary.md`
 
 ---
 
@@ -501,7 +502,7 @@ kubectl port-forward svc/prometheus 9090:9090
 
 ### Common Issues & Solutions
 
-See `wiki/Deployment-Quick-Start.md#Troubleshooting` for:
+See `wiki/archive/Deployment-Quick-Start.md#Troubleshooting` for:
 - Service won't start
 - Can't reach other services
 - Database connection fails

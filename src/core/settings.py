@@ -82,7 +82,7 @@ class Settings:
     zoom_sso_url: str = ""  # Zoom vanity-URL SSO start (SP-initiated login)
     agm_verify_mode: str = "manual"  # deprecated; AGM review is always manual
     agm_grant_ttl: int = 12 * 3600
-    sap_review_enabled: bool = False  # experimental review; not a substitute for the committee process
+    sap_review_enabled: bool = True
     redis_url: str | None = None  # shared realtime bus + rate limits across replicas; in-process when unset
     data_key: str | None = None  # Fernet key(s), comma separated, for encrypted records; derived from secret if unset
     rate_limit_auth: int = 30  # requests per window per client IP on auth/recovery/token/mail endpoints (0 disables)
@@ -144,7 +144,7 @@ class Settings:
                    zoom_sso_url=env("PORTAL_ZOOM_SSO_URL", ""),
                    zoom_redirect_uris=tuple(u for u in env("PORTAL_ZOOM_REDIRECT_URIS", "").split(",") if u),
                    agm_verify_mode=env("PORTAL_AGM_VERIFY_MODE", "manual"),
-                   sap_review_enabled=env("PORTAL_SAP_REVIEW_ENABLED", "0") == "1",
+                   sap_review_enabled=env("PORTAL_SAP_REVIEW_ENABLED", "1") == "1",
                    token_ttl=int(env("PORTAL_TOKEN_TTL", str(8 * 3600))),
                    auth_signing_key=env("PORTAL_AUTH_SIGNING_KEY"), auth_url=env("PORTAL_AUTH_URL"),
                    auth_public_key=env("PORTAL_AUTH_PUBLIC_KEY"), service_token=env("PORTAL_SERVICE_TOKEN"),

@@ -7,6 +7,9 @@
     "receipts": ["data_url"],
     "submissions": ["data", "sap_review", "sap_review_hardship", "sap_previous"],
     "sap_banking": ["institution_number", "transit_number", "account_number", "pending", "void_cheque"],
+    "sap_history_sources": ["record"],
+    "sap_payout_batches": ["record"],
+    "sap_payout_reservations": ["record"],
     "financial_profiles": ["institution_number", "transit_number", "account_number", "pending", "void_cheque"],
     "orders": ["description", "checkout_url", "payment_intent"],
     "roster_identifiers": ["digits"],
@@ -14,13 +17,17 @@
     "ballot_votes": ["salt", "selection", "voter"]
   },
   "financial_access": {
-    "collections": ["financial_profiles", "sap_banking", "orders", "payment_events", "transactions", "receipts"],
+    "collections": ["financial_profiles", "sap_banking", "sap_history_sources", "sap_payout_batches",
+                    "sap_payout_reservations", "orders", "payment_events", "transactions", "receipts"],
     "submission_forms": ["student_aid_bursary"]
   },
   "json_fields": [
     ["submissions", "data"],
     ["submissions", "sap_review"],
     ["submissions", "sap_previous"],
+    ["sap_history_sources", "record"],
+    ["sap_payout_batches", "record"],
+    ["sap_payout_reservations", "record"],
     ["sap_banking", "pending"],
     ["sap_banking", "void_cheque"],
     ["financial_profiles", "pending"],

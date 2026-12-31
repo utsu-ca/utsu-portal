@@ -1,1 +1,0 @@
-import"./session.svelte-Cx6zubVD.js";import"./legacy-CXSaPbX_.js";import{t as e}from"./BankingView-C1aVs31K.js";import"./portal-api-CgkXa59w.js";function t(t){e(t,{endpoint:`/sap/banking`,heading:`SABP banking`,initialMessage:`An active SABP application is required.`})}export{t as default};

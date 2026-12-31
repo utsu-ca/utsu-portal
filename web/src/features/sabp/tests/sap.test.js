@@ -15,6 +15,45 @@ afterEach(() => { cleanup(); api.mockReset(); apiAllPages.mockReset(); vi.restor
 const post = path => api.mock.calls.find(([p, o]) => p.endsWith(path) && o?.method);
 
 describe("SABP administration", () => {
+  it("previews historical rows and requires confirmation for each account", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const items = [
+      { line: 2, source: "legacy-1", terms: ["Fall 2020"], decision: "approved", amount_cents: 5000,
+        decided_on: "2020-12-01", candidate_uuid: "student", candidate_email: "student@example.test",
+        candidate_status: "verified", revision: 0, digest: "row-1", historical_payment: false, errors: [] },
+      { line: 3, source: "legacy-2", terms: ["Winter 2021"], decision: "", amount_cents: 0,
+        decided_on: "2021-03-01", candidate_uuid: null, digest: "row-2", historical_payment: false,
+        errors: ["decision must be approved or rejected"] },
+    ];
+    apiAllPages.mockResolvedValue([]);
+    api.mockImplementation(async (path, opts) => {
+      if (path === "/admin/sap/history/preview") return { items, import_available: true };
+      if (path === "/admin/sap/history/commit") return { status: "imported", revision: 1 };
+      if (path === "/admin/sap/weights") return { csv: "field,answer,points" };
+      if (path.startsWith("/admin/sap/applications?")) return { items: [], next_cursor: null };
+      return {};
+    });
+    render(SapAdminView);
+    const file = new File(["synthetic csv"], "history.csv", { type: "text/csv" });
+    file.text = async () => "synthetic csv";
+    await fireEvent.change(screen.getByLabelText("Historical applications CSV"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Preview historical applications" })).toBeEnabled());
+    await fireEvent.click(screen.getByRole("button", { name: "Preview historical applications" }));
+    const button = await screen.findByRole("button", { name: "Confirm and import row 2" });
+    expect(screen.getByText(/student@example.test/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm and import row 3" })).toBeDisabled();
+    await fireEvent.click(button);
+    expect(post("/admin/sap/history/commit")).toBeUndefined();
+    confirm.mockReturnValue(true);
+    await fireEvent.click(button);
+    await waitFor(() => expect(post("/admin/sap/history/commit")).toBeDefined());
+    expect(post("/admin/sap/history/commit")[1].body).toMatchObject({
+      csv: "synthetic csv", line: 2, digest: "row-1", candidate_uuid: "student", revision: 0, confirm: true,
+    });
+    expect(await screen.findByText("Result: imported")).toBeInTheDocument();
+    expect(button).toBeDisabled();
+  });
+
   it("saves weights, validates the review count, requires a reason to resolve, and imports history", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     apiAllPages.mockImplementation(async (path, collection = "items") => (await api(path))[collection]);

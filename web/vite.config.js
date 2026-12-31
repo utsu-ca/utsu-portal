@@ -102,6 +102,8 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: "jsdom",
+      pool: "threads",
+      maxWorkers: 4,
       setupFiles: ["./src/test-setup.js"],
       include: ["src/**/*.test.js"],
     },

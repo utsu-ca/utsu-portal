@@ -7,9 +7,13 @@
     "build": "vite build",
     "build:core": "vite build --mode core-only",
     "build:subset": "vite build --mode selected",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:guided": "playwright test --headed --debug --workers=1",
+    "test:e2e:report": "playwright show-report"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^7.0.1",

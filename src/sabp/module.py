@@ -48,6 +48,7 @@ from .review import (
     review_stage,
     scoring,
 )
+from .payouts import payouts_router
 
 _SAP_APPLICATIONS = "view student aid applications"
 _SAP_FINANCE = "student aid banking: flag details that fail validation, review void cheques"
@@ -99,10 +100,16 @@ class SapModule:
         ),
         protection=(
             ("sap_banking", ("account_number", "institution_number", "pending", "transit_number", "void_cheque")),
+            ("sap_history_sources", ("record",)),
+            ("sap_payout_batches", ("record",)),
+            ("sap_payout_reservations", ("record",)),
             ("submissions", ("sap_previous", "sap_review", "sap_review_hardship")),
         ),
         json_protection=(
             ("sap_banking", ("pending", "void_cheque")),
+            ("sap_history_sources", ("record",)),
+            ("sap_payout_batches", ("record",)),
+            ("sap_payout_reservations", ("record",)),
             ("submissions", ("sap_previous", "sap_review")),
         ),
         settings=("sap_review_enabled",),
@@ -118,7 +125,7 @@ class SapModule:
             "settings",
             "dbstore",
         ),
-        collections=("sap_config",),
+        collections=("sap_config", "sap_history_sources", "sap_payout_batches", "sap_payout_reservations"),
         permissions=(
             (PERM_SAP_APPLICATIONS, "View and administer student aid applications."),
             (PERM_SAP_FINANCE, "Review and manage student aid banking details."),
@@ -129,7 +136,7 @@ class SapModule:
             ("sap_finance", (PERM_SAP_FINANCE,)),
             ("sap_reviewer", (PERM_SAP_REVIEW,)),
         ),
-        audit_collections=("sap_banking",),
+        audit_collections=("sap_banking", "sap_history_sources", "sap_payout_batches", "sap_payout_reservations"),
         audit_forms=("student_aid_bursary",),
     )
 
@@ -176,4 +183,5 @@ class SapModule:
         )
         router.include_router(ReviewModule().router(services))
         router.include_router(applications_router(services))
+        router.include_router(payouts_router(services))
         return router

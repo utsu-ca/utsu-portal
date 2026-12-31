@@ -394,6 +394,9 @@ def _installed_policies() -> tuple[UploadQuotaPolicy, ...]:
 class QuotaStore(Store):
     """Reserve writes and retain compatibility policies regardless of enabled program packages."""
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is QuotaStore and self.inner.supports_atomic_create()
+
     def __init__(
         self,
         inner: Store,

@@ -1,5 +1,7 @@
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
 from types import SimpleNamespace
 
 import pytest
@@ -116,6 +118,67 @@ def _ballot(env, **body):
                                                 "visibility": "sealed", **body}, headers=env.h["boss"])
     assert r.status_code == 200, r.text
     return r.json()
+
+
+@pytest.mark.parametrize("stalled", [False, True])
+def test_close_with_vote_in_progress(env, monkeypatch, stalled):
+    c, h = env.c, env.h
+    route = f"/api/voting/ballots/{_ballot(env)['id']}"
+    now = env.ctx.now()
+    env.ctx.now = lambda: now
+    assert c.post(f"{route}/open", headers=h["boss"]).json()["status"] == "open"
+
+    create = env.store.create
+    waiting, resume = Event(), Event()
+
+    def pause_after_receipt(col, doc_id, doc):
+        created = create(col, doc_id, doc)
+        if col == "ballot_receipts" and created:
+            waiting.set()
+            assert resume.wait(10), "cast did not resume"
+        return created
+
+    monkeypatch.setattr(env.store, "create", pause_after_receipt)
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        pending = worker.submit(c.post, f"{route}/vote", headers=h["ada"], json={"selection": ["yes"]})
+        try:
+            assert waiting.wait(10), "cast did not reserve its receipt"
+            assert c.post(f"{route}/close", headers=h["boss"]).json()["status"] == "closed"
+            ballot = c.get(route, headers=h["ada"]).json()
+            assert ballot["counting"] and ballot["record"] is None
+            if stalled:
+                now += 120
+                ballot = c.get(route, headers=h["ada"]).json()
+                assert not ballot["counting"] and ballot["record"]["count"] == 0
+        finally:
+            resume.set()
+        vote = pending.result(timeout=10)
+
+    record = c.get(f"{route}/record", headers=h["ada"]).json()
+    if stalled:
+        assert vote.status_code == 409
+        assert record["committed"]["count"] == 0 and record["leaves"] == []
+        assert not c.get(route, headers=h["ada"]).json()["voted"]
+    else:
+        assert vote.status_code == 200
+        assert record["committed"]["count"] == record["committed"]["receipts"] == 1
+        assert record["leaves"] == [vote.json()["receipt"]]
+
+
+def test_failed_vote_preparation_does_not_delay_counting(env, monkeypatch):
+    c, h = env.c, env.h
+    route = f"/api/voting/ballots/{_ballot(env)['id']}"
+    assert c.post(f"{route}/open", headers=h["boss"]).json()["status"] == "open"
+
+    def fail_leaf_hash(*_args):
+        raise RuntimeError("receipt preparation failed")
+
+    monkeypatch.setattr(voting, "leaf_hash", fail_leaf_hash)
+    with pytest.raises(RuntimeError, match="receipt preparation failed"):
+        c.post(f"{route}/vote", headers=h["ada"], json={"selection": ["yes"]})
+    assert c.post(f"{route}/close", headers=h["boss"]).json()["status"] == "closed"
+    ballot = c.get(route, headers=h["ada"]).json()
+    assert not ballot["counting"] and ballot["record"]["count"] == 0
 
 
 def test_sealed_ballot_counts_once_anchors_and_breaks_glass_with_a_reason(env):

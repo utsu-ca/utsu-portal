@@ -5,9 +5,9 @@ the Student Aid Bursary Program (SABP). The former `utsu_portal`, `utsu_programs
 packages have moved under `core` (itself renamed from `utsu_core`; the distribution is still `utsu-core`).
 Update external imports accordingly.
 
-**Migration is in progress.** The web workflows do not yet replace all historical processing. In particular,
-SABP committee review is experimental and disabled by default; bulk historical application migration and payment
-reconciliation/EFT export are not implemented. Do not rely on the current system for a production aid cycle.
+**Migration is in progress.** The web workflows do not yet replace all historical processing. The entire SABP
+program is experimental; bulk historical application migration and payment reconciliation/EFT export are not
+implemented. Do not rely on the current system for a production aid cycle.
 The [wiki](wiki/Home.md) contains historical batch documentation.
 
 ## Local development
@@ -50,10 +50,12 @@ registered for the Turnstile widget.
   validation") emails the applicant a single-use link to the banking information verification page, where they
   re-enter their details and upload a PDF void cheque (3 MB maximum, checked server-side, encrypted at rest). The
   controller reviews the new details and the cheque (every view is audited) and accepts them. The private
-  CSV excludes hardship statements and banking details; it is not a payment export. The review queue requires
-  `PORTAL_SAP_REVIEW_ENABLED=1` (enabled automatically in Docker dev); it is experimental and not a complete committee
-  process. Administrators must
-  review and confirm redacted hardship statements. Client-side static redaction and server identifier checks cannot
+  CSV excludes hardship statements and banking details; it is not a payment export. The committee review workflow
+  is enabled by default when the `sap` plug-in is enabled; set `PORTAL_SAP_REVIEW_ENABLED=0` to disable it. There
+  is no automatic reviewer assignment; a case with no claims or ratings remains ready, and a decision is blocked
+  until the required reviews are reconciled. A global `admin` can access reviewer endpoints through the core
+  permission override, but `sap_admin` alone cannot review. This workflow is not a complete committee process.
+  Administrators must review and confirm redacted hardship statements. Client-side static redaction and server identifier checks cannot
   guarantee anonymity. Selected living-costs emergency subsidies are prioritized; missing subsidy selections have
   unknown emergency status and need manual follow-up. Disagreements can be resolved with a recorded reason by an
   administrator who is neither the applicant nor a reviewer; this locks the ratings. New review records are encrypted
@@ -125,8 +127,8 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   The legacy `devadmin@dev-local.test` login still works. Sign-in codes go to the mail sink if `PORTAL_SMTP_URL` is set,
   otherwise the whole message is printed to the server log. The server refuses to start with it unless
   `PORTAL_BASE_URL` is a localhost address, and refuses it with the Firestore store or split auth. While the
-  development marker exists in the store, every page turns red and the service is renamed "ACTIVE DEV LOCAL, DO NOT USE",
-  even after the setting is removed, so a copied development database is easy to spot.
+  development marker exists in the store, the UI tints the configured colours red and appends `-dev` to the service
+  name, even after the setting is removed, so a copied development database is distinguishable.
 - [Architecture implementation plan](docs/design/06-architecture-implementation.md) tracks the approved
   reorganization, acceptance criteria, verification, and remaining work. Earlier
   [design documents](docs/design/00-overview.md) are historical proposals, not the current implementation.
@@ -153,6 +155,8 @@ Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `
 are opt-in; see [testing/integration](testing/integration/README.md) for object storage and observability.
 Some integration tests additionally require Node.js. Install only the extras needed for the deployment;
 see `pyproject.toml` for database, authentication and observability extras.
+To collect coverage, run `python -m pytest --cov --cov-report=term-missing`. Add `--cov-report=xml` or
+`--cov-report=html` to write a file report.
 
 Financial profile banking is stored separately from user profiles, linked by UUID. Stripe-hosted Checkout
 collects payments against staff-created orders; it does not process bursary payouts. Install `.[payments]` and

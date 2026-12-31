@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!midscene.config.mjs
+!portal.mjs
+!portal.test.mjs
+!cases/
+!cases/*.yaml

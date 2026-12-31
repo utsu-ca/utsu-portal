@@ -42,11 +42,206 @@ docker compose --env-file secrets/dev.env -p utsu-portal-dev \
 Open http://127.0.0.1:5173/static/ and sign in as `admin@dev-local.test` or another `<role>@dev-local.test` account.
 The dev override disables Turnstile and routes email to the [local inbox](http://127.0.0.1:8025/) instead of
 sending it externally. Request a one-time sign-in code in the portal, then open the inbox to read it.
+HSTS is disabled only for this loopback HTTP development stack. Keep HSTS enabled for production HTTPS deployments.
 Encrypted uploads persist in the local bucket volume; its encryption key is stored in a separate named volume.
 Keep both volumes together with the database.
 It also enables the experimental student aid review queue for testing; it is not a complete committee process.
 `applicant+1@dev-local.test` through `applicant+3@dev-local.test` have no staff roles.
 Restarting the portal keeps existing dev accounts and their IDs; no database reset is needed.
+
+## Branding and visual testing
+
+The dev stack uses normal one-time-code sign-in with a local mail sink and synthetic accounts. Its persisted
+development marker appends `-dev` to the configured name, tints the configured user and admin colours red,
+and identifies the environment in the footer. This remains true if dev-account seeding is later disabled.
+It is a production-like appearance, not a production security configuration. Use synthetic data only.
+
+An example theme is in [testing/branding/theme.json](../../testing/branding/theme.json). To use it with the
+direct Compose workflow, add the visual override to the same command:
+
+```sh
+docker compose --env-file secrets/dev.env -p utsu-portal-dev \
+  -f docker-compose.yml -f docker-compose-dev.yml -f testing/docker-compose-visual.yml up --build --watch
+```
+
+Edit that JSON to change the display name, hex colours and copyright. Optional `logo` and `favicon` entries
+are bare file names in the same directory; place the corresponding files there. Changes appear on reload
+without rebuilding. For a different directory, change the read-only mount in the
+[visual override](../../testing/docker-compose-visual.yml). With `scripts/deploy.sh --dev`, branding is instead
+selected by `branding` in [config/portal.yaml](../../config/portal.yaml); its default is
+[config/branding/theme.json](../../config/branding/theme.json).
+
+### Step-by-step browser test
+
+The [public visitor test](../../web/e2e/public-journey.spec.js) opens Chromium, follows these steps, and attaches
+a full-page screenshot to each successful checkpoint:
+
+1. Open `/static/index.html` and verify the home page, development name and footer (`01-home.png`).
+2. Click **Sign in or create an account** and verify email-code sign-in (`02-sign-in.png`).
+3. Click **Create an account** and verify the registration form (`03-registration.png`).
+
+It uses the real portal APIs and makes no account changes or mail requests. The preflight requires a healthy
+loopback dev portal; a missing backend or failed API response fails the test rather than generating a success
+report. Start the stack above first, then run in a **host terminal** with Node.js installed:
+
+```sh
+cd web
+npm ci
+npx playwright install chromium
+npm run test:e2e
+npm run test:e2e:report
+```
+
+On Linux, if Playwright reports missing browser system libraries, install them with
+`npx playwright install-deps chromium` using your normal administrator workflow. A headed browser also needs
+a graphical display; headless runs do not. `npm run test:e2e:guided` opens the browser and Playwright Inspector:
+use **Step over** to walk through actions, or **Resume** to continue. This is interactive and not a CI command.
+The HTML report shows named steps and screenshot attachments; `web/test-results/` holds PNGs and failure traces.
+Both output directories are ignored by Git and replaced on later runs. Copy reports you need to retain.
+
+Use `PORTAL_E2E_URL=http://127.0.0.1:8000 npm run test:e2e` to target the backend's built frontend, or change the
+port to match your stack. The URL must be a loopback origin, without a path. From the editor container, host
+loopback services are not reachable; run this against the stack from the host, or start a separate local portal
+inside the container. The runner deliberately does not start, stop or reset an existing stack.
+
+To extend the journey, add a `test.step` with a documented action, an assertion on its outcome and a `checkpoint`
+call. Add authenticated flows separately using synthetic accounts and the local mail sink; avoid capturing OTPs,
+tokens or real personal data. The current test captures screenshots for human/vision review, not automatic visual
+regression comparisons. For those, add reviewed `toHaveScreenshot` baselines and pin the browser, fonts and
+rendering environment. The runner fixes viewport, locale and timezone, waits for fonts and disables screenshot
+animations. Control dynamic dates/data as well, and add member/admin and mobile journeys as needed. The dev tint
+means screenshots intentionally differ from production. Vitest remains the separate jsdom unit-test runner.
+
+### Optional AI/vision sanity check (Midscene)
+
+[Midscene Test](https://www.midscenejs.com/midscene-test/overview) accepts natural-language YAML steps and uses a
+vision model to act on the browser and check the rendered UI. The optional
+[public sanity case](../../testing/visual/cases/public-sanity.yaml) follows the same home, sign-in and registration
+journey as Playwright, but uses `act`, `waitFor` and `assert` instead of hand-written click locators.
+It only opens the registration form: it does **not** sign up a user, send mail or complete OTP verification.
+
+This is an experimental, manually opted-in sanity check, not a required CI gate or a replacement for the
+deterministic Playwright and Vitest suites. AI assertions are probabilistic, incur model latency/cost, and are not
+pixel-baseline comparisons. Midscene's legacy `tasks/flow` runner is in maintenance mode; this implementation uses
+the current `cases/steps` framework. Skyvern is an alternative for longer AI browser workflows; Maestro offers
+declarative YAML flows but its Chromium web support is beta. Midscene fits the existing Playwright/browser tooling.
+
+#### Optional dependencies and model approval
+
+The separate [package manifest](../../testing/visual/package.json) pins `@midscene/test`, `@midscene/web` and
+`playwright`. They are **not** installed by `npm ci` in `web/`, backend extras, the dev container or the portal
+image. Install them only when you want this check, using a terminal that can reach the local test stack:
+
+```sh
+cd testing/visual
+npm ci --ignore-scripts
+npx playwright install chromium
+npm run check
+npm run nodes
+```
+
+`check` validates the guards and YAML against the installed framework without a model call; `nodes` generates an
+ignored Node Spec for YAML authors. Chromium needs the same Linux system libraries as the Playwright runner.
+Prefer the Docker runner below if you do not want these dependencies or browser libraries on the host.
+The optional dependency tree currently has npm audit advisories in transitive dependencies (including Zod and
+Puppeteer's browser-download/proxy stack). Review `npm audit` before use; keep this tooling isolated from
+production and do not use `npm audit fix --force` to downgrade away from the supported Test APIs.
+
+Configure an **approved** vision-model endpoint using Midscene's
+[model configuration](https://www.midscenejs.com/model-config). Supply `MIDSCENE_MODEL_BASE_URL`,
+`MIDSCENE_MODEL_NAME`, `MIDSCENE_MODEL_FAMILY`, and any required `MIDSCENE_MODEL_API_KEY` through the shell or a
+secret manager. This handwritten config does not load `.env`. Never commit model credentials.
+Screenshots, prompts and page content go to the configured model: use synthetic data only, and a locally hosted
+model when policy prohibits sending it externally. Installing packages does not authorize model use.
+
+After endpoint/data approval, optionally run `npx midscene-test model verify` (this contacts the model), then:
+
+```sh
+PORTAL_VISUAL_MODEL_ENABLED=1 \
+PORTAL_E2E_URL=http://127.0.0.1:5173 \
+  npm test
+```
+
+`PORTAL_VISUAL_MODEL_ENABLED=1` is required before browser/model setup. The target must be a loopback origin and
+serve healthy APIs, the built/Vite frontend and branding; `/api/version` must report the persisted dev marker.
+The browser blocks external-origin requests and non-GET/HEAD requests, so even an unexpected AI action cannot
+submit this form or send mail. Blocked requests and browser errors fail the run. The runner does not start, stop,
+seed or reset a stack. A loopback URL is not proof that its database is synthetic; verify the data yourself.
+
+#### Dedicated Docker runner (preferred isolation)
+
+The [runner Dockerfile](../../testing/visual/Dockerfile) installs the optional packages and matching Chromium
+inside its own image, and runs the model-free checks during the build. Its allowlisted build context excludes
+host `node_modules`, model credentials, reports and other repository files. It does not change the portal image,
+the standard frontend dependencies or the normal dev stack.
+
+Start the synthetic dev stack as described above. In a **host terminal**, from the repository root, define a
+helper using the same project and environment file as your running stack:
+
+```sh
+visual_compose() {
+  docker compose --env-file secrets/dev.env -p utsu-portal-dev \
+    -f docker-compose.yml -f docker-compose-dev.yml \
+    -f testing/docker-compose-visual-runner.yml "$@"
+}
+
+visual_compose build visual-runner
+visual_compose run --rm --no-deps visual-runner npm run check
+```
+
+The [Compose override](../../testing/docker-compose-visual-runner.yml) adds an opt-in `visual-runner` service.
+It shares **only the network namespace** of the already-running `web` container, so the browser reaches Vite at
+`http://127.0.0.1:5173` without relaxing the loopback-only guard or using host networking. Vite proxies the real
+portal APIs. The host's `PORTAL_WEB_PORT` can differ; the internal Vite port remains 5173. Use the same Compose
+project as `web` (for a generated stack, change the helper's `-p`). `--no-deps` avoids starting or restarting the
+application stack. This runner requires the dev Vite service, not a production deployment.
+
+After approving the model endpoint and confirming synthetic data, export the model settings described above and:
+
+```sh
+PORTAL_VISUAL_MODEL_ENABLED=1 visual_compose run --rm --no-deps visual-runner
+```
+
+Only the listed model settings and opt-in flag are passed to the runner; portal/database secrets are not passed
+or mounted. Model settings are supplied at runtime, not baked into image layers. If using a local model, its
+endpoint must be reachable from the `web` network namespace: host loopback is not container loopback. Do not
+publish Compose configuration or container inspection output containing model API keys.
+
+The image runs as the non-root `node` user. Compose drops Linux capabilities, prevents privilege escalation,
+makes the root filesystem read-only, uses a private temporary filesystem and shared-memory allocation, and limits
+memory, CPU and process count. It mounts only a dedicated named results volume: no host source directories,
+credentials, browser profiles or Docker socket. The browser's read-only request policy remains in force.
+The shared network can still reach other dev services and the approved model endpoint; this is **not** an egress
+firewall. A container reduces host exposure but does not repair the dependency advisories or provide VM-level
+isolation. Use a disposable VM as well if stronger isolation is required.
+
+Reports persist in the project's `visual-run-results` volume after `--rm`. Export them without mounting a host
+directory into the runner:
+
+```sh
+visual_compose run --rm --no-deps -T --entrypoint tar visual-runner \
+  -C /runner/midscene_run -cf - . > testing/visual/midscene-results.tar
+```
+
+The archive contains the HTML reports, result summaries and checkpoint PNGs. It is ignored by Git. Preserve each
+archive before rerunning if you need its screenshots; checkpoint filenames are reused. Normal container removal
+does not delete the volume. `down -v` on this Compose project permanently deletes it and the other project data.
+The runner is a one-shot test process, not a daemon or public web service.
+
+#### Results and extending the flow
+
+The framework prints the HTML report and result paths under `testing/visual/midscene_run/`; the report includes a
+step/screenshot timeline, and results include machine-readable summaries. Deterministic `portal.checkpoint` nodes
+also save `01-home.png`, `02-sign-in.png`, and `03-registration.png` under `midscene_run/screenshots/`.
+These directories are ignored by Git. Checkpoint names overwrite on subsequent runs; archive a run before
+repeating it. Steps have a 60-second default timeout, AI actions have an eight-cycle planning limit, and the first
+failure stops further case scheduling. Browser and Agent cleanup is registered with the framework.
+
+Extend the YAML with focused user intents and explicit outcome assertions. For an actual signup flow, create a
+separate write-enabled test with unique synthetic users, deterministic mail-sink OTP retrieval, an API assertion
+on account state and explicit cleanup. Do not weaken this read-only sanity check or put OTPs, tokens or real
+personal data in screenshots/reports. No model-backed result is claimed until it has been run with an approved
+provider; local configuration/YAML checks alone do not verify visual reasoning.
 
 ## What starts automatically
 

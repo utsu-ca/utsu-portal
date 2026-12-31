@@ -233,7 +233,7 @@ describe("signed out", () => {
     await waitFor(() => expect(screen.getByRole("contentinfo")).toHaveTextContent(/© \d{4} .* · v0\.1\.0 \(3d1f3c5\)$/));
   });
 
-  it("turns red and renames the service while the local development admin exists on the server", async () => {
+  it("marks the configured service name while the local development admin exists on the server", async () => {
     const before = theme.name;
     api.mockImplementation(async path => {
       if (path === "/content") return { pages: {} };
@@ -243,9 +243,10 @@ describe("signed out", () => {
     try {
       render(App);
       await waitFor(() => expect(document.documentElement.dataset.env).toBe("dev-local"));
-      expect(await screen.findAllByText("ACTIVE DEV LOCAL, DO NOT USE")).not.toHaveLength(0);
+      expect(theme.name).toBe(`${before}-dev`);
       applyTheme({ name: "Rebranded" });
-      expect(theme.name).toBe("ACTIVE DEV LOCAL, DO NOT USE");
+      expect(theme.name).toBe("Rebranded-dev");
+      await waitFor(() => expect(screen.getByRole("contentinfo")).toHaveTextContent("Rebranded-dev (local development)"));
     } finally {
       theme.devLocal = false;
       theme.name = before;

@@ -228,7 +228,7 @@ def test_dev_admin_is_seeded_locally_and_flags_the_server(caplog):
     assert "DEV MAIL to " + DEV_ADMIN_EMAIL in caplog.text
 
 
-@pytest.mark.parametrize("kw", [{"sso_issuer": "https://portal.utsu.ca"}, {"dbstore": "firestore"}])
+@pytest.mark.parametrize("kw", [{"sso_issuer": "https://portal.utsu.ca"}, {"store": "firestore"}])
 def test_dev_admin_refused_outside_local_development(kw):
     with pytest.raises(RuntimeError, match="PORTAL_DEV_ADMIN"):
         create_app(Settings(secret="s" * 40, dev_admin=True, **kw), MemoryStore(), OutboxMailer())

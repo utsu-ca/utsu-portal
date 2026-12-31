@@ -239,14 +239,20 @@ def test_sap_application_access_and_encryption():
     form = c.get("/api/forms/student_aid_bursary/static").json()
     data = {"terms": ["Fall 2026"], "enrolment": "Full-time", "monthly_income": 500,
             "monthly_expenses": 1500, "amount_requested": 1000, "hardship": "private " * 10,
-            "contact_email": "ada@example.ca", "consent": True}
+            "contact_email": "ada@example.ca", "consent": True,
+            "bursary_type": "Academic Pursuits Bursary"}
     body = {"version": form["version"], "hash": form["hash"], "data": data}
     assert c.put("/api/forms/student_aid_bursary/submission", json=body, headers=user).status_code == 403  # not a member
     import_ada_roster(c, admin)
     response = c.put("/api/forms/student_aid_bursary/submission", json=body, headers=user)
     assert response.status_code == 200, response.text
     uid = c.get("/api/me", headers=user).json()["user"]["uuid"]
-    assert c.post(f"/api/admin/sap/applications/{uid}/enqueue", headers=admin).status_code == 503
+    review = c.post(f"/api/admin/sap/applications/{uid}/enqueue", headers=admin)
+    assert review.status_code == 200, review.text
+    report = c.get("/api/admin/sap/review-report", headers=admin).json()["items"]
+    assert len(report) == 1 and report[0]["stage"] == "ready" and report[0]["reviews"] == []
+    assert c.post(f"/api/admin/sap/applications/{uid}/decision",
+                  json={"approved": True, "amount": 500}, headers=admin).status_code == 409
     stored = inner.get("submissions", f"student_aid_bursary:{uid}")
     assert stored["data"].startswith(PREFIX)
     assert "private" not in stored["data"] and "ada@example.ca" not in stored["data"]
@@ -573,6 +579,15 @@ def test_review_queue_claims_decision_and_submission_lock():
     assert sorted(response.status_code for response in responses) == [200, 409]
     claimed = next(response for response in responses if response.status_code == 200)
     assert claimed.status_code == 200 and claimed.json()["hardship"] == prepared["text"]
+    reviewer_uid = c.get("/api/me", headers=reviewers[0]).json()["user"]["uuid"]
+    assert c.put("/api/admin/roles", json={"username": "reviewone", "roles": ["forms_editor"]},
+                 headers=admin).status_code == 200
+    assert c.get(f"/api/sap/review/{review_id}", headers=reviewers[0]).status_code == 403
+    report_item = c.get("/api/admin/sap/review-report", headers=admin).json()["items"][0]
+    assert report_item["stage"] == "in_review"
+    assert any(entry["reviewer"] == reviewer_uid and "level" not in entry for entry in report_item["reviews"])
+    assert c.put("/api/admin/roles", json={"username": "reviewone", "roles": ["sap_reviewer"]},
+                 headers=admin).status_code == 200
     assert c.get("/api/sap/queue", headers=reviewers[0]).json()["items"] == []
     assert len(c.get("/api/sap/queue", headers=reviewers[1]).json()["items"]) == 1
     assert c.get(f"/api/sap/review/{review_id}", headers=reviewers[0]).json()["hardship"] == prepared["text"]

@@ -1,16 +1,19 @@
 """Student aid application and historical-decision endpoints."""
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import date, datetime, time, timezone
 
-from fastapi import APIRouter, HTTPException, Query
-from pydantic import BaseModel, Field
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from pydantic import BaseModel, Field, ValidationError
 
 from core.contracts import PluginServices
 from core.pagination import PageOrder, paginate_page
 from core.access.permissions import PERM_SAP_APPLICATIONS
 from core.security import clean_text
 from core.services.exports import csv_response
+from .historical_import import HistoricalImportError, parse_historical_csv
 from .review import application_view
 from .terms import normalized_terms
 
@@ -18,6 +21,18 @@ class HistoricalRating(BaseModel):
     reviewer: str = Field(min_length=1, max_length=100)
     level: float = Field(ge=0, le=5, allow_inf_nan=False)
     notes: str = Field(default="", max_length=1000)
+
+
+class HistoricalPreviewIn(BaseModel):
+    csv: str = Field(min_length=1, max_length=1_000_000)
+
+
+class HistoricalCommitIn(HistoricalPreviewIn):
+    line: int = Field(ge=2)
+    digest: str = Field(pattern=r"^[0-9a-f]{64}$")
+    candidate_uuid: str = Field(min_length=1, max_length=100)
+    revision: int = Field(ge=0)
+    confirm: bool
 
 
 class HistoricalDecision(BaseModel):
@@ -51,7 +66,7 @@ class StudentAidSubmissionPolicy:
             previous_apps = [*previous_apps, {
                 k: value for k, value in previous.items() if k not in ("sap_previous", "_rev")
             }]
-        if previous and not new_application:
+        if previous and not new_application and not previous.get("history_only"):
             if previous["status"] in ("accepted", "rejected"):
                 raise HTTPException(409, "submission is final")
             if previous.get("sap_review"):
@@ -63,6 +78,8 @@ class StudentAidSubmissionPolicy:
         return candidate
 
     def validate_status_change(self, current: dict) -> None:
+        if current.get("history_only"):
+            raise HTTPException(404, "no such submission")
         if current.get("sap_review"):
             raise HTTPException(409, "use the student aid decision workflow for this submission")
 
@@ -71,6 +88,157 @@ def applications_router(services: PluginServices) -> APIRouter:
     router = APIRouter(prefix="/api")
     forms = services.forms
     admin = services.auth.require_permission(PERM_SAP_APPLICATIONS)
+
+    async def preview_input(request: Request) -> HistoricalPreviewIn:
+        try:
+            return HistoricalPreviewIn.model_validate(await request.json())
+        except (json.JSONDecodeError, UnicodeDecodeError, ValidationError) as exc:
+            raise HTTPException(422, "invalid historical preview request") from exc
+
+    async def commit_input(request: Request) -> HistoricalCommitIn:
+        try:
+            return HistoricalCommitIn.model_validate(await request.json())
+        except (json.JSONDecodeError, UnicodeDecodeError, ValidationError) as exc:
+            raise HTTPException(422, "invalid historical commit request") from exc
+
+    def candidate_for(row, actor):
+        errors = list(row["errors"])
+        contacts = []
+        if not errors:
+            for field in ("email", "student_number"):
+                if row[field]:
+                    contact = services.identity.find_contact(**{field: row[field]})
+                    if contact is None:
+                        errors.append("identity could not be matched")
+                        break
+                    contacts.append(contact)
+            if not errors and len({contact.uuid for contact in contacts}) != 1:
+                errors.append("identity fields match different accounts")
+            elif not errors and contacts[0].uuid == actor["uuid"]:
+                errors.append("cannot import your own student aid decision")
+        return (contacts[0] if contacts and not errors else None), errors
+
+    def source_key(source: str) -> str:
+        return hashlib.sha256(clean_text(source, 200).casefold().encode("utf-8")).hexdigest()
+
+    def claim_source(source: str, uid: str, kind: str, digest: str | None = None) -> None:
+        if not forms.supports_atomic_create():
+            raise HTTPException(503, "historical import requires atomic document creation")
+        key = source_key(source)
+        expected = {"uid": uid, "kind": kind, "digest": digest}
+        existing = services.store.get("sap_history_sources", key)
+        if existing is None:
+            for submission in forms.submissions("student_aid_bursary"):
+                previous = submission.get("sap_previous", [])
+                if not isinstance(previous, list):
+                    raise HTTPException(409, "historical applications require administrator review")
+                for item in previous:
+                    if not isinstance(item, dict) or not isinstance(item.get("legacy", {}), dict):
+                        raise HTTPException(409, "historical applications require administrator review")
+                    old_source = item.get("legacy", {}).get("source")
+                    if old_source is not None and not isinstance(old_source, str):
+                        raise HTTPException(409, "historical applications require administrator review")
+                    if isinstance(old_source, str) and source_key(old_source) == key:
+                        raise HTTPException(409, "source reference already imported")
+            services.store.create("sap_history_sources", key, {"id": key, "record": expected})
+            existing = services.store.get("sap_history_sources", key)
+        if not existing or existing.get("record") != expected:
+            raise HTTPException(409, "source reference is reserved for another import")
+
+    @router.post("/admin/sap/history/preview")
+    def preview_history(body: HistoricalPreviewIn = Depends(preview_input), actor: dict = admin):
+        today = datetime.fromtimestamp(services.now(), timezone.utc).date()
+        try:
+            rows = parse_historical_csv(body.csv, today)
+        except HistoricalImportError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        items = []
+        for row in rows:
+            candidate, errors = candidate_for(row, actor)
+            current = forms.stored_submission("student_aid_bursary", candidate.uuid) if candidate else None
+            items.append({
+                "line": row["line"], "source": row["source"], "terms": row["terms"],
+                "decision": row["decision"], "amount_cents": row["amount_cents"],
+                "decided_on": row["decided_on"], "candidate_uuid": candidate.uuid if candidate else None,
+                "candidate_email": candidate.email if candidate else None,
+                "candidate_status": candidate.status if candidate else None,
+                "revision": (current or {}).get("_rev", 0), "digest": row["digest"],
+                "historical_payment": bool(row["payment"]), "errors": errors,
+            })
+        services.audit.record(actor["uuid"], "sap.history_previewed", "sap:history", None, None,
+                              {"count": len(items), "invalid": sum(bool(item["errors"]) for item in items)})
+        return {"items": items, "import_available": forms.supports_atomic_create()}
+
+    @router.post("/admin/sap/history/commit")
+    def commit_history(body: HistoricalCommitIn = Depends(commit_input), actor: dict = admin):
+        if not body.confirm:
+            raise HTTPException(422, "explicit account confirmation is required")
+        today = datetime.fromtimestamp(services.now(), timezone.utc).date()
+        try:
+            rows = parse_historical_csv(body.csv, today)
+        except HistoricalImportError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        row = next((item for item in rows if item["line"] == body.line), None)
+        if not row or row["digest"] != body.digest:
+            raise HTTPException(409, "source row changed; preview again")
+        candidate, errors = candidate_for(row, actor)
+        if errors or not candidate or candidate.uuid != body.candidate_uuid:
+            raise HTTPException(409, "identity or source row requires review")
+        uid = candidate.uuid
+        requested = normalized_terms({"terms": row["terms"]})
+        at = int(datetime.combine(date.fromisoformat(row["decided_on"]), time.min, tzinfo=timezone.utc).timestamp())
+        now = services.now()
+        approved = row["decision"] == "approved"
+        status = "accepted" if approved else "rejected"
+        snapshot = {
+            "version": None, "status": status, "updated_at": at, "data": {"terms": row["terms"]},
+            "history": [{"at": at, "status": status, "note": ""}],
+            "sap_review": {"decision": {"approved": approved, "amount": row["amount_cents"] / 100,
+                                         "amount_cents": row["amount_cents"], "at": at},
+                           "reviews": []},
+            "legacy": {"source": row["source"], "row_digest": row["digest"], "answers": row["answers"],
+                       "imported_by": actor["uuid"], "imported_at": now},
+        }
+        if row["payment"]:
+            snapshot["past_payment"] = {**row["payment"], "recorded_by": actor["uuid"], "recorded_at": now}
+        state = {"already": False}
+
+        def save(current):
+            previous = (current or {}).get("sap_previous", [])
+            if not isinstance(previous, list) or any(not isinstance(item, dict) for item in previous):
+                raise HTTPException(409, "historical applications require administrator review")
+            for item in previous:
+                legacy = item.get("legacy", {})
+                if not isinstance(legacy, dict) or not isinstance(legacy.get("source", ""), str):
+                    raise HTTPException(409, "historical applications require administrator review")
+                if source_key(legacy.get("source", "")) == source_key(row["source"]):
+                    if legacy.get("row_digest") == row["digest"]:
+                        state["already"] = True
+                        return None
+                    raise HTTPException(409, "source reference already imported")
+            if (current or {}).get("_rev", 0) != body.revision:
+                raise HTTPException(409, "application changed; preview again")
+            existing_apps = [*previous]
+            if current and not current.get("history_only"):
+                existing_apps.append(current)
+            try:
+                overlaps = any(requested & normalized_terms(item.get("data")) for item in existing_apps)
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from exc
+            if overlaps:
+                raise HTTPException(409, "historical terms overlap an existing application")
+            base = current or {"id": f"student_aid_bursary:{uid}", "form_id": "student_aid_bursary",
+                               "uuid": uid, "history_only": True, "history": []}
+            return {**base, "sap_previous": [*previous, snapshot]}
+
+        current = forms.stored_submission("student_aid_bursary", uid)
+        save(current)
+        claim_source(row["source"], uid, "bulk", row["digest"])
+        result = forms.update_submission("student_aid_bursary", uid, save)
+        if not state["already"]:
+            services.audit.record(actor["uuid"], "sap.history_imported", f"user:{uid}", None, None,
+                                  {"revision": result["_rev"], "historical_payment": bool(row["payment"])})
+        return {"status": "already_imported" if state["already"] else "imported", "revision": result["_rev"]}
 
     @router.get("/admin/sap/applications")
     def applications(
@@ -121,14 +289,14 @@ def applications_router(services: PluginServices) -> APIRouter:
 
     @router.get("/me/sap/history")
     def my_history(account: dict = services.auth.require_verified()):
-        submission = forms.submission("student_aid_bursary", account["uuid"])
+        submission = forms.stored_submission("student_aid_bursary", account["uuid"])
         return [{k: item[k] for k in ("version", "status", "updated_at", "data", "history")}
                 | {"decision": {k: item["sap_review"]["decision"][k] for k in ("approved", "amount", "at")}}
                 for item in (submission or {}).get("sap_previous", [])]
 
     @router.get("/admin/sap/applications/{uid}/history")
     def application_history(uid: str, _: dict = admin):
-        submission = forms.submission("student_aid_bursary", uid)
+        submission = forms.stored_submission("student_aid_bursary", uid)
         if not submission:
             raise HTTPException(404, "application not found")
         return submission.get("sap_previous", [])
@@ -184,13 +352,16 @@ def applications_router(services: PluginServices) -> APIRouter:
                 if legacy.get("source", "").casefold() == source.casefold():
                     raise HTTPException(409, "source reference already imported for this account")
             try:
-                overlaps = any(requested & normalized_terms(item.get("data")) for item in [*previous, current])
+                active = [] if current.get("history_only") else [current]
+                overlaps = any(requested & normalized_terms(item.get("data")) for item in [*previous, *active])
             except ValueError as exc:
                 raise HTTPException(409, str(exc)) from exc
             if overlaps:
                 raise HTTPException(409, "historical terms overlap an existing application")
             return {**current, "sap_previous": [*previous, snapshot]}
 
+        save(forms.stored_submission("student_aid_bursary", uid))
+        claim_source(source, uid, "manual")
         result = forms.update_submission("student_aid_bursary", uid, save)
         services.audit.record(actor["uuid"], "sap.history_imported", f"user:{uid}", None, None,
                               {"source": source, "terms": terms, "revision": result["_rev"]})

@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 dependencies = ["fastapi>=0.110", "pydantic>=2", "uvicorn", "pyyaml", "cryptography>=50", "segno>=1.6.6", "redis>=5", "google-re2>=1.1", "pyjwt>=2.10.1", "tzdata"]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx", "fakeredis", "sqlalchemy>=2", "email-validator>=2", "eth-account>=0.13", "setuptools>=68", "wheel", "packaging"]
+dev = ["pytest", "pytest-cov", "httpx", "httpx2", "fakeredis", "sqlalchemy>=2", "email-validator>=2", "eth-account>=0.13", "setuptools>=68", "wheel", "packaging"]
 portal = []  # retained for existing deployment configurations
 container-dev = [
     "httpx",
@@ -49,6 +49,14 @@ core = ["schema/*.sql", "static/*", "static/assets/*", "plugin_manifests/*.json"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "--cov=src --cov-report=term-missing --cov-report=xml --cov-report=html --cov-branch"
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+skip_covered = true
 
 [tool.pyright]
 extraPaths = ["src"]

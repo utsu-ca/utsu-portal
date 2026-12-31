@@ -207,13 +207,13 @@ dbstore.put('clubs', 'retained', {'id': 'retained', 'registered_years': [2025]})
 dbstore.put('receipts', 'receipt', {
     'id': 'receipt', 'club_id': 'retained', 'data_url': crypter.enc('data:application/pdf;base64,YQ==')
 })
-app = create_app(Settings(secret=secret, enabled_plugins=(), api_only=True, seed_forms=False), dbstore=dbstore)
+app = create_app(Settings(secret=secret, enabled_plugins=(), api_only=True, seed_forms=False), store=dbstore)
 ctx = app.state.ctx
-assert ctx.dbstore.get('financial_profiles', 'account')['account_number'] == '123456789'
+assert ctx.store.get('financial_profiles', 'account')['account_number'] == '123456789'
 assert ctx.upload_quotas.usage('club:retained')['used_bytes'] == 1
 before = sum(entry['action'] == 'financial.access' and entry['target'] == 'receipts:missing'
              for entry in ctx.audit.entries())
-ctx.dbstore.get('receipts', 'missing')
+ctx.store.get('receipts', 'missing')
 after = sum(entry['action'] == 'financial.access' and entry['target'] == 'receipts:missing'
             for entry in ctx.audit.entries())
 assert after == before + 1

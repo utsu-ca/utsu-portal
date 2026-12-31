@@ -4,16 +4,18 @@ The unified UTSU web application uses `core` and separately packaged program mod
 [README](../README.md) for setup, current functionality and known limitations, and
 [Applicant Portal](Applicant-Portal.md) for portal architecture.
 
-**Migration is not complete.** Other pages in this wiki document historical batch processing;
-they are not production operating instructions.
+**Migration is not complete.** The current program guides below describe the live portal; the archived pages
+describe retired batch processing, earlier deployments, or proposals and are not production operating instructions.
 
-Historical references:
+Current program guides:
 
-- [Senate and Seating](Senate-and-Seating.md)
+- [AGM registration and attendance](AGM.md)
+- [Senate applications and seating](Senate.md)
 - [Student Aid Bursary Program](Student-Aid-Bursary-Program.md)
-- [AGM RSVPs](AGM-RSVPs.md)
-- [Identity and Verification](Identity-and-Verification.md)
-- [Full Exports and Integrity](Full-Exports-and-Integrity.md)
+- [Discussions and Voting](Discussions-and-Voting.md)
+- [Fee opt-outs and refunds](Fee-Opt-Outs.md)
+
+Historical references are collected in the [archived documentation index](archive/README.md).
 
 The [design documents](../docs/design/00-overview.md) describe the proposed migration and outstanding work.
 The synthetic data generators remain in `testing/` for testing; their CSVs are not portal import files.

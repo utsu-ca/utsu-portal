@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { applyTheme, copyrightLine, theme } from "./theme.svelte.js";
+import { applyTheme, copyrightLine, markDevLocal, theme } from "./theme.svelte.js";
 
 beforeEach(() => {
   document.documentElement.removeAttribute("style");
+  delete document.documentElement.dataset.env;
   document.head.innerHTML = "";
+  theme.devLocal = false;
+  theme.name = "UTSU Digital Service";
+  theme.logoUrl = "";
 });
 const css = name => document.documentElement.style.getPropertyValue(name);
 
@@ -29,6 +33,19 @@ describe("theme", () => {
     applyTheme({ colors: { user: { accent: "#112233" } } });
     applyTheme({ colors: {} });
     expect(css("--user-accent")).toBe("");
+  });
+
+  it("preserves branding and marks the name regardless of theme and server load order", () => {
+    applyTheme({ name: "Example Union", logo: "mark.svg" });
+    markDevLocal();
+    markDevLocal();
+    expect(theme.name).toBe("Example Union-dev");
+    expect(theme.logoUrl).toBe("/branding/mark.svg");
+    expect(document.documentElement.dataset.env).toBe("dev-local");
+
+    applyTheme({ name: "Another Union", logo: "other.svg" });
+    expect(theme.name).toBe("Another Union-dev");
+    expect(theme.logoUrl).toBe("/branding/other.svg");
   });
 });
 

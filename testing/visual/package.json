@@ -1,0 +1,15 @@
+{
+  "name": "utsu-portal-visual-sanity",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "midscene-test",
+    "check": "node --test",
+    "nodes": "midscene-test nodes"
+  },
+  "devDependencies": {
+    "@midscene/test": "1.21.2",
+    "@midscene/web": "1.21.2",
+    "playwright": "1.66.1"
+  }
+}

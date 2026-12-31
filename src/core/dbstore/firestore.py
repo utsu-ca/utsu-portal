@@ -9,6 +9,9 @@ from . import Doc, REV, Store
 class FirestoreStore(Store):
     """Firestore adapter (requires `google-cloud-firestore`, imported lazily)."""
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is FirestoreStore
+
     def __init__(self, client=None) -> None:
         if client is None:
             from google.cloud import firestore  # type: ignore

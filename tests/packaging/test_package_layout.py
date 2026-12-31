@@ -60,7 +60,7 @@ def test_internal_imports_use_grouped_paths():
             module = ".".join(relative.parts)
             if root == "src" and module in legacy:
                 continue
-            package = ".".join(relative.parts[:-1])
+            package = ".".join(relative.parts[:-1]) or (root if root != "src" else "")
             for node in ast.walk(ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))):
                 if isinstance(node, ast.Import):
                     imports = [alias.name for alias in node.names]
@@ -211,7 +211,7 @@ from core import create_app
 from core.settings import Settings
 app = create_app(Settings(secret='s' * 32, enabled_plugins=(), api_only=sys.argv[4] == '1',
                           static_dir=sys.argv[2], branding_dir=sys.argv[3]))
-assert not app.state.ctx.dbstore.list('form_versions')
+assert not app.state.ctx.store.list('form_versions')
 if sys.argv[4] == '0':
     from fastapi.testclient import TestClient
     client = TestClient(app)

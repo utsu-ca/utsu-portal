@@ -1,0 +1,19 @@
+beforeEach:
+  - portal.open: {}
+
+cases:
+  - name: Optional visual sanity - public registration journey
+    steps:
+      - assert: The home page shows a student union name ending in -dev and identifies local development.
+      - portal.checkpoint:
+          name: 01-home
+      - act: Click "Sign in or create an account". Do not enter any data or request an email code.
+      - waitFor: The email-code sign-in form is visible and its configuration has finished loading.
+      - assert: The sign-in page has a primary email field and an "Email me a code" button.
+      - portal.checkpoint:
+          name: 02-sign-in
+      - act: Click "Create an account". Do not fill out or submit the registration form.
+      - waitFor: The registration form has finished loading and the Register button is enabled.
+      - assert: The registration form includes email, legal name and student number fields.
+      - portal.checkpoint:
+          name: 03-registration

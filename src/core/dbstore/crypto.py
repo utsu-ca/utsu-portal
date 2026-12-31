@@ -50,6 +50,9 @@ class EncryptingStore(Store):
     def __init__(self, inner: Store, crypter: Crypter) -> None:
         self.inner, self.c = inner, crypter
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is EncryptingStore and self.inner.supports_atomic_create()
+
     def _out(self, col: str, doc: Doc | None) -> Doc | None:
         if doc:
             for f in sensitive(col):

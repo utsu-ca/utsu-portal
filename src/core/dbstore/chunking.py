@@ -13,6 +13,9 @@ class ChunkingStore(Store):
     def __init__(self, inner: Store, max_value: int = 400_000) -> None:
         self.inner, self.max = inner, max_value
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is ChunkingStore and self.inner.supports_atomic_create()
+
     def _pack(self, col: str, id: str, doc: Doc) -> Doc:
         out, nonce = dict(doc), secrets.token_hex(4)  # unique chunk names per write: a losing writer can never clobber the winner's chunks
         for k, v in doc.items():

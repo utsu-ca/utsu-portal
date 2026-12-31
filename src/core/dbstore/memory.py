@@ -35,6 +35,9 @@ class MemoryStore(Store):
             self.put(col, id, doc)
             return True
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is MemoryStore
+
     def replace(self, col, id, doc, expected_rev):
         with self._lock:
             cur = self._d.get(col, {}).get(id)

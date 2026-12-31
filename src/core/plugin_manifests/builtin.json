@@ -155,7 +155,7 @@
         "agm_media": ["face", "id_card"]
       },
       "settings": ["agm_grant_ttl", "zoom_sso_url", "zoom_url"],
-      "services": ["agm_review", "agm_sso", "audit", "auth", "forms", "identity", "now", "settings", "store"],
+      "services": ["agm_review", "agm_sso", "audit", "auth", "forms", "identity", "now", "settings", "dbstore"],
       "collections": ["agm_attendance", "agm_checks", "agm_grants", "agm_media"],
       "provides": ["agm_verification"],
       "roles": {
@@ -212,7 +212,7 @@
       "interface": "plugin",
       "dependencies": ["forms"],
       "form_ids": ["senate_application"],
-      "services": ["auth", "identity", "forms", "store", "audit", "now"],
+      "services": ["auth", "identity", "forms", "dbstore", "audit", "now"],
       "collections": ["senate_config", "senate_published"],
       "roles": {
         "senate_admin": "view Senate applications"
@@ -239,22 +239,28 @@
       "form_ids": ["student_aid_bursary"],
       "settings": ["sap_review_enabled"],
       "financial_access": {
-        "collections": ["sap_banking"],
+        "collections": ["sap_banking", "sap_history_sources", "sap_payout_batches", "sap_payout_reservations"],
         "submission_forms": ["student_aid_bursary"]
       },
       "protection": {
         "submissions": ["sap_review", "sap_review_hardship", "sap_previous"],
-        "sap_banking": ["institution_number", "transit_number", "account_number", "pending", "void_cheque"]
+        "sap_banking": ["institution_number", "transit_number", "account_number", "pending", "void_cheque"],
+        "sap_history_sources": ["record"],
+        "sap_payout_batches": ["record"],
+        "sap_payout_reservations": ["record"]
       },
       "json_protection": {
         "submissions": ["sap_review", "sap_previous"],
-        "sap_banking": ["pending", "void_cheque"]
+        "sap_banking": ["pending", "void_cheque"],
+        "sap_history_sources": ["record"],
+        "sap_payout_batches": ["record"],
+        "sap_payout_reservations": ["record"]
       },
       "services": [
         "audit", "auth", "file_authorizers", "forms", "identity", "migrations",
-        "now", "sap_banking", "settings", "store"
+        "now", "sap_banking", "settings", "dbstore"
       ],
-      "collections": ["sap_config"],
+      "collections": ["sap_config", "sap_history_sources", "sap_payout_batches", "sap_payout_reservations"],
       "roles": {
         "sap_admin": "view student aid applications",
         "sap_finance": "student aid banking: flag details that fail validation, review void cheques",
@@ -292,7 +298,7 @@
       ],
       "services": [
         "audit", "auth", "club_invitation_link", "club_receipts", "email",
-        "files", "identity", "now", "quotas", "settings", "store"
+        "files", "identity", "now", "quotas", "settings", "dbstore"
       ],
       "collections": ["clubs", "receipts", "transactions", "club_members", "club_requests"],
       "provides": ["club_directory"],
@@ -366,7 +372,7 @@
       "interface": "plugin",
       "default_enabled": false,
       "dependencies": ["messaging"],
-      "services": ["audit", "auth", "messaging", "now", "store"],
+      "services": ["audit", "auth", "messaging", "now", "dbstore"],
       "collections": ["discussion_boards", "discussion_topics", "discussion_pagination_migrations"],
       "provides": ["discussion"],
       "roles": {
@@ -392,7 +398,7 @@
       "interface": "plugin",
       "default_enabled": false,
       "dependencies": ["discussion"],
-      "services": ["anchor", "audit", "auth", "integrity", "now", "provided", "store"],
+      "services": ["anchor", "audit", "auth", "integrity", "now", "provided", "dbstore"],
       "collections": ["ballot_receipts", "ballot_votes", "ballots"],
       "unlinkable": ["ballot_votes"],
       "provides": ["voting"],
@@ -424,7 +430,7 @@
       "interface": "plugin",
       "default_enabled": false,
       "dependencies": ["clubs", "discussion", "voting"],
-      "services": ["audit", "auth", "now", "provided", "store"],
+      "services": ["audit", "auth", "now", "provided", "dbstore"],
       "collections": ["club_ballots", "club_settings"],
       "order": 150
     }

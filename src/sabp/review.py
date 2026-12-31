@@ -151,7 +151,7 @@ class ReviewModule:
 
         def require_review_enabled() -> None:
             if not services.settings["sap_review_enabled"]:
-                raise HTTPException(503, "experimental student aid review workflow is disabled")
+                raise HTTPException(503, "student aid review workflow is disabled")
 
         def ensure_emergency_priority() -> None:
             migration_id = "sap_review_emergency_priority_v1"

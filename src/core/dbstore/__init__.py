@@ -87,6 +87,10 @@ class Store(ABC):
         self.put(col, id, doc)
         return True
 
+    def supports_atomic_create(self) -> bool:
+        """Whether create is guaranteed atomic for this concrete store and its wrappers."""
+        return False
+
 
     @abstractmethod
     def replace(self, col: str, id: str, doc: Doc, expected_rev: int) -> bool:
@@ -220,6 +224,9 @@ class AuditedStore(Store):
     def create(self, col, id, doc):
         self._note("write", col, id)
         return self.inner.create(col, id, doc)
+
+    def supports_atomic_create(self) -> bool:
+        return type(self) is AuditedStore and self.inner.supports_atomic_create()
 
     def replace(self, col, id, doc, expected_rev):
         self._note("write", col, id)

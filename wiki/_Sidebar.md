@@ -3,24 +3,21 @@
 **Current web application**
 - [Setup and current functionality](../README.md)
 - [Applicant Portal](Applicant-Portal)
+- [AGM registration and attendance](AGM)
+- [Senate applications and seating](Senate)
+- [Student Aid Bursary Program (SABP)](Student-Aid-Bursary-Program)
 - [Discussions and Voting](Discussions-and-Voting)
 - [Fee opt-outs and refunds](Fee-Opt-Outs)
 
-**Historical batch reference (commands removed)**
-- [Getting Started](Getting-Started)
-- [Operations Runbook](Operations-Runbook)
-- [Input and Output Files](Input-and-Output-Files)
-- [Senate and Seating](Senate-and-Seating)
-- [Student Aid Bursary Program](Student-Aid-Bursary-Program)
-- [AGM RSVPs](AGM-RSVPs)
-- [Emailing](Emailing)
+**Historical references (retired batch commands and superseded designs)**
+- [Archived documentation](archive/README)
 
 **Historical concepts**
-- [Identity and Verification](Identity-and-Verification)
-- [Full Exports and Integrity](Full-Exports-and-Integrity)
-- [Data Model](Data-Model)
+- [Identity and Verification](archive/Identity-and-Verification)
+- [Full Exports and Integrity](archive/Full-Exports-and-Integrity)
+- [Data Model](archive/Data-Model)
 
 **Historical development**
-- [Architecture](Architecture)
-- [Testing and Development](Testing-and-Development)
-- [Code Review](Code-Review)
+- [Architecture](archive/Architecture)
+- [Testing and Development](archive/Testing-and-Development)
+- [Code Review](archive/Code-Review)

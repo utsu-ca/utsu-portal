@@ -10,7 +10,7 @@ from dataclasses import replace
 from types import MappingProxyType
 from typing import Any, Callable, cast
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.params import Depends as AuthDependency
 
 from .. import security
@@ -52,7 +52,7 @@ from ..contracts import (
     ThreadType,
 )
 from ..pagination import PageOrder
-from ..access.permissions import PERM_AGM_ID_REVIEW, PERM_AGM_REGISTRATIONS
+from ..access.permissions import PERM_AGM_ID_REVIEW, PERM_AGM_REGISTRATIONS, PERM_SAP_FINANCE
 from ..settings import plugin_settings_for
 from ..dbstore import Doc, Store, unlinked_access
 
@@ -351,6 +351,12 @@ class _SapBankingRoutesAdapter:
         from ..services.banking import banking_router
 
         return banking_router(self._ctx, policy=policy)
+
+    def payout_profile(self, uid: str, actor: Mapping[str, Any]) -> tuple[str, int]:
+        if not self._ctx.has_permission(actor, PERM_SAP_FINANCE):
+            raise HTTPException(403, "student aid finance permission required")
+        bank = self._ctx.store.get("financial_profiles", uid)
+        return ((bank or {}).get("status", "not_submitted"), (bank or {}).get("_rev", 0))
 
 
 class _ClubReceiptsAdapter:

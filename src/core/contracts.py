@@ -277,6 +277,8 @@ class EmailMessage:
 
 class FormsService(Protocol):
     def submission(self, form_id: str, uid: str) -> dict[str, Any] | None: ...
+    def stored_submission(self, form_id: str, uid: str) -> dict[str, Any] | None: ...
+    def supports_atomic_create(self) -> bool: ...
     def submissions(self, form_id: str, **filters: Any) -> list[dict[str, Any]]: ...
     def page_submissions(self, form_id: str, *, order_by: tuple[PageOrder, ...],
                          after: tuple[Any, ...] | None, limit: int,
@@ -303,6 +305,7 @@ class SapBankingRoutesService(Protocol):
     """Build SAP banking routes while core retains all financial and identity data access."""
 
     def router(self, policy: BankingRoutePolicy) -> APIRouter: ...
+    def payout_profile(self, uid: str, actor: Mapping[str, Any]) -> tuple[str, int]: ...
 
 
 class MigrationsService(Protocol):
@@ -314,6 +317,9 @@ class MigrationsService(Protocol):
 
 class _UnavailableSapBankingRoutes:
     def router(self, policy: BankingRoutePolicy) -> APIRouter:
+        raise RuntimeError("core SAP banking routes service is unavailable")
+
+    def payout_profile(self, uid: str, actor: Mapping[str, Any]) -> tuple[str, int]:
         raise RuntimeError("core SAP banking routes service is unavailable")
 
 

@@ -59,9 +59,10 @@ Methods:
 
 An optional quorum (a minimum number of votes) applies to every method. A ballot moves from draft to open to
 closed (or cancelled). Opening and closing happen at the scheduled times or when an official chooses. Counting
-starts on the next read at least 10 seconds after closing, allowing in-flight writes to finish. Use **Refresh ballot**
-to retrieve the latest status and count without losing a one-time receipt. A ballot
-created with a board gets a discussion topic, and the ballot appears above its replies.
+starts on a read at least 10 seconds after closing. A cast reserves an atomic pending vote slot before recording,
+and counting waits for pending slots. At the 60-second recovery point, unfinished casts are abandoned and only
+committed votes are counted. Use **Refresh ballot** to retrieve the latest status and count without losing a
+one-time receipt. A ballot created with a board gets a discussion topic, and the ballot appears above its replies.
 
 ### Vote privacy
 
@@ -99,6 +100,8 @@ ballot is also audited.
   insertion order or timing.
 - In split deployments, a ballot's anchor advances when the ballot is read; a ballot nobody opens after closing
   stays pending until someone does.
+- If a worker stops after reserving a receipt but before recording the vote, that reservation can remain without a
+  counted vote. A mismatch between committed votes and receipt reservations is logged when the ballot is counted.
 - Large threads are reconciled in full on the server; this is not yet a high-volume chat service.
 
 Other plug-ins can create and run their own ballots and register their own electorates through the provided

@@ -2,8 +2,8 @@
 
 PORTAL_DEV_ADMIN=1 seeds sign-in accounts so local work can continue without registering them. The server refuses the
 setting unless the portal's own address is a loopback host. Once seeding runs the dbstore carries a marker,
-and the UI turns red and renames itself for as long as that marker is present, so a copied development database is
-obvious. The sign-in code goes to the configured mail sink, or to the console when no
+and the UI tints its theme red and appends -dev to its name for as long as that marker is present, so a copied
+development database is distinguishable. The sign-in code goes to the configured mail sink, or to the console when no
 SMTP server is configured.
 """
 from __future__ import annotations

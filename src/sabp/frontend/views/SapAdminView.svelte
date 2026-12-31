@@ -5,8 +5,10 @@
   import { defaultWeights } from "@utsu/portal";
 
   const load = new Action(), loadWeights = new Action(), saveWeights = new Action(), exporting = new Action();
+  const historyFile = new Action(), historyPreviewAction = new Action(), historyImport = new Action();
   let weights = $state(""), page = $state(null), report = $state([]), cursor = $state("");
   let weightsConfigured = $state(null);
+  let historyCsv = $state(""), historyPreview = $state(null), historyResults = $state({});
 
   const refresh = async () => {
     page = await api("/admin/sap/applications?limit=100&cursor=" + encodeURIComponent(cursor));
@@ -32,6 +34,31 @@
     weightsConfigured = true;
     saveWeights.ok = `Weights saved (SHA-256: ${result.hash}). Reload applications to see updated scores.`;
   });
+
+  const readHistoryFile = event => {
+    const file = event.currentTarget.files?.[0];
+    historyCsv = "";
+    historyPreview = null;
+    historyResults = {};
+    if (!file) return;
+    historyFile.run(async () => {
+      if (file.size > 1000000) throw new Error("The CSV must be no larger than 1 MB.");
+      historyCsv = await file.text();
+      if (!historyCsv) throw new Error("The CSV is empty.");
+    });
+  };
+  const previewHistory = () => historyPreviewAction.run(async () => {
+    historyPreview = await api("/admin/sap/history/preview", { method: "POST", body: { csv: historyCsv } });
+  });
+  const importHistoryRow = item => historyImport.run(async () => {
+    if (!confirm(`Import row ${item.line} for ${item.candidate_email || item.candidate_uuid}? Verify the account and source first.`)) return;
+    const result = await api("/admin/sap/history/commit", { method: "POST", body: {
+      csv: historyCsv, line: item.line, digest: item.digest, candidate_uuid: item.candidate_uuid,
+      revision: item.revision, confirm: true
+    } });
+    historyResults = { ...historyResults, [item.digest]: result.status };
+    historyPreview = await api("/admin/sap/history/preview", { method: "POST", body: { csv: historyCsv } });
+  });
 </script>
 
 <div class="card">
@@ -41,6 +68,43 @@
     Download applications CSV
   </button>
   <Status action={exporting} />
+</div>
+<div class="card">
+  <h3>Historical application migration</h3>
+  <p>Use a combined CSV with explicit decisions. Verify every account independently; historical payments are notes, not new payouts.</p>
+  <label for="sap-history-csv">Historical applications CSV</label>
+  <input id="sap-history-csv" type="file" accept=".csv,text/csv" onchange={readHistoryFile}
+    disabled={historyFile.busy || historyPreviewAction.busy || historyImport.busy} />
+  <Status action={historyFile} />
+  <button class="secondary" onclick={previewHistory}
+    disabled={!historyCsv || historyFile.busy || historyPreviewAction.busy || historyImport.busy}>Preview historical applications</button>
+  <Status action={historyPreviewAction} />
+  <Status action={historyImport} />
+  {#if historyPreview}
+    {#if !historyPreview.import_available}
+      <p>Import is unavailable because this storage backend does not guarantee atomic creation.</p>
+    {/if}
+    <ul>
+      {#each historyPreview.items as item (item.line)}
+        <li>
+          <p>Row {item.line}: {item.source}; {item.terms.join(", ")}; {item.decision};
+            {item.amount_cents === null ? "invalid amount" : `$${(item.amount_cents / 100).toFixed(2)}`}; {item.decided_on}</p>
+          {#if item.candidate_uuid}
+            <p>Candidate: {item.candidate_email || "email unavailable"} ({item.candidate_uuid}; {item.candidate_status || "status unavailable"})</p>
+          {/if}
+          {#if item.historical_payment}<p>Past-payment evidence will be retained as a historical note.</p>{/if}
+          {#if item.errors.length}<p>Requires review: {item.errors.join("; ")}</p>{/if}
+          {#if historyResults[item.digest]}<p>Result: {historyResults[item.digest]}</p>{/if}
+          <button class="secondary" aria-label={`Confirm and import row ${item.line}`}
+            onclick={() => importHistoryRow(item)}
+            disabled={!historyPreview.import_available || !item.candidate_uuid || item.errors.length > 0
+              || !!historyResults[item.digest] || historyImport.busy || historyPreviewAction.busy}>
+            Confirm and import
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
 </div>
 <div class="card">
   <h3>WFNI weights</h3>

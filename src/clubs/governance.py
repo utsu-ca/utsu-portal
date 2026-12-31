@@ -57,7 +57,7 @@ class ClubGovernancePlugin:
         default_enabled=False,
         dependencies=("clubs", "discussion", "voting"),
         order=150,
-        services=("audit", "auth", "now", "provided", "dbstore"),
+        services=("audit", "auth", "dbstore", "now", "provided"),
         collections=(COL_BALLOTS, COL_SETTINGS),
     )
 

@@ -29,6 +29,7 @@ services:
       PORTAL_SMTP_URL: ""
       PORTAL_TURNSTILE_SITE_KEY: ""
       PORTAL_TURNSTILE_SECRET_KEY: ""
+      PORTAL_HSTS: "0"
       OTEL_SERVICE_NAME: utsu-portal
       PORTAL_TELEMETRY_ENABLED: "1"
       PORTAL_ENVIRONMENT: local

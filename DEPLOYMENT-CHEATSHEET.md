@@ -356,9 +356,9 @@ docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
 | K8s AuthSvc | `deploy/k8s/authsvc.yaml` |
 | K8s MailSvc | `deploy/k8s/mailsvc.yaml` |
 | K8s Ingress | `deploy/k8s/ingress-with-reverse-proxy.yaml` |
-| Architecture Docs | `wiki/Microservice-Architecture.md` |
-| Cloud Docs | `wiki/Cloud-Deployment-Options.md` |
-| Quick Start | `wiki/Deployment-Quick-Start.md` |
+| Architecture Docs | `wiki/archive/Microservice-Architecture.md` |
+| Cloud Docs | `wiki/archive/Cloud-Deployment-Options.md` |
+| Quick Start | `wiki/archive/Deployment-Quick-Start.md` |
 
 ## One-Liners
 

@@ -8,7 +8,7 @@ Status: applicant and `sap_admin` views, configurable WFNI scoring, and an initi
 are implemented. The client proposes a redacted hardship statement with static rules, and the server rejects
 recognizable names, student numbers and contact details that remain. An administrator must review and confirm the
 statement before it is shown to a reviewer holding a claim; the system cannot guarantee the text is anonymous. The workflow is not yet a complete
-replacement for the committee process and is disabled by default (`PORTAL_SAP_REVIEW_ENABLED=1` enables evaluation).
+replacement for the committee process. It is enabled by default; set `PORTAL_SAP_REVIEW_ENABLED=0` to disable it.
 Applicants can submit encrypted banking details in the web client. `sap_admin` can request a single-use, 48-hour
 re-verification link, compare encrypted pending details against the active version, accept them, or remove the data
 from the active store. This removal does not erase backups or database history. Administrators can increase the required number of

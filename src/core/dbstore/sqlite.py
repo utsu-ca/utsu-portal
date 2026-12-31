@@ -97,6 +97,9 @@ class SQLiteStore(Store):
                 self._sync_page_keys(col, id, doc)
             return cur.rowcount == 1
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is SQLiteStore
+
     def replace(self, col, id, doc, expected_rev):
         with self._lock, self._c:  # the lock serialises threads; the body-equality guard protects against other processes
             r = self._c.execute("SELECT body FROM docs WHERE col=? AND id=?", (col, id)).fetchone()

@@ -2,6 +2,7 @@
   import { onMount } from "svelte";
   import { Action, api, getToken, Status } from "@utsu/portal";
   import BankingControls from "../components/BankingControls.svelte";
+  import PayoutBatches from "../components/PayoutBatches.svelte";
 
   // The financial controller's portal: SABP banking only. It lists who has banking details, lets the controller
   // flag details that failed validation with one click, and review the details and void cheque that come back.
@@ -15,6 +16,7 @@
 
   const load = new Action();
   let items = $state([]), next = $state(null), filter = $state("all");
+  let showPayouts = $state(false);
   const shown = $derived(items.filter(i => filter === "all" || i.status === filter));
   const toReview = $derived(items.filter(i => i.status === "reverify_received").length);
 
@@ -41,6 +43,10 @@
   {#if !signedIn}
     <div class="card"><p class="err">Sign in to the portal with your finance account first.</p></div>
   {:else}
+    <button class="secondary" onclick={() => showPayouts = !showPayouts}>
+      {showPayouts ? "Hide payout batches" : "Manage payout batches"}
+    </button>
+    {#if showPayouts}<PayoutBatches />{/if}
     <div class="card">
       <h2>Banking information</h2>
       <p>When an applicant's banking details fail validation, use <strong>Banking failed validation</strong>. The

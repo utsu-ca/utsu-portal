@@ -1,2 +1,4 @@
 .core-dist/
 .subset-dist/
+playwright-report/
+test-results/

@@ -14,6 +14,44 @@ afterEach(() => { cleanup(); api.mockReset(); downloadReport.mockReset(); sessio
 const card = name => screen.getByRole("heading", { name }).closest(".card");
 
 describe("finance portal", () => {
+  it("reserves and confirms a batch while keeping EFT export blocked", async () => {
+    const batchId = "11111111-1111-4111-8111-111111111111";
+    vi.spyOn(crypto, "randomUUID").mockReturnValue(batchId);
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    let batch = null;
+    const candidate = { uid: "u-ada", name: "Ada Lovelace", amount_cents: 75000, bank_status: "on_file",
+      application_revision: 4, reserved: false, errors: [] };
+    api.mockImplementation(async (path, opts = {}) => {
+      if (path.startsWith("/finance/sap/banking?")) return { items: [], next_cursor: null };
+      if (path.startsWith("/finance/sap/payouts/candidates?")) return { items: [candidate], next_cursor: null };
+      if (path.startsWith("/finance/sap/payouts/batches?")) return { items: batch ? [batch] : [], next_cursor: null };
+      if (path === `/finance/sap/payouts/batches/${batchId}` && opts.method === "PUT") {
+        batch = { id: batchId, status: "ready", revision: 2, stale: false, total_cents: 75000, unresolved: 1,
+          effective_date: opts.body.effective_date, items: [{ uid: "u-ada", amount_cents: 75000, award_id: "award",
+            state: "reserved", history: [] }] };
+        return batch;
+      }
+      if (path === `/finance/sap/payouts/batches/${batchId}/confirm`) {
+        batch = { ...batch, status: "confirmed", revision: 3 };
+        return batch;
+      }
+      return {};
+    });
+    render(Finance);
+    await fireEvent.click(screen.getByRole("button", { name: "Manage payout batches" }));
+    expect(await screen.findByText(/EFT export is blocked/)).toBeInTheDocument();
+    const checkbox = await screen.findByRole("checkbox", { name: /Ada Lovelace/ });
+    await fireEvent.click(checkbox);
+    await fireEvent.click(screen.getByRole("button", { name: "Prepare payout batch" }));
+    const confirmButton = await screen.findByRole("button", { name: "Confirm batch" });
+    const put = api.mock.calls.find(([path, opts]) => path.endsWith(batchId) && opts?.method === "PUT");
+    expect(put[1].body.items).toEqual([{ uid: "u-ada", revision: 4 }]);
+    await fireEvent.click(confirmButton);
+    await screen.findByText(/Status: confirmed/);
+    expect(api.mock.calls.find(([path]) => path.endsWith("/confirm"))[1].body).toEqual({ revision: 2, confirm: true });
+    expect(api.mock.calls.some(([path]) => path.endsWith("/export"))).toBe(false);
+  });
+
   it("asks for sign-in when there is no session", () => {
     sessionStorage.clear();
     render(Finance);

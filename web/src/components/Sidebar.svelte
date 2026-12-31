@@ -9,13 +9,16 @@
 </script>
 
 <div class="topbar">
-  {#if theme.logoUrl}<img class="logo" src={theme.logoUrl} alt={theme.name} />{:else}<strong>{theme.name}</strong>{/if}
+  {#if theme.logoUrl}<img class="logo" src={theme.logoUrl} alt={theme.name} />{/if}
+  {#if !theme.logoUrl || theme.devLocal}<strong class="top-name">{theme.name}</strong>{/if}
+  {#if theme.devLocal}<span class="dev-badge">DEV LOCAL</span>{/if}
   <button class="hamburger" onclick={toggleSidebar} aria-label="Open menu" aria-controls="sidebar" aria-expanded={layout.mobileOpen}>☰</button>
 </div>
 
 <aside id="sidebar" class="sidebar" class:collapsed={layout.collapsed} class:open={layout.mobileOpen} aria-label="Main menu">
   <div class="side-head">
     <strong class="side-name">{theme.name}</strong>
+    {#if theme.devLocal}<span class="dev-badge">DEV LOCAL</span>{/if}
     <button class="hamburger" onclick={toggleSidebar} aria-label={expanded ? "Collapse menu" : "Expand menu"}
       aria-controls="side-nav" aria-expanded={expanded}>☰</button>
   </div>

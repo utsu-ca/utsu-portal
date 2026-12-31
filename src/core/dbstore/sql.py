@@ -14,6 +14,9 @@ class SQLStore(Store):
     One table of JSON documents keyed by (col, id), so adding a collection never needs a migration.
     """
 
+    def supports_atomic_create(self) -> bool:
+        return type(self) is SQLStore
+
     def __init__(self, url: str) -> None:
         import sqlalchemy as sa  # imported lazily: only needed for this backend
 
