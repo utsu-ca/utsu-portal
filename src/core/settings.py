@@ -43,6 +43,10 @@ class Settings:
     max_image_bytes: int = 1_500_000
     division_codes: tuple[str, ...] = ("UTSG", "UTM", "UTSC")
     seed_forms: bool = True
+    serverless: bool = False  # fail closed on ephemeral/local state, ephemeral SSO keys, and dev admin
+    backfill_quotas_on_start: bool = True  # disable in serving replicas when running `python -m core.bootstrap init`
+    check_accounts_on_start: bool = True  # disable in serving replicas when running `python -m core.bootstrap init`
+    serve_branding: bool = True  # disable when /branding is served from a CDN or object storage
     enabled_plugins: tuple[str, ...] | None = None  # optional program plug-ins; None enables the full portal profile
     api_only: bool = False  # serve API routes without the bundled full-portal UI
     # Program settings stay as compatibility fields for direct Settings(...) callers and existing environment variables.
@@ -135,6 +139,11 @@ class Settings:
                    turnstile_secret_key=env("PORTAL_TURNSTILE_SECRET_KEY"),
                    commit=env("PORTAL_COMMIT"),
                    dev_admin=(env("PORTAL_DEV_ADMIN") or "").strip().lower() in ("1", "true", "yes"),
+                   seed_forms=env("PORTAL_SEED_FORMS", "1") == "1",
+                   serverless=env("PORTAL_SERVERLESS", "0") == "1",
+                   backfill_quotas_on_start=env("PORTAL_BACKFILL_QUOTAS_ON_START", "1") == "1",
+                   check_accounts_on_start=env("PORTAL_CHECK_ACCOUNTS_ON_START", "1") == "1",
+                   serve_branding=env("PORTAL_SERVE_BRANDING", "1") == "1",
                    enabled_plugins=enabled_plugins,
                    plugin_config=plugin_config,
                    api_only=env("PORTAL_API_ONLY", "0") == "1",

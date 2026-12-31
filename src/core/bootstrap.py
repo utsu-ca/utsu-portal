@@ -269,6 +269,29 @@ def _shutdown_error(failures: list[tuple[str, Exception]]) -> RuntimeError:
     return error
 
 
+def _is_ephemeral_or_local_store(spec: str) -> bool:
+    return spec == "memory" or spec.startswith("sqlite:")
+
+
+def _check_serverless_settings(settings: Settings) -> None:
+    if not settings.serverless:
+        return
+    if settings.dev_admin:
+        raise ValueError("PORTAL_SERVERLESS cannot be used with PORTAL_DEV_ADMIN")
+    if _is_ephemeral_or_local_store(settings.store):
+        raise ValueError(
+            "PORTAL_SERVERLESS requires a shared persistent PORTAL_STORE (sql or firestore), not memory or sqlite"
+        )
+    if settings.quota_store and _is_ephemeral_or_local_store(settings.quota_store):
+        raise ValueError(
+            "PORTAL_SERVERLESS requires a shared persistent PORTAL_QUOTA_STORE, not memory or sqlite"
+        )
+    if not settings.redis_url:
+        raise ValueError(
+            "PORTAL_SERVERLESS requires PORTAL_REDIS_URL for shared rate limiting and realtime events"
+        )
+
+
 def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, modules: tuple[Module, ...],
               identity: Identity | None = None,
               seed: bool = True, ui: bool = True, form_owners: Mapping[str, str] | None = None,
@@ -278,6 +301,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
               plugin_settings: Mapping[str, Mapping[str, Any]] | None = None,
               frontend_plugins: tuple[str, ...] | None = None) -> FastAPI:
     setup_observability()
+    _check_serverless_settings(settings)
     check_dev_settings(settings)
     mailer = mailer or mailer_from_env()
     if settings.dev_admin and not mailer.is_configured:
@@ -300,7 +324,7 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
                   role_permissions=role_permissions,
                   plugin_settings=plugin_settings)
     ctx.identity = identity or LocalIdentity(ctx)
-    if identity is None and store.get("roster_meta", "current"):
+    if settings.check_accounts_on_start and identity is None and store.get("roster_meta", "current"):
         check_accounts(store, ctx.now())
     ctx.audit, ctx.limiter = AuditLog(ctx), limiter_from_settings(settings)
     ctx.store = FinancialAccessStore(ctx.store, ctx)
@@ -344,7 +368,8 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
             except Exception as exc:
                 log.exception("module %s configure hook failed", module.name)
                 raise RuntimeError(f"module {module.name} configure failed") from exc
-    ctx.upload_quotas.backfill()
+    if settings.backfill_quotas_on_start:
+        ctx.upload_quotas.backfill()
     ctx.form_registry.freeze()
     ctx.notification_types.freeze()
     ctx.files.freeze()
@@ -470,9 +495,11 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
         if not (static_dir / "index.html").is_file():
             raise RuntimeError(f"frontend bundle is missing index.html: {static_dir}")
         app.mount("/static", StaticFiles(directory=static_dir), name="static")
-        branding = Path(settings.branding_dir) if settings.branding_dir else Path(str(resources.files("branding")))
-        branding.mkdir(parents=True, exist_ok=True)
-        app.mount("/branding", StaticFiles(directory=branding), name="branding")
+        if settings.serve_branding:
+            branding = Path(settings.branding_dir) if settings.branding_dir else Path(str(resources.files("branding")))
+            if not branding.is_dir():
+                branding.mkdir(parents=True, exist_ok=True)
+            app.mount("/branding", StaticFiles(directory=branding), name="branding")
 
     @app.get("/healthz", include_in_schema=False)
     def healthz():
@@ -510,3 +537,55 @@ def build_app(settings: Settings, store: Store | None, mailer: Mailer | None, mo
 
     instrument_fastapi(app)
     return app
+
+
+def run_init(ctx: Context, *, seed: bool = True) -> dict[str, bool]:
+    """Run one-shot startup tasks explicitly before shifting traffic to stateless replicas."""
+    accounts_checked = False
+    if isinstance(ctx.identity, LocalIdentity) and ctx.store.get("roster_meta", "current"):
+        check_accounts(ctx.store, ctx.now())
+        accounts_checked = True
+    ctx.upload_quotas.backfill()
+    if seed:
+        seed_forms(ctx)
+    return {
+        "accounts_checked": accounts_checked,
+        "quotas_backfilled": True,
+        "forms_seeded": seed,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import json
+    from dataclasses import replace
+
+    parser = argparse.ArgumentParser(description="Portal bootstrap utilities.")
+    sub = parser.add_subparsers(dest="command", required=True)
+    init_p = sub.add_parser("init", help="Run one-shot account checks, quota backfill, and form seeding.")
+    init_p.add_argument("--auth-service", action="store_true", help="Initialize the standalone identity service.")
+    args = parser.parse_args(argv)
+
+    settings = replace(
+        Settings.from_env(),
+        api_only=True,
+        seed_forms=False,
+        backfill_quotas_on_start=False,
+        check_accounts_on_start=False,
+    )
+    if args.auth_service:
+        from .authsvc import create_auth_app
+
+        app = create_auth_app(settings=settings)
+        seed = False
+    else:
+        from .app import create_app
+
+        app = create_app(settings=settings)
+        seed = True
+    print(json.dumps(run_init(app.state.ctx, seed=seed)))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

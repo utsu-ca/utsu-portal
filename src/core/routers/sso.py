@@ -66,11 +66,18 @@ class SSOProvider:
     def __init__(self, ctx: Context) -> None:
         self.ctx = ctx
         pem = ctx.settings.sso_key_pem
-        self.key = (serialization.load_pem_private_key(pem.encode(), None) if pem
-                    else rsa.generate_private_key(public_exponent=65537, key_size=2048))
-        pub = self.key.public_key().public_numbers()
-        self.jwk = {"kty": "RSA", "use": "sig", "alg": "RS256", "n": _int_b64(pub.n), "e": _int_b64(pub.e)}
-        self.jwk["kid"] = _b64(hashlib.sha256(json.dumps(self.jwk, sort_keys=True).encode()).digest())[:16]
+        if pem:
+            self.key = serialization.load_pem_private_key(pem.encode(), None)
+        elif ctx.settings.serverless:
+            self.key = None
+        else:
+            self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        if self.key is not None:
+            pub = self.key.public_key().public_numbers()
+            self.jwk = {"kty": "RSA", "use": "sig", "alg": "RS256", "n": _int_b64(pub.n), "e": _int_b64(pub.e)}
+            self.jwk["kid"] = _b64(hashlib.sha256(json.dumps(self.jwk, sort_keys=True).encode()).digest())[:16]
+        else:
+            self.jwk = None
         self.clients: dict[str, Client] = {}
 
     @property
@@ -85,6 +92,8 @@ class SSOProvider:
         eligibility: Eligibility | None = None,
         scopes: tuple[str, ...] = DEFAULT_SCOPES,
     ) -> None:
+        if self.key is None:
+            raise RuntimeError("PORTAL_SERVERLESS requires PORTAL_SSO_KEY when SSO clients are registered")
         allowed_scopes = tuple(dict.fromkeys(scopes))
         if "openid" not in allowed_scopes or set(allowed_scopes) - set(OIDC_SCOPES):
             raise ValueError("SSO clients may only register supported OpenID Connect scopes")
@@ -119,6 +128,8 @@ class SSOProvider:
         return tuple(dict.fromkeys(scopes))
 
     def _sign(self, payload: dict) -> str:
+        if self.key is None or self.jwk is None:
+            raise RuntimeError("PORTAL_SSO_KEY is required to sign SSO tokens")
         head = _b64(json.dumps({"alg": "RS256", "typ": "JWT", "kid": self.jwk["kid"]}).encode())
         body = _b64(json.dumps(payload, separators=(",", ":")).encode())
         sig = self.key.sign(f"{head}.{body}".encode(), padding.PKCS1v15(), hashes.SHA256())
@@ -246,7 +257,7 @@ class SSOModule:
 
         @r.get("/sso/jwks")
         def jwks():
-            return {"keys": [provider.jwk]}
+            return {"keys": [provider.jwk] if provider.jwk is not None else []}
 
         @r.get("/sso/authorize", include_in_schema=False)
         def authorize_page():
