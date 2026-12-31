@@ -334,10 +334,10 @@ kubectl apply -f deploy/k8s/
 
 | File | Purpose |
 |------|---------|
-| `wiki/archive/Microservice-Architecture.md` | Detailed architecture explanation |
-| `wiki/archive/Cloud-Deployment-Options.md` | Azure Container Apps & GCP Cloud Run guides |
-| `wiki/archive/Deployment-Quick-Start.md` | Step-by-step deployment instructions |
-| `wiki/archive/Deployment-Architecture-Comparison.md` | Visual comparison of all platforms |
+| `docs/production/archive/Microservice-Architecture.md` | Detailed architecture explanation |
+| `docs/production/archive/Cloud-Deployment-Options.md` | Azure Container Apps & GCP Cloud Run guides |
+| `docs/production/archive/Deployment-Quick-Start.md` | Step-by-step deployment instructions |
+| `docs/production/archive/Deployment-Architecture-Comparison.md` | Visual comparison of all platforms |
 
 ---
 

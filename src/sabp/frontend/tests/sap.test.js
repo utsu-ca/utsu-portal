@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import SapAdminView from "../../../../../src/sabp/frontend/views/SapAdminView.svelte";
+import SapAdminView from "../views/SapAdminView.svelte";
 
 vi.mock("@utsu/portal", async importOriginal => ({
   ...(await importOriginal()),
@@ -52,6 +52,43 @@ describe("SABP administration", () => {
     });
     expect(await screen.findByText("Result: imported")).toBeInTheDocument();
     expect(button).toBeDisabled();
+  });
+
+  it("shows already-imported, retry-pending, active-application notices and account history", async () => {
+    const items = [
+      { line: 2, source: "legacy-done", terms: ["Fall 2020"], decision: "approved", amount_cents: 5000,
+        decided_on: "2020-12-01", candidate_uuid: "u1", candidate_email: "one@example.test",
+        candidate_status: "verified", revision: 1, digest: "d1", historical_payment: true,
+        status: "already_imported", already_imported: true, retry_pending: false,
+        has_active_application: true, has_history: true, errors: [] },
+      { line: 3, source: "legacy-retry", terms: ["Winter 2021"], decision: "rejected", amount_cents: 0,
+        decided_on: "2021-03-01", candidate_uuid: "u2", candidate_email: "two@example.test",
+        candidate_status: "verified", revision: 0, digest: "d2", historical_payment: false,
+        status: "ready", already_imported: false, retry_pending: true,
+        has_active_application: false, has_history: false, errors: [] },
+    ];
+    apiAllPages.mockResolvedValue([]);
+    api.mockImplementation(async path => {
+      if (path === "/admin/sap/history/preview") return { items, import_available: true };
+      if (path === "/admin/sap/applications/u1/history") return [{ legacy: { source: "legacy-done" }, past_payment: { amount_cents: 5000 } }];
+      if (path === "/admin/sap/weights") return { csv: "field,answer,points" };
+      if (path.startsWith("/admin/sap/applications?")) return { items: [], next_cursor: null };
+      return {};
+    });
+    render(SapAdminView);
+    const file = new File(["csv"], "history.csv", { type: "text/csv" });
+    file.text = async () => "csv";
+    await fireEvent.change(screen.getByLabelText("Historical applications CSV"), { target: { files: [file] } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Preview historical applications" })).toBeEnabled());
+    await fireEvent.click(screen.getByRole("button", { name: "Preview historical applications" }));
+    expect(await screen.findByText("Already imported.")).toBeInTheDocument();
+    expect(screen.getByText("Interrupted import — ready to retry.")).toBeInTheDocument();
+    expect(screen.getByText(/Attaches to existing active application/)).toBeInTheDocument();
+    expect(screen.getByText(/History-only record:/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Confirm and import row 2" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Confirm and import row 3" })).toBeEnabled();
+    await fireEvent.click(screen.getByRole("button", { name: "View history for row 2" }));
+    expect(await screen.findByText(/"legacy-done"/)).toBeInTheDocument();
   });
 
   it("saves weights, validates the review count, requires a reason to resolve, and imports history", async () => {

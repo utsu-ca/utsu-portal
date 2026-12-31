@@ -12,8 +12,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from core.std.parsing_utils import split_multi
-from core.std.utils import absfile
+from core.dataio.parsing_utils import split_multi
+from core.dataio.utils import absfile
 
 logger = logging.getLogger(__name__)
 

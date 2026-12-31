@@ -149,7 +149,9 @@ def test_split_wheels_have_separate_packages_and_discoverable_manifests(tmp_path
                 frontend = ROOT / "src" / package / "frontend"
                 assert (frontend / "portal-frontend.json").is_file()
                 for source in frontend.rglob("*"):
-                    if source.is_file() and "__pycache__" not in source.parts and source.suffix != ".pyc":
+                    if (source.is_file() and "__pycache__" not in source.parts
+                            and source.suffix != ".pyc"
+                            and "tests" not in source.relative_to(frontend).parts):
                         assert f"{package}/{source.relative_to(frontend.parent).as_posix()}" in files
 
     installed = tmp_path / "installed"

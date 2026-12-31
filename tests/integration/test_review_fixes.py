@@ -18,7 +18,7 @@ from core.mail.campaign import Prepared, send_all
 from core.mail.notices import DIVISION_FIELD, NUMBER_FIELD, diagnose
 from core.mail.templates import RenderedMessage
 from core.mail.transport import SmtpSender
-from core.std.utils import absfile
+from core.dataio.utils import absfile
 from core.resources import package_text
 from core.pipeline.verification import construct_lookup_tables
 

@@ -6,7 +6,7 @@
 #   GOOGLE_STAFF_SSO (yes/no), PORTAL_GOOGLE_STAFF_DOMAINS, PORTAL_GOOGLE_BOOTSTRAP_ADMIN_EMAIL,
 #   PORTAL_GOOGLE_CLIENT_ID, PORTAL_GOOGLE_CLIENT_SECRET (prefer Secret Manager)
 # GCP-specific pieces live ONLY in this script. The app itself just reads PORTAL_* env vars, so to move to another
-# platform/database keep the image and change PORTAL_STORE (e.g. sql:postgresql+psycopg://...); see wiki/Deployment.md.
+# platform/database keep the image and change PORTAL_STORE (e.g. sql:postgresql+psycopg://...); see docs/production/Deployment.md.
 set -euo pipefail
 trap 'echo "ERROR: deploy failed at line $LINENO: $BASH_COMMAND" >&2' ERR
 
@@ -165,7 +165,7 @@ fi
 ENV_VARS="$ENV_VARS|PORTAL_ZOOM_URL=$ZOOM_URL|PORTAL_ZOOM_SSO_URL=$ZOOM_SSO_URL"
 [ -n "$ZOOM_REDIRECT_URIS" ] && ENV_VARS="$ENV_VARS|PORTAL_ZOOM_REDIRECT_URIS=$ZOOM_REDIRECT_URIS"
 # max-instances=1 by default: without PORTAL_REDIS_URL (e.g. Memorystore) the realtime bus and rate limits are per-instance.
-# Set PORTAL_REDIS_URL via Secret Manager, then raise MAX_INSTANCES (see wiki/Deployment.md).
+# Set PORTAL_REDIS_URL via Secret Manager, then raise MAX_INSTANCES (see docs/production/Deployment.md).
 gcloud run deploy "$SERVICE_NAME" --source . --region="$REGION" \
     --ingress=internal-and-cloud-load-balancing --allow-unauthenticated \
     --service-account="$SA_EMAIL" --min-instances=0 --max-instances="${MAX_INSTANCES:-1}" \

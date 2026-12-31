@@ -4,9 +4,9 @@ import sqlite3
 from pathlib import Path
 
 from core.resources import package_text
-from core.std.csv_safe import open_csv
-from core.std.database import split_statements
-from core.std.utils import clean_text, normalize_case, typed_uuid
+from core.dataio.csv_safe import open_csv
+from core.dataio.database import split_statements
+from core.dataio.utils import clean_text, normalize_case, typed_uuid
 
 logger = logging.getLogger(__name__)
 

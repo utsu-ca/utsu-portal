@@ -1,4 +1,4 @@
-"""testing/seed_portal.py is an external client: it must work against a portal it can only reach over HTTP."""
+"""dev-tools/seed_portal.py is an external client: it must work against a portal it can only reach over HTTP."""
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -16,13 +16,13 @@ from senate.module import PREFERENCES
 from test_portal import _TEST_PEM, _TestBucket
 from core.services.uploads.bucket_files import BucketFiles
 
-TESTING = Path(__file__).resolve().parents[2] / "testing"
+DEV_TOOLS = Path(__file__).resolve().parents[2] / "dev-tools"
 ROSTER = 500  # the generator's minimum: its SABP export needs that many students
 
 
 @pytest.fixture
 def seed_portal(monkeypatch):
-    monkeypatch.syspath_prepend(str(TESTING))
+    monkeypatch.syspath_prepend(str(DEV_TOOLS))
     import seed_portal as module
 
     return module
@@ -30,7 +30,7 @@ def seed_portal(monkeypatch):
 
 @pytest.fixture
 def sink(monkeypatch):
-    monkeypatch.syspath_prepend(str(TESTING))
+    monkeypatch.syspath_prepend(str(DEV_TOOLS))
     from mail_sink import MailSink
 
     with MailSink(smtp_port=0, http_port=0) as running:

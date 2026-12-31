@@ -6,7 +6,7 @@ import subprocess
 from importlib import metadata
 from pathlib import Path
 
-from .std.utils import find_project_root
+from .dataio.utils import find_project_root
 
 _COMMIT = re.compile(r"[0-9a-fA-F]{7,40}")
 

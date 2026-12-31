@@ -13,8 +13,8 @@ from sabp.wfni import compute_wfni, parse_weights
 
 
 def test_generated_roster_is_processed_by_portal(tmp_path, monkeypatch):
-    testing = Path(__file__).resolve().parents[2] / "testing"
-    monkeypatch.syspath_prepend(str(testing))
+    dev_tools = Path(__file__).resolve().parents[2] / "dev-tools"
+    monkeypatch.syspath_prepend(str(dev_tools))
     import generate_fake_agm
     import generate_fake_data
     import generate_fake_sabp

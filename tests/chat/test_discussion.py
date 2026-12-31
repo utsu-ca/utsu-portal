@@ -12,7 +12,7 @@ from test_voting import _app, _people  # noqa: E402
 
 from core.mail.live import OutboxMailer
 from core.contracts import ThreadAccess, ThreadType
-from core.modules.messaging import thread_events
+from core.routers.messaging import thread_events
 from chat.contracts import THREAD_TYPE
 from core.services.messaging import MAX_PAGE, MessagingRuntime, ThreadTypeRegistry, thread_key
 from core.dbstore import MemoryStore

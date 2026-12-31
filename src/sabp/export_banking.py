@@ -11,8 +11,8 @@ from pathlib import Path
 from core.pipeline.verification import setup_reader
 from .eft import create_eft
 from .program import SPEC, build_row
-from core.std.csv_safe import open_csv, read_cell, write_rows
-from core.std.utils import absfile, normalize_uoft_email
+from core.dataio.csv_safe import open_csv, read_cell, write_rows
+from core.dataio.utils import absfile, normalize_uoft_email
 
 logger = logging.getLogger(__name__)
 

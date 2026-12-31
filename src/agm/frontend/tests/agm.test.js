@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import AgmAdminView from "../../../../../src/agm/frontend/views/AgmAdminView.svelte";
-import AgmView from "../../../../../src/agm/frontend/views/AgmView.svelte";
-import AgmIdQueue from "../../../../../src/agm/frontend/views/AgmIdQueue.svelte";
+import AgmAdminView from "../views/AgmAdminView.svelte";
+import AgmView from "../views/AgmView.svelte";
+import AgmIdQueue from "../views/AgmIdQueue.svelte";
 
-vi.mock("../../../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
+vi.mock("../../../../web/src/lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
 vi.mock("@utsu/portal", async importOriginal => ({ ...(await importOriginal()), downloadReport: vi.fn(), uploadScanShots: vi.fn() }));
 import { api, uploadScanShots } from "@utsu/portal";
 

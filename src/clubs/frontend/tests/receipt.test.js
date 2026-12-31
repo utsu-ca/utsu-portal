@@ -1,8 +1,8 @@
 import { webcrypto } from "node:crypto";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { MAX_RECEIPT_BYTES, uploadReceipts } from "../../../../../src/clubs/frontend/lib/receipt.js";
-import ClubFinancesView from "../../../../../src/clubs/frontend/views/ClubFinancesView.svelte";
+import { MAX_RECEIPT_BYTES, uploadReceipts } from "../lib/receipt.js";
+import ClubFinancesView from "../views/ClubFinancesView.svelte";
 
 const receipts = "/api/clubs/c1/receipts";
 const bucket = `${receipts}/bucket`;

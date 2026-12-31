@@ -1,6 +1,0 @@
-services:
-  portal:
-    environment:
-      PORTAL_BRANDING_DIR: /app/visual-branding
-    volumes:
-      - ./testing/branding:/app/visual-branding:ro

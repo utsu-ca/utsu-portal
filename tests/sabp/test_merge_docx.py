@@ -8,7 +8,7 @@ import pytest
 from sabp import merge_docx
 from sabp import program as sap
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "testing"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dev-tools"))
 import generate_fake_reviews as fake  # noqa: E402
 
 W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"

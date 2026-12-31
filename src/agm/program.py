@@ -20,8 +20,8 @@ from core.pipeline.selection import select_current
 from core.pipeline.specifications import ProgramSpec
 from core.pipeline.verification import (MAX_CANDIDATES, METHOD_FUZZY_NAME, METHOD_NAME, Match, is_uoft_email,
                                     truncated_numbers)
-from core.std.csv_safe import check_writable, write_rows
-from core.std.utils import (UOFT_MAIL_DOMAIN, absfile, application_uuid_for, normalize_case, normalize_uoft_email,
+from core.dataio.csv_safe import check_writable, write_rows
+from core.dataio.utils import (UOFT_MAIL_DOMAIN, absfile, application_uuid_for, normalize_case, normalize_uoft_email,
                             student_uuid_for, EMAIL_FLAGS)
 
 logger = logging.getLogger(__name__)

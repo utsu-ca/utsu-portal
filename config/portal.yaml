@@ -1,9 +1,9 @@
 # One file decides what a portal contains.
 #
-#   scripts/build.sh   installs the programs set to true into the container image and builds the matching UI.
-#   scripts/deploy.sh  enables those programs when the portal starts, and mounts ./branding.
+#   tools/build.sh   installs the programs set to true into the container image and builds the matching UI.
+#   tools/deploy.sh  enables those programs when the portal starts, and mounts ./branding.
 #
-# Changing a program from false to true needs a rebuild (scripts/build.sh); switching one off only needs a redeploy.
+# Changing a program from false to true needs a rebuild (tools/build.sh); switching one off only needs a redeploy.
 
 # Authentication, identity, audit, forms, mail, files and storage. Always installed and enabled.
 core: true

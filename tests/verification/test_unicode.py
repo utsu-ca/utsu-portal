@@ -11,9 +11,9 @@ from core.pipeline import verification
 from sabp import program as sap
 from core.pipeline.importing_data import ascii_digits
 from core.mail.recipients import read_csv, valid_email
-from core.std.csv_safe import open_csv, read_text
-from core.std.parsing_utils import get_trunc_id
-from core.std.utils import clean_text, identity_key, normalize_case, student_uuid_for
+from core.dataio.csv_safe import open_csv, read_text
+from core.dataio.parsing_utils import get_trunc_id
+from core.dataio.utils import clean_text, identity_key, normalize_case, student_uuid_for
 
 # (what was typed, what it should become): everything is folded to plain ASCII
 NAMES = [

@@ -174,7 +174,8 @@ def build(version: str, output: Path, core_static_dir: Path | None = None) -> No
             frontend = path / package / "frontend"
             frontend_files = [
                 file.relative_to(path / package).as_posix()
-                for file in frontend.rglob("*") if file.is_file()
+                for file in frontend.rglob("*")
+                if file.is_file() and "tests" not in file.relative_to(frontend).parts
             ]
             wheel(name, find_packages(where=str(path)), dependencies, entry_points=entries,
                   extra_package_data={package: frontend_files})

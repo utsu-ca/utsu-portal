@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/svelte";
-import BoardView from "../../../../../src/chat/frontend/views/BoardView.svelte";
-import DiscussionsView from "../../../../../src/chat/frontend/views/DiscussionsView.svelte";
-import TopicView from "../../../../../src/chat/frontend/views/TopicView.svelte";
+import BoardView from "../views/BoardView.svelte";
+import DiscussionsView from "../views/DiscussionsView.svelte";
+import TopicView from "../views/TopicView.svelte";
 
 const { apiMock, apiAllPagesMock, openStreamMock } = vi.hoisted(() => ({
   apiMock: vi.fn(), apiAllPagesMock: vi.fn(), openStreamMock: vi.fn(),
@@ -13,10 +13,10 @@ vi.mock("@utsu/portal", async importOriginal => ({
   apiAllPages: apiAllPagesMock,
   openStream: openStreamMock,
 }));
-vi.mock("../../../lib/api.js", async importOriginal => ({
+vi.mock("../../../../web/src/lib/api.js", async importOriginal => ({
   ...(await importOriginal()), api: apiMock, apiAllPages: apiAllPagesMock,
 }));
-vi.mock("../../../lib/stream.js", () => ({ openStream: openStreamMock }));
+vi.mock("../../../../web/src/lib/stream.js", () => ({ openStream: openStreamMock }));
 import { api, apiAllPages, nav, openStream, session, ThreadPanel } from "@utsu/portal";
 
 const row = (seq, extra = {}) => ({ seq, author_name: "Ada", mine: false, internal: false, body: `Post ${seq}`, redacted: false, at: 1700000000, ...extra });

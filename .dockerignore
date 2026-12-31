@@ -3,8 +3,15 @@
 .idea
 secrets
 tests
-testing
+dev-tools
 wiki
+docs
+deploy
+infra
+config
+htmlcov
+coverage.xml
+node_modules
 *.sqlite
 *.sqlite3
 *.pdf

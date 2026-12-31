@@ -52,7 +52,7 @@ def test_internal_imports_use_grouped_paths():
         "core.services.bucket_refs",
     }
     violations = []
-    for root in ("src", "testing", "tools", "tests"):
+    for root in ("src", "dev-tools", "tools", "tests"):
         for path in (ROOT / root).rglob("*.py"):
             if path == Path(__file__) or (ROOT / "src/core/programs") in path.parents:
                 continue
@@ -90,7 +90,7 @@ def test_batch_modules_do_not_require_portal_dependencies(tmp_path):
     subprocess.run(
         [sys.executable, "-S", "-c",
          "import agm.program, sabp.program, "
-         "senate.program, core.mail, core.std; "
+         "senate.program, core.mail, core.dataio; "
          "import sys; assert 'fastapi' not in sys.modules"],
         cwd=tmp_path, env=env, check=True,
     )

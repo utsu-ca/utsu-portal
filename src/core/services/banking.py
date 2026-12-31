@@ -22,6 +22,11 @@ BANKING_FIELDS = ("institution_number", "transit_number", "account_number")
 BANKING_ACTIVE = ("on_file", "reverify_requested", "reverify_received")
 CHEQUE_DATA_URL = re.compile(r"data:application/pdf;base64,([A-Za-z0-9+/=]+)")
 
+
+def _ensure_payout_unlocked(current: dict[str, Any] | None) -> None:
+    if current and current.get("payout_lock"):
+        raise HTTPException(409, "banking details are temporarily locked for payout export")
+
 class BankingIn(BaseModel):
     institution_number: str = Field(pattern=r"^[0-9]{3}$")
     transit_number: str = Field(pattern=r"^[0-9]{5}$")
@@ -81,6 +86,7 @@ class BankingOperations:
         if not body.confirm:
             raise HTTPException(422, "confirmation required")
         def destroy(current):
+            _ensure_payout_unlocked(current)
             if not current or current.get("status") not in BANKING_ACTIVE:
                 raise HTTPException(404, "banking details unavailable")
             return {"uuid": uid, "status": "destroyed", "destroyed_at": ctx.now(), "destroyed_by": actor["uuid"]}
@@ -103,6 +109,7 @@ class BankingOperations:
         digest = hmac.new(ctx.settings.secret.encode(), f"sap-banking:{uid}:{token}".encode(), hashlib.sha256).hexdigest()
         expires = ctx.now() + 48 * 3600
         def request(current):
+            _ensure_payout_unlocked(current)
             if not current or current.get("status") not in ("on_file", "reverify_requested"):
                 raise HTTPException(409, "active banking details without a pending replacement are required")
             return {**current, "status": "reverify_requested", "request_hash": digest, "request_expires": expires}
@@ -138,6 +145,7 @@ class BankingOperations:
         if not body.confirm:
             raise HTTPException(422, "confirmation required")
         def accept(current):
+            _ensure_payout_unlocked(current)
             if not current or current.get("status") != "reverify_received":
                 raise HTTPException(409, "no pending banking details")
             if current.get("_rev", 0) != body.revision:
@@ -147,6 +155,43 @@ class BankingOperations:
         ctx.store.update("financial_profiles", uid, accept)
         ctx.audit.record(actor["uuid"], f"{self.audit_owner}.banking_reverify_accepted", f"user:{uid}", None, None, meta)
         return {"status": "on_file"}
+
+    def acquire_payout_lock(self, uid: str, batch_id: str, expected_rev: int, actor: dict[str, Any]) -> None:
+        ctx = self.ctx
+
+        def lock(current):
+            if not current or current.get("status") != "on_file":
+                raise HTTPException(409, "banking details unavailable for payout export")
+            existing = current.get("payout_lock")
+            if existing:
+                if existing.get("batch_id") == batch_id:
+                    return None
+                raise HTTPException(409, "banking details are locked by another payout batch")
+            if current.get("_rev", 0) != expected_rev:
+                raise HTTPException(409, "banking details changed; prepare a new batch")
+            return {**current, "payout_lock": {"batch_id": batch_id, "by": actor["uuid"], "at": ctx.now()}}
+
+        ctx.store.update("financial_profiles", uid, lock)
+        ctx.audit.record(actor["uuid"], f"{self.audit_owner}.payout_bank_locked", f"user:{uid}", None, None,
+                         {"batch_id": batch_id})
+
+    def release_payout_lock(self, uid: str, batch_id: str, actor: dict[str, Any]) -> None:
+        ctx = self.ctx
+        released = False
+
+        def unlock(current):
+            nonlocal released
+            released = False
+            existing = (current or {}).get("payout_lock")
+            if not current or not existing or existing.get("batch_id") != batch_id:
+                return None
+            released = True
+            return {k: v for k, v in current.items() if k != "payout_lock"}
+
+        ctx.store.update("financial_profiles", uid, unlock)
+        if released:
+            ctx.audit.record(actor["uuid"], f"{self.audit_owner}.payout_bank_unlocked", f"user:{uid}", None, None,
+                             {"batch_id": batch_id})
 
     def pending_cheque(self, uid: str, actor: dict, meta: dict | None = None) -> Response:
         """The void cheque sent with replacement details, for callers outside the profile file-kind permission."""
@@ -191,6 +236,7 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
         replaced: dict[str, Any] | None = None
         def save(current):
             nonlocal replaced
+            _ensure_payout_unlocked(current)
             # Destroyed details leave a tombstone; the holder may submit new details over it. The tombstone itself is
             # overwritten, so what it recorded is carried into the audit entry below.
             if current and current.get("status") != "destroyed":
@@ -246,6 +292,7 @@ def banking_router(ctx: Context, *, policy: BankingRoutePolicy | None = None,
         digest = hmac.new(ctx.settings.secret.encode(), f"sap-banking:{uid}:{body.token}".encode(), hashlib.sha256).hexdigest()
         pending = {**body.model_dump(exclude={"token", "void_cheque"}), "void_cheque": cheque}
         def receive(current):
+            _ensure_payout_unlocked(current)
             if (not current or current.get("status") != "reverify_requested"
                     or current.get("request_expires", 0) <= ctx.now()
                     or not hmac.compare_digest(current.get("request_hash", ""), digest)):

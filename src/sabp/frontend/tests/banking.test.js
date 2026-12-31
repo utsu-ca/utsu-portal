@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
 import { BankingView } from "@utsu/portal";
-import SapBankingView from "../../../../../src/sabp/frontend/views/SapBankingView.svelte";
-import { session } from "../../../lib/session.svelte.js";
-import { bankingStatus, clearBankingStatus, loadBankingStatus } from "../../profile/state/banking.svelte.js";
-import * as bucket from "../../../lib/bucket.js";
+import SapBankingView from "../views/SapBankingView.svelte";
+import { session } from "../../../../web/src/lib/session.svelte.js";
+import { bankingStatus, clearBankingStatus, loadBankingStatus } from "../../../../web/src/features/profile/state/banking.svelte.js";
+import * as bucket from "../../../../web/src/lib/bucket.js";
 
-vi.mock("../../../lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
+vi.mock("../../../../web/src/lib/api.js", async importOriginal => ({ ...(await importOriginal()), api: vi.fn() }));
 import { api } from "@utsu/portal";
 
 const member = { status: "verified", roles: [], user: { uuid: "u1" } };

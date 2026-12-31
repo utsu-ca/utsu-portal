@@ -6,7 +6,9 @@
   },
   "remoteUser": "vscode",
   "mounts": [
-    "source=utsu-portal-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/web/node_modules,type=volume"
+    "source=utsu-portal-node-modules-${devcontainerId},target=${containerWorkspaceFolder}/web/node_modules,type=volume",
+    "source=utsu-portal-pip-cache-${devcontainerId},target=/home/vscode/.cache/pip,type=volume",
+    "source=utsu-portal-npm-cache-${devcontainerId},target=/home/vscode/.npm,type=volume"
   ],
   "remoteEnv": {
     "PATH": "/home/vscode/.venvs/portal/bin:${containerEnv:PATH}",

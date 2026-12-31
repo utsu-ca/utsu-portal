@@ -24,7 +24,7 @@ services:
 
   portal:
     build:
-      context: .
+      context: ..
       dockerfile: Dockerfile
     environment: &portal-environment
       PORTAL_APP: core:create_app
@@ -50,10 +50,18 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz')"]
       interval: 10s
       timeout: 5s
+      start_period: 30s
       retries: 5
 
 volumes:

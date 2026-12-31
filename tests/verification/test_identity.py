@@ -14,10 +14,10 @@ from sabp import program as sap
 from senate import program as senate
 from core.mail import campaign
 from core.mail.recipients import read_csv
-from core.std.csv_safe import SafeDictWriter, read_cell, safe_cell
-from core.std.database import backup_database
-from core.std.parsing_utils import get_trunc_id
-from core.std.utils import absfile, application_uuid_for, identity_key, parse_id, student_uuid_for
+from core.dataio.csv_safe import SafeDictWriter, read_cell, safe_cell
+from core.dataio.database import backup_database
+from core.dataio.parsing_utils import get_trunc_id
+from core.dataio.utils import absfile, application_uuid_for, identity_key, parse_id, student_uuid_for
 
 SENATE_HEADERS = {"ts": "Timestamp", "user": "Username", "name": "Full ACORN-registered Name",
                   "id": "Student Number", "email": "UofT Email Address", "division": "Divisional Code",

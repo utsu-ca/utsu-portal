@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/svelte";
-import ClubMembershipView from "../../../../../src/clubs/frontend/views/ClubMembershipView.svelte";
-import ClubMembersView from "../../../../../src/clubs/frontend/views/ClubMembersView.svelte";
+import ClubMembershipView from "../views/ClubMembershipView.svelte";
+import ClubMembersView from "../views/ClubMembersView.svelte";
 import { session } from "@utsu/portal";
 
 const { apiMock, apiAllPagesMock } = vi.hoisted(() => ({ apiMock: vi.fn(), apiAllPagesMock: vi.fn() }));

@@ -6,9 +6,9 @@ from collections import Counter
 from pathlib import Path
 
 from .preferences import PREF_PREFIX
-from core.std.csv_safe import open_csv, write_rows
-from core.std.parsing_utils import division_code
-from core.std.utils import absfile
+from core.dataio.csv_safe import open_csv, write_rows
+from core.dataio.parsing_utils import division_code
+from core.dataio.utils import absfile
 
 logger = logging.getLogger(__name__)
 

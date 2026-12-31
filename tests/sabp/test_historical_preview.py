@@ -6,11 +6,14 @@ from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 
-from core import create_app
-from core.dbstore import MemoryStore
+from core import create_app, security
+from core.access.identity import RemoteIdentity
+from core.authsvc import create_auth_app
+from core.dbstore import MemoryStore, SQLiteStore
 from core.dbstore.crypto import PREFIX
 from core.mail.live import OutboxMailer
 from core.pagination import PageOrder
+from core.security.protection import FINANCIAL_AUDIT_COLLECTIONS, JSON_SENSITIVE, SENSITIVE
 from core.services.forms import FormRegistry, FormsRuntime
 from core.settings import Settings
 from sabp.historical_import import HistoricalImportError, parse_historical_csv
@@ -249,3 +252,101 @@ def test_import_fails_closed_for_unverified_store():
                                  "candidate_uuid": item["candidate_uuid"], "revision": 0, "confirm": True})
     assert response.status_code == 503
     assert store.list("sap_history_sources") == []
+
+
+def test_preview_reports_already_imported_retry_pending_overlap_and_source_conflict(monkeypatch):
+    store, mail = MemoryStore(), OutboxMailer()
+    client = TestClient(create_app(Settings(secret="s" * 32, admin_emails=("boss@x.ca",)),
+                                   store=store, mailer=mail))
+    register(client, mail, "boss", "boss@x.ca", sn="9999999999", first="Bo", last="Ss")
+    admin = login(client, mail, "boss")
+    register(client, mail, "ada", "ada@x.ca", sn="1234567890")
+    register(client, mail, "grace", "grace@x.ca", sn="1111111111")
+    ada_uid = client.app.state.ctx.uid("ada")
+    grace_uid = client.app.state.ctx.uid("grace")
+    text = export(record(terms="Fall 2025"))
+
+    original_create = store.create
+
+    def interrupt(col, key, doc):
+        if col == "submissions":
+            raise RuntimeError("interrupted")
+        return original_create(col, key, doc)
+
+    preview = client.post("/api/admin/sap/history/preview", json={"csv": text}, headers=admin).json()["items"][0]
+    assert preview["status"] == "ready"
+    assert preview["retry_pending"] is False
+    assert preview["has_active_application"] is False
+    assert preview["has_history"] is False
+    monkeypatch.setattr(store, "create", interrupt)
+    with pytest.raises(RuntimeError, match="interrupted"):
+        client.post("/api/admin/sap/history/commit", headers=admin,
+                    json={"csv": text, "line": preview["line"], "digest": preview["digest"],
+                          "candidate_uuid": ada_uid, "revision": 0, "confirm": True})
+    monkeypatch.setattr(store, "create", original_create)
+    resumed = client.post("/api/admin/sap/history/preview", json={"csv": text}, headers=admin).json()["items"][0]
+    assert resumed["status"] == "ready" and resumed["retry_pending"] is True
+
+    other_account = export(record(email="grace@x.ca", terms="Winter 2026"))
+    conflict = client.post("/api/admin/sap/history/preview", json={"csv": other_account}, headers=admin).json()["items"][0]
+    assert conflict["status"] == "error"
+    assert conflict["errors"] == ["source reference is reserved for another import"]
+    assert ada_uid not in str(conflict)
+
+    assert client.post("/api/admin/sap/history/commit", headers=admin,
+                       json={"csv": text, "line": resumed["line"], "digest": resumed["digest"],
+                             "candidate_uuid": ada_uid, "revision": 0, "confirm": True}).status_code == 200
+    done = client.post("/api/admin/sap/history/preview", json={"csv": text}, headers=admin).json()["items"][0]
+    assert done["status"] == "already_imported" and done["already_imported"] is True and done["has_history"] is True
+    assert done["retry_pending"] is False
+
+    overlap_text = export(record(source="legacy-2", terms="fall 2025"))
+    overlap = client.post("/api/admin/sap/history/preview", json={"csv": overlap_text}, headers=admin).json()["items"][0]
+    assert overlap["status"] == "error"
+    assert overlap["errors"] == ["historical terms overlap an existing application"]
+    assert grace_uid != ada_uid
+
+
+def test_sqlite_and_split_auth_support_atomic_history_import(tmp_path):
+    sqlite_store = SQLiteStore(str(tmp_path / "portal.db"))
+    mail = OutboxMailer()
+    svc_token = "svc-" + "t" * 40
+    auth_app = create_auth_app(Settings(secret="a" * 40, admin_emails=("boss@x.ca",), service_token=svc_token),
+                               MemoryStore(), mail)
+    auth_client = TestClient(auth_app)
+    pub = security.public_pem(auth_app.state.ctx.identity.key)
+
+    def fetch(path, body=None):
+        headers = {"Authorization": "Bearer " + svc_token}
+        r = auth_client.post(path, json=body, headers=headers) if body is not None else auth_client.get(path, headers=headers)
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return r.json()
+
+    portal = TestClient(create_app(Settings(secret="p" * 40), sqlite_store, mail,
+                                   identity=RemoteIdentity(pub, fetch)))
+    register(auth_client, mail, "boss", "boss@x.ca", sn="9999999999", first="Bo", last="Ss")
+    admin = login(auth_client, mail, "boss")
+    register(auth_client, mail, "ada", "ada@x.ca")
+    text = export(record())
+    preview = portal.post("/api/admin/sap/history/preview", json={"csv": text}, headers=admin)
+    assert preview.status_code == 200 and preview.json()["import_available"] is True
+    item = preview.json()["items"][0]
+    commit = portal.post("/api/admin/sap/history/commit", headers=admin,
+                         json={"csv": text, "line": item["line"], "digest": item["digest"],
+                               "candidate_uuid": item["candidate_uuid"], "revision": item["revision"], "confirm": True})
+    assert commit.status_code == 200 and commit.json()["status"] == "imported"
+    assert sqlite_store.get("sap_history_sources", list(sqlite_store.list("sap_history_sources"))[0]["id"])["record"].startswith(PREFIX)
+
+
+def test_new_sap_collections_remain_protected_when_plugin_disabled():
+    for collection in ("sap_history_sources", "sap_payout_batches", "sap_payout_reservations"):
+        assert "record" in SENSITIVE[collection]
+        assert (collection, "record") in JSON_SENSITIVE
+        assert collection in FINANCIAL_AUDIT_COLLECTIONS
+    app = create_app(Settings(secret="s" * 32, enabled_plugins=()), MemoryStore(), OutboxMailer())
+    inner = app.state.ctx.store
+    inner.put("sap_history_sources", "k", {"id": "k", "record": {"source": "secret"}})
+    raw = app.state.ctx.store.inner.inner.inner.get("sap_history_sources", "k")
+    assert raw["record"].startswith(PREFIX)

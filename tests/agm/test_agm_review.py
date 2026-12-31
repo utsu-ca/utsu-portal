@@ -9,8 +9,8 @@ from test_agm import form_csv, rsvp, students_db
 from core.pipeline import selection
 from agm import program as agm
 from core.mail.notices import EMAIL_FIELD, diagnose
-from core.std import csv_safe
-from core.std.database import replace_table
+from core.dataio import csv_safe
+from core.dataio.database import replace_table
 
 TS = "2026/10/01 9:00:00 a.m. AST"
 

@@ -358,6 +358,20 @@ class _SapBankingRoutesAdapter:
         bank = self._ctx.store.get("financial_profiles", uid)
         return ((bank or {}).get("status", "not_submitted"), (bank or {}).get("_rev", 0))
 
+    def acquire_payout_lock(self, uid: str, batch_id: str, expected_rev: int, actor: Mapping[str, Any]) -> None:
+        from ..services.banking import BankingOperations
+
+        if not self._ctx.has_permission(actor, PERM_SAP_FINANCE):
+            raise HTTPException(403, "student aid finance permission required")
+        BankingOperations(self._ctx, audit_owner="sap").acquire_payout_lock(uid, batch_id, expected_rev, actor)
+
+    def release_payout_lock(self, uid: str, batch_id: str, actor: Mapping[str, Any]) -> None:
+        from ..services.banking import BankingOperations
+
+        if not self._ctx.has_permission(actor, PERM_SAP_FINANCE):
+            raise HTTPException(403, "student aid finance permission required")
+        BankingOperations(self._ctx, audit_owner="sap").release_payout_lock(uid, batch_id, actor)
+
 
 class _ClubReceiptsAdapter:
     def __init__(self, ctx: Context) -> None:

@@ -1,6 +1,6 @@
 # Fee opt-outs and refunds
 
-The core `fees` module (`src/core/modules/fees.py`) tracks optional fees that members may opt out of, and refunds of
+The core `fees` module (`src/core/routers/fees.py`) tracks optional fees that members may opt out of, and refunds of
 fees already paid.
 
 ## Windows

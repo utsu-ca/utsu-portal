@@ -44,10 +44,21 @@ class CancelIn(BaseModel):
     confirm: bool
 
 
+EXPORT_BLOCKED_REASON = "EFT export is blocked pending TD bank channel specification and synthetic file acceptance"
+TERMINAL_STATES = frozenset({"paid", "released_for_retry", "cancelled"})
+
+
 class OutcomeIn(BaseModel):
     revision: int = Field(ge=0)
     outcome: Literal["paid", "unknown", "returned", "rejected"]
     reference: str = Field(min_length=1, max_length=200)
+
+
+class ResolveItemIn(BaseModel):
+    revision: int = Field(ge=0)
+    action: Literal["release_for_retry", "cancel_award"]
+    reference: str = Field(min_length=1, max_length=200)
+    confirm: bool
 
 
 def _award(submission: dict | None, uid: str, revision: int) -> dict:
@@ -60,13 +71,24 @@ def _award(submission: dict | None, uid: str, revision: int) -> dict:
     if (submission.get("status") != "accepted" or decision.get("approved") is not True
             or not isinstance(review_id, str) or not review_id or isinstance(value, bool)):
         raise HTTPException(409, "a current approved award is required")
-    try:
-        amount = Decimal(str(value))
-        if not amount.is_finite() or amount <= 0 or amount > 1_000_000 or amount * 100 != (amount * 100).to_integral_value():
-            raise ValueError
-        cents = int(amount * 100)
-    except (InvalidOperation, ValueError):
-        raise HTTPException(409, "award must be a positive exact amount in cents") from None
+    raw_cents = decision.get("amount_cents")
+    cents: int | None = None
+    if "amount_cents" in decision:
+        if type(raw_cents) is not int or raw_cents <= 0 or raw_cents > 100_000_000:
+            raise HTTPException(409, "award must be a positive exact amount in cents")
+        cents = raw_cents
+    if value is not None or cents is None:
+        try:
+            amount = Decimal(str(value))
+            if (not amount.is_finite() or amount <= 0 or amount > 1_000_000
+                    or amount * 100 != (amount * 100).to_integral_value()):
+                raise ValueError
+            parsed_cents = int(amount * 100)
+        except (InvalidOperation, ValueError):
+            raise HTTPException(409, "award must be a positive exact amount in cents") from None
+        if cents is not None and parsed_cents != cents:
+            raise HTTPException(409, "award amount fields disagree")
+        cents = parsed_cents
     award_id = hashlib.sha256(f"{uid}:{review_id}".encode()).hexdigest()
     return {"uid": uid, "award_id": award_id, "review_id": review_id, "amount_cents": cents,
             "application_revision": revision}
@@ -86,6 +108,10 @@ def payouts_router(services: PluginServices) -> APIRouter:
         if not batch:
             raise HTTPException(404, "payout batch not found")
         return batch
+
+    def forbid_self(batch: dict, actor: dict) -> None:
+        if any(item["uid"] == actor["uuid"] for item in batch["record"]["items"]):
+            raise HTTPException(403, "cannot act on your own payout")
 
     def validate_item(item: dict, actor: dict) -> None:
         person = services.identity.person(item["uid"])
@@ -118,10 +144,17 @@ def payouts_router(services: PluginServices) -> APIRouter:
         items = record["items"]
         return {"id": batch["id"], "status": batch["status"], "stale": stale,
                 "revision": batch.get("_rev", 0), "created_at": batch["created_at"],
-                "items": items, "total_cents": sum(item["amount_cents"] for item in items),
-                "unresolved": sum(item["state"] != "paid" for item in items),
+                "items": items, "item_count": len(items),
+                "total_cents": sum(item["amount_cents"] for item in items),
+                "paid_count": sum(item["state"] == "paid" for item in items),
+                "paid_cents": sum(item["amount_cents"] for item in items if item["state"] == "paid"),
+                "unknown_count": sum(item["state"] == "unknown" for item in items),
+                "held_count": sum(item["state"] in ("unknown", "returned", "rejected") for item in items),
+                "unresolved": sum(item["state"] not in TERMINAL_STATES for item in items),
+                "unresolved_cents": sum(item["amount_cents"] for item in items if item["state"] not in TERMINAL_STATES),
                 "effective_date": record["effective_date"],
-                "export_available": False, "submission": record.get("submission")}
+                "export_available": False, "export_blocked_reason": EXPORT_BLOCKED_REASON,
+                "submission": record.get("submission")}
 
     @router.get("/candidates")
     def candidates(cursor: str = Query("", max_length=2048), limit: int = Query(100, ge=1, le=200),
@@ -150,13 +183,19 @@ def payouts_router(services: PluginServices) -> APIRouter:
             bank_status, _ = services.sap_banking.payout_profile(uid, actor)
             reservation = store.get("sap_payout_reservations", award["award_id"]) if award["award_id"] else None
             held = bool(reservation and reservation["record"]["state"] != "released")
+            prior_attempts = sum(
+                entry.get("action") == "reserved"
+                for entry in (reservation or {}).get("record", {}).get("history", [])
+            )
             person = services.identity.person(uid)
             if person is None:
                 raise HTTPException(503, "recipient identity is unavailable")
             if person.status != "verified":
                 errors.append("recipient identity is not verified")
             items.append({**award, "name": f"{person.first_name or ''} {person.last_name or ''}".strip() if person else "",
-                          "bank_status": bank_status, "reserved": held, "errors": errors})
+                          "bank_status": bank_status, "reserved": held,
+                          "reservation_state": reservation["record"]["state"] if reservation else None,
+                          "prior_attempts": prior_attempts, "errors": errors})
         return {"items": items, "next_cursor": next_cursor}
 
     @router.get("/batches")
@@ -212,11 +251,16 @@ def payouts_router(services: PluginServices) -> APIRouter:
                 old = (current or {}).get("record", {})
                 if old.get("state") == "reserved" and old.get("batch_id") == key:
                     return None
+                if current and old.get("state") == "cancelled":
+                    raise HTTPException(409, "award payout was cancelled and cannot be reserved")
                 if current and old.get("state") != "released":
                     raise HTTPException(409, "an award is already reserved by another batch")
+                history = old.get("history", [])
+                attempt = sum(entry.get("action") == "reserved" for entry in history) + 1
                 return {"id": item["award_id"], "record": {
                     "batch_id": key, "uid": item["uid"], "state": "reserved",
-                    "history": [*old.get("history", []), {"batch_id": key, "at": services.now(), "action": "reserved"}],
+                    "history": [*history, {"batch_id": key, "at": services.now(),
+                                           "action": "reserved", "attempt": attempt}],
                 }}
             store.update("sap_payout_reservations", item["award_id"], reserve)
         for item in batch["record"]["items"]:
@@ -238,6 +282,7 @@ def payouts_router(services: PluginServices) -> APIRouter:
         def stop(current):
             if not current:
                 raise HTTPException(404, "payout batch not found")
+            forbid_self(current, actor)
             if current["status"] not in ("reserving", "ready", "confirmed", "cancelled"):
                 raise HTTPException(409, "a potentially exposed batch cannot be cancelled automatically")
             return {**current, "status": "cancelled"} if current["status"] != "cancelled" else None
@@ -260,6 +305,7 @@ def payouts_router(services: PluginServices) -> APIRouter:
             raise HTTPException(422, "explicit batch confirmation is required")
         key = str(batch_id)
         batch = get_batch(key)
+        forbid_self(batch, actor)
         if batch["status"] != "ready" or batch.get("_rev", 0) != body.revision:
             raise HTTPException(409, "batch changed; review it again")
         if date.fromisoformat(batch["record"]["effective_date"]) < datetime.fromtimestamp(services.now(), timezone.utc).date():
@@ -281,7 +327,7 @@ def payouts_router(services: PluginServices) -> APIRouter:
 
     @router.get("/batches/{batch_id}/export")
     def export(batch_id: UUID, _: dict = finance):
-        raise HTTPException(503, "EFT export is blocked pending bank format and synthetic acceptance")
+        raise HTTPException(503, EXPORT_BLOCKED_REASON)
 
     @router.post("/batches/{batch_id}/submission")
     def submission(batch_id: UUID, body: SubmissionIn, actor: dict = finance):
@@ -292,6 +338,7 @@ def payouts_router(services: PluginServices) -> APIRouter:
         def submit(current):
             if not current:
                 raise HTTPException(404, "payout batch not found")
+            forbid_self(current, actor)
             if current["status"] != "exported" or current.get("_rev", 0) != body.revision:
                 raise HTTPException(409, "an unchanged exported batch is required")
             event = {"state": "submitted", "reference": reference, "date": body.submitted_on.isoformat(),
@@ -313,6 +360,7 @@ def payouts_router(services: PluginServices) -> APIRouter:
         def reconcile(current):
             if not current:
                 raise HTTPException(404, "payout batch not found")
+            forbid_self(current, actor)
             if current["status"] != "submitted" or current.get("_rev", 0) != body.revision:
                 raise HTTPException(409, "submitted batch changed; reload")
             items = current["record"]["items"]
@@ -328,11 +376,87 @@ def payouts_router(services: PluginServices) -> APIRouter:
                 updated.append(item)
             if not found:
                 raise HTTPException(404, "payment not found in batch")
-            return {**current, "status": "reconciled" if all(i["state"] == "paid" for i in updated) else "submitted",
+            if all(i["state"] == "paid" for i in updated):
+                next_status = "reconciled"
+            elif all(i["state"] in TERMINAL_STATES for i in updated):
+                next_status = "closed"
+            else:
+                next_status = "submitted"
+            return {**current, "status": next_status,
                     "record": {**current["record"], "items": updated}}
         batch = store.update("sap_payout_batches", key, reconcile)
+        def update_reservation(current):
+            record = (current or {}).get("record", {})
+            if record.get("batch_id") != key or record.get("state") not in ("reserved", "unknown"):
+                return None
+            return {**current, "record": {**record, "state": body.outcome,
+                "history": [*record.get("history", []),
+                            {"batch_id": key, "at": services.now(), "action": body.outcome}]}}
+        store.update("sap_payout_reservations", award_id, update_reservation)
         services.audit.record(actor["uuid"], "sap.payout_reconciled", f"sap:payout:{key}", None, None,
                               {"outcome": body.outcome})
+        return view(batch, actor)
+
+    @router.post("/batches/{batch_id}/items/{award_id}/resolve")
+    def resolve(batch_id: UUID, award_id: str, body: ResolveItemIn, actor: dict = finance):
+        if not body.confirm:
+            raise HTTPException(422, "explicit resolution confirmation is required")
+        reference = clean_text(body.reference, 200)
+        if not reference:
+            raise HTTPException(422, "a bank evidence reference is required")
+        key = str(batch_id)
+        item_state = "released_for_retry" if body.action == "release_for_retry" else "cancelled"
+        reservation_state = "released" if body.action == "release_for_retry" else "cancelled"
+        changed = False
+
+        def resolve_item(current):
+            nonlocal changed
+            changed = False
+            if not current:
+                raise HTTPException(404, "payout batch not found")
+            forbid_self(current, actor)
+            if current["status"] not in ("submitted", "closed"):
+                raise HTTPException(409, "only a submitted or closed batch can resolve a held item")
+            items = current["record"]["items"]
+            found = False
+            updated = []
+            for item in items:
+                if item["award_id"] == award_id:
+                    found = True
+                    if item["state"] == item_state:
+                        return None
+                    if current["status"] != "submitted" or current.get("_rev", 0) != body.revision:
+                        raise HTTPException(409, "batch changed; reload")
+                    if item["state"] not in ("returned", "rejected"):
+                        raise HTTPException(409, "only returned or rejected payments can be resolved for retry or cancellation")
+                    changed = True
+                    event = {"state": item_state, "reference": reference, "by": actor["uuid"], "at": services.now()}
+                    item = {**item, "state": item_state, "history": [*item["history"], event]}
+                updated.append(item)
+            if not found:
+                raise HTTPException(404, "payment not found in batch")
+            if all(i["state"] == "paid" for i in updated):
+                next_status = "reconciled"
+            elif all(i["state"] in TERMINAL_STATES for i in updated):
+                next_status = "closed"
+            else:
+                next_status = "submitted"
+            return {**current, "status": next_status, "record": {**current["record"], "items": updated}}
+
+        batch = store.update("sap_payout_batches", key, resolve_item)
+
+        def update_reservation(current):
+            record = (current or {}).get("record", {})
+            if record.get("batch_id") != key or record.get("state") not in ("reserved", "returned", "rejected"):
+                return None
+            return {**current, "record": {**record, "state": reservation_state,
+                "history": [*record.get("history", []),
+                            {"batch_id": key, "at": services.now(), "action": reservation_state}]}}
+
+        store.update("sap_payout_reservations", award_id, update_reservation)
+        if changed:
+            services.audit.record(actor["uuid"], "sap.payout_item_resolved", f"sap:payout:{key}", None, None,
+                                  {"action": body.action})
         return view(batch, actor)
 
     return router

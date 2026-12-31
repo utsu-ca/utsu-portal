@@ -16,8 +16,8 @@ import sqlite3
 from pathlib import Path
 
 from core.pipeline.verification import is_uoft_email, match_students
-from core.std.csv_safe import write_rows
-from core.std.utils import student_uuid_for
+from core.dataio.csv_safe import write_rows
+from core.dataio.utils import student_uuid_for
 
 logger = logging.getLogger("core.mail.notices")
 

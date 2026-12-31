@@ -10,6 +10,7 @@ from core import create_app
 from core.dbstore import MemoryStore
 from core.dbstore.crypto import PREFIX
 from core.mail.live import OutboxMailer
+from core.services.banking import BankingOperations, DestroyBankingIn
 from core.settings import Settings
 from test_portal import activate, login, register
 
@@ -161,3 +162,90 @@ def test_fractional_cent_awards_are_held_for_review():
     candidate = client.get("/api/finance/sap/payouts/candidates", headers=admin).json()["items"][0]
     assert candidate["amount_cents"] is None
     assert "exact amount in cents" in candidate["errors"][0]
+    store.update("submissions", key, lambda doc: {**doc, "sap_review": {
+        **doc["sap_review"], "decision": {"approved": True, "amount": 12.34, "amount_cents": 1235}}})
+    candidate = client.get("/api/finance/sap/payouts/candidates", headers=admin).json()["items"][0]
+    assert "disagree" in candidate["errors"][0]
+
+
+def test_returned_item_stays_held_until_resolved_and_retry_keeps_history():
+    client, inner, store, admin, _, uid = setup_payout()
+    batch_id = str(uuid4())
+    batch = prepare(client, admin, uid, batch_id).json()
+    award = batch["items"][0]["award_id"]
+    assert batch["item_count"] == 1 and batch["unresolved_cents"] == 12345 and batch["paid_cents"] == 0
+    assert "TD bank channel specification" in batch["export_blocked_reason"]
+    store.update("sap_payout_batches", batch_id, lambda current: {**current, "status": "exported"})
+    exported = client.get(f"/api/finance/sap/payouts/batches/{batch_id}", headers=admin).json()
+    sent = client.post(f"/api/finance/sap/payouts/batches/{batch_id}/submission", headers=admin,
+                       json={"revision": exported["revision"], "submitted_on": "2025-11-01",
+                             "reference": "synthetic-bank-file"}).json()
+    outcome_path = f"/api/finance/sap/payouts/batches/{batch_id}/items/{award}/outcome"
+    resolve_path = f"/api/finance/sap/payouts/batches/{batch_id}/items/{award}/resolve"
+    unknown = client.post(outcome_path, headers=admin,
+                          json={"revision": sent["revision"], "outcome": "unknown", "reference": "pending"}).json()
+    assert unknown["unknown_count"] == 1 and unknown["held_count"] == 1
+    assert client.post(resolve_path, headers=admin,
+                       json={"revision": unknown["revision"], "action": "release_for_retry",
+                             "reference": "too-early", "confirm": True}).status_code == 409
+    returned = client.post(outcome_path, headers=admin,
+                           json={"revision": unknown["revision"], "outcome": "returned", "reference": "nsf"}).json()
+    assert returned["items"][0]["state"] == "returned"
+    assert store.get("sap_payout_reservations", award)["record"]["state"] == "returned"
+    assert prepare(client, admin, uid, str(uuid4())).status_code == 409
+    resolved = client.post(resolve_path, headers=admin,
+                           json={"revision": returned["revision"], "action": "release_for_retry",
+                                 "reference": "return-verified", "confirm": True}).json()
+    assert resolved["status"] == "closed" and resolved["unresolved"] == 0 and resolved["paid_cents"] == 0
+    assert store.get("sap_payout_reservations", award)["record"]["state"] == "released"
+    assert client.post(resolve_path, headers=admin,
+                       json={"revision": resolved["revision"], "action": "release_for_retry",
+                             "reference": "return-verified", "confirm": True}).status_code == 200
+    candidate = client.get("/api/finance/sap/payouts/candidates", headers=admin).json()["items"][0]
+    assert candidate["reserved"] is False and candidate["prior_attempts"] == 1
+    retry_id = str(uuid4())
+    retried = prepare(client, admin, uid, retry_id).json()
+    assert retried["status"] == "ready"
+    assert inner.get("sap_payout_batches", retry_id)["record"].startswith(PREFIX)
+    history = store.get("sap_payout_reservations", award)["record"]["history"]
+    assert [entry["attempt"] for entry in history if entry["action"] == "reserved"] == [1, 2]
+
+    store.update("sap_payout_batches", retry_id, lambda current: {**current, "status": "exported"})
+    exported2 = client.get(f"/api/finance/sap/payouts/batches/{retry_id}", headers=admin).json()
+    sent2 = client.post(f"/api/finance/sap/payouts/batches/{retry_id}/submission", headers=admin,
+                        json={"revision": exported2["revision"], "submitted_on": "2025-11-02",
+                              "reference": "synthetic-bank-file-2"}).json()
+    rej = client.post(f"/api/finance/sap/payouts/batches/{retry_id}/items/{award}/outcome", headers=admin,
+                      json={"revision": sent2["revision"], "outcome": "rejected", "reference": "closed-acct"}).json()
+    cancelled = client.post(f"/api/finance/sap/payouts/batches/{retry_id}/items/{award}/resolve", headers=admin,
+                            json={"revision": rej["revision"], "action": "cancel_award",
+                                  "reference": "void-award", "confirm": True}).json()
+    assert cancelled["status"] == "closed"
+    assert prepare(client, admin, uid, str(uuid4())).status_code == 409
+
+
+def test_self_payout_actions_are_forbidden_and_bank_lock_blocks_mutations():
+    client, _, store, admin, user, uid = setup_payout()
+    ctx = client.app.state.ctx
+    batch_id = str(uuid4())
+    batch = prepare(client, admin, uid, batch_id).json()
+    bank = store.get("financial_profiles", uid)
+    ops = BankingOperations(ctx, audit_owner="sap")
+    actor = {"uuid": ctx.uid("boss")}
+    ops.acquire_payout_lock(uid, batch_id, bank["_rev"], actor)
+    ops.acquire_payout_lock(uid, batch_id, bank["_rev"], actor)  # idempotent
+    with pytest.raises(Exception) as exc:
+        ops.destroy(uid, DestroyBankingIn(confirm=True), actor)
+    assert getattr(exc.value, "status_code", None) == 409
+    assert client.post(f"/api/finance/sap/banking/{uid}/validation-failed", headers=admin).status_code == 409
+    ops.release_payout_lock(uid, "wrong-batch", actor)
+    assert store.get("financial_profiles", uid).get("payout_lock")
+    ops.release_payout_lock(uid, batch_id, actor)
+    assert not store.get("financial_profiles", uid).get("payout_lock")
+
+    assert client.put("/api/admin/roles", json={"username": "ada", "roles": ["sap_finance"]},
+                      headers=admin).status_code == 200
+    assert client.post(f"/api/finance/sap/payouts/batches/{batch_id}/confirm", headers=user,
+                       json={"revision": batch["revision"], "confirm": True}).status_code == 403
+    assert client.post(f"/api/finance/sap/payouts/batches/{batch_id}/cancel", headers=user,
+                       json={"confirm": True}).status_code == 403

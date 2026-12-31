@@ -21,7 +21,7 @@ from core.mail.templates import (
     load_template,
     parse_template,
 )
-from core.std.utils import student_uuid_for
+from core.dataio.utils import student_uuid_for
 
 ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = transport.SmtpSettings(host="localhost", from_addr="elections@utsu.ca", from_name="UTSU", security="none", delay=0)

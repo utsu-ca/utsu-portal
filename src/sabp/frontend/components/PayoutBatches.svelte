@@ -5,7 +5,7 @@
   let candidates = $state([]), batches = $state([]), candidateCursor = $state(null), batchCursor = $state(null);
   let selected = $state({}), effectiveDate = $state(new Date().toISOString().slice(0, 10)), requestId = $state("");
   let pending = $state(null);
-  let submissions = $state({}), outcomes = $state({});
+  let submissions = $state({}), outcomes = $state({}), resolutions = $state({});
   const selectedItems = $derived(candidates.filter(item => selected[item.uid]));
 
   async function fetchCandidates(cursor = "") {
@@ -78,6 +78,16 @@
     } });
     await refresh();
   });
+  const resolveItem = (batch, item) => act.run(async () => {
+    const entry = resolutions[item.award_id] || {};
+    if (!entry.action || !entry.reference?.trim()) throw new Error("Choose a resolution action and enter its evidence reference.");
+    const label = entry.action === "release_for_retry" ? "release this award for a new payout attempt" : "permanently cancel this award payout";
+    if (!confirm(`Confirm: ${label}?`)) return;
+    await api(`/finance/sap/payouts/batches/${batch.id}/items/${item.award_id}/resolve`, { method: "POST", body: {
+      revision: batch.revision, action: entry.action, reference: entry.reference, confirm: true
+    } });
+    await refresh();
+  });
 </script>
 
 <div class="card">
@@ -94,7 +104,8 @@
         onchange={event => selected = { ...selected, [item.uid]: event.currentTarget.checked }}
         disabled={!!requestId || item.reserved || item.bank_status !== "on_file" || item.errors.length > 0 || act.busy} />
       {item.name || item.uid} — {item.amount_cents === null ? "invalid amount" : `$${(item.amount_cents / 100).toFixed(2)}`}
-      — banking: {item.bank_status}{item.reserved ? " — reserved" : ""}
+      — banking: {item.bank_status}{item.reserved ? ` — reserved (${item.reservation_state || "held"})` : ""}
+      {item.prior_attempts ? ` — prior attempts: ${item.prior_attempts}` : ""}
       {item.errors.length ? ` — ${item.errors.join("; ")}` : ""}
     </label>
   {/each}
@@ -113,20 +124,28 @@
     <section>
       <h4>Batch {batch.id}</h4>
       <p>Status: {batch.status}{batch.stale ? " — stale; cancel and prepare again" : ""};
-        effective {batch.effective_date}; total ${(batch.total_cents / 100).toFixed(2)};
-        unresolved: {batch.unresolved}.</p>
+        effective {batch.effective_date}; {batch.item_count ?? batch.items.length} items;
+        total ${(batch.total_cents / 100).toFixed(2)};
+        paid {batch.paid_count ?? 0} (${((batch.paid_cents ?? 0) / 100).toFixed(2)});
+        unresolved: {batch.unresolved} (${((batch.unresolved_cents ?? batch.total_cents) / 100).toFixed(2)});
+        held/unknown: {batch.held_count ?? 0}.</p>
+      {#if batch.export_blocked_reason}<p class="help">{batch.export_blocked_reason}</p>{/if}
       {#each batch.items as item (item.award_id)}
         <p>{item.uid}: ${(item.amount_cents / 100).toFixed(2)} — {item.state}</p>
         {#each item.history as event}
           <p>Evidence: {event.state} — {event.reference} ({event.date || new Date(event.at * 1000).toLocaleDateString()})</p>
         {/each}
         {#if batch.status === "submitted" && ["submitted", "unknown"].includes(item.state)}
+          {#if item.state === "unknown"}
+            <p class="help">Outcome is uncertain; this payment stays on hold and cannot be retried until resolved.</p>
+          {/if}
           <label for={`outcome-${item.award_id}`}>Payment outcome</label>
           <select id={`outcome-${item.award_id}`} value={outcomes[item.award_id]?.outcome || ""}
             onchange={event => outcomes = { ...outcomes, [item.award_id]: {
               ...outcomes[item.award_id], outcome: event.currentTarget.value } }}>
             <option value="">Select</option>
-            <option value="paid">Paid</option><option value="unknown">Unknown</option>
+            <option value="paid">Paid</option>
+            {#if item.state !== "unknown"}<option value="unknown">Unknown</option>{/if}
             <option value="returned">Returned</option><option value="rejected">Rejected</option>
           </select>
           <label for={`evidence-${item.award_id}`}>Bank evidence reference</label>
@@ -134,6 +153,21 @@
             oninput={event => outcomes = { ...outcomes, [item.award_id]: {
               ...outcomes[item.award_id], reference: event.currentTarget.value } }} />
           <button class="secondary" onclick={() => reconcile(batch, item)} disabled={act.busy}>Record outcome</button>
+        {/if}
+        {#if batch.status === "submitted" && ["returned", "rejected"].includes(item.state)}
+          <label for={`resolution-${item.award_id}`}>Resolution action</label>
+          <select id={`resolution-${item.award_id}`} value={resolutions[item.award_id]?.action || ""}
+            onchange={event => resolutions = { ...resolutions, [item.award_id]: {
+              ...resolutions[item.award_id], action: event.currentTarget.value } }}>
+            <option value="">Select</option>
+            <option value="release_for_retry">Release for new attempt</option>
+            <option value="cancel_award">Cancel award payout</option>
+          </select>
+          <label for={`resolution-ref-${item.award_id}`}>Resolution evidence reference</label>
+          <input id={`resolution-ref-${item.award_id}`} value={resolutions[item.award_id]?.reference || ""}
+            oninput={event => resolutions = { ...resolutions, [item.award_id]: {
+              ...resolutions[item.award_id], reference: event.currentTarget.value } }} />
+          <button class="secondary" onclick={() => resolveItem(batch, item)} disabled={act.busy}>Resolve held item</button>
         {/if}
       {/each}
       {#if batch.status === "ready"}

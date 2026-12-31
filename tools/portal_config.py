@@ -1,7 +1,7 @@
 """Read config/portal.yaml and translate it into build and deployment settings.
 
-One file decides which programs are installed in an image (scripts/build.sh) and which are enabled when it runs
-(scripts/deploy.sh). Core is always installed and enabled.
+One file decides which programs are installed in an image (tools/build.sh) and which are enabled when it runs
+(tools/deploy.sh). Core is always installed and enabled.
 """
 from __future__ import annotations
 

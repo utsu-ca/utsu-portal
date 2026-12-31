@@ -148,7 +148,7 @@ def test_processing_verification_blocks_another_submission():
 
 
 def test_sso_code_redeemable_once():
-    from core.modules import sso
+    from core.routers import sso
     c, mail, store = boot()
     ah, uh = setup_admin_and_user(c, mail)
     activate(c, ah, uh)

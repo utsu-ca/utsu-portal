@@ -69,5 +69,5 @@ written, application ids are), and `config.json` (may contain SMTP host/username
 - Safe for the committee: `sap_batches/**`, `sap_merged_ratings.csv`, `agm_accommodations.csv`, `*_run.json`.
 - Never commit or email unprotected: anything marked **yes** above, the database and its backups, `config.json`.
 - `.gitignore` already covers `secrets/*`, `*.sqlite`, `verified.csv`, `unverified.csv`, `config.json`,
-  `*.log` and `testing/output/`. Other private files (for example `sap_verified.csv`) are only safe because they are
+  `*.log` and `dev-tools/output/`. Other private files (for example `sap_verified.csv`) are only safe because they are
   written under `secrets/` by default. Do not point `--output_dir` at a tracked folder.

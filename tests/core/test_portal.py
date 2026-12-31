@@ -145,7 +145,7 @@ def test_verification_bucket_references_are_validated_and_read_after_authorizati
         reads.append(value)
         return {face: IMG, card: IMG}.get(value, value)
 
-    monkeypatch.setattr("core.modules.auth.accept_reference", accept)
+    monkeypatch.setattr("core.routers.auth.accept_reference", accept)
     monkeypatch.setattr(ctx.files, "_resolve_upload", resolve)
     body = scan(c, uh, face=face, id_card=card)
     if kind == "recovery":
@@ -182,7 +182,7 @@ def test_verification_rejects_unaccepted_bucket_reference(env, monkeypatch):
     def reject(_ctx, _value, _uid, _purpose):
         raise HTTPException(403, "wrong upload owner")
 
-    monkeypatch.setattr("core.modules.auth.accept_reference", reject)
+    monkeypatch.setattr("core.routers.auth.accept_reference", reject)
     result = c.post("/api/verification", json=scan(c, uh, face="bucket:v1:bad"), headers=uh)
     assert result.status_code == 403
     assert not list(ctx.store.list("verifications", uuid=ctx.uid("ada")))

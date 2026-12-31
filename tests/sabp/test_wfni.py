@@ -6,7 +6,7 @@ import pytest
 
 from test_sap import LC_ROW, form_csv, students_db
 from sabp import program as sap, wfni
-from core.std.utils import absfile
+from core.dataio.utils import absfile
 
 DEFAULT = Path(absfile(wfni.WEIGHTS_FILE))
 

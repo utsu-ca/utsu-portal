@@ -5,7 +5,7 @@ import io
 
 from fastapi.responses import Response
 
-from ..std.csv_safe import SafeDictWriter
+from ..dataio.csv_safe import SafeDictWriter
 
 
 def csv_response(filename: str, fields: list[str], rows: list[dict]) -> Response:

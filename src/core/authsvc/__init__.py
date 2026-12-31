@@ -13,10 +13,10 @@ from pydantic import BaseModel
 from ..bootstrap import build_app
 from ..context import Context
 from ..mail.live import Mailer, mailer_from_env
-from ..modules.admin import AdminModule
-from ..modules.audit import AuditModule
-from ..modules.auth import AuthModule
-from ..modules.roles import RolesModule
+from ..routers.admin import AdminModule
+from ..routers.audit import AuditModule
+from ..routers.auth import AuthModule
+from ..routers.roles import RolesModule
 from ..settings import Settings
 from ..access.permissions import permission_catalogue_for, role_permissions_for
 from ..dbstore import Store

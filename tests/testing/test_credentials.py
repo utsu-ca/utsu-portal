@@ -1,4 +1,8 @@
-from testing.credentials import CredentialHandler, DevCredentialNames, otp_from_text
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "dev-tools"))
+from credentials import CredentialHandler, DevCredentialNames, otp_from_text  # noqa: E402
 
 
 def test_dev_credential_names_are_shared_and_validated():

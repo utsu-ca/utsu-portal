@@ -76,6 +76,42 @@ def test_upload_verifier_respects_limit_and_exit_status(monkeypatch, capsys):
     assert json.loads(capsys.readouterr().out)["files"] == {"failed": 0, "retrying": 1}
 
 
+def test_upload_verifier_interval_validates_and_loops(monkeypatch, capsys):
+    with pytest.raises(SystemExit):
+        verify.main(["--interval", "-1"])
+
+    calls = 0
+
+    class FlakyVerifier:
+        def verify_requested(self, limit):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise RuntimeError("transient")
+            return {"failed": 0, "retrying": 0}
+
+    ctx = SimpleNamespace(services={})
+    import core
+
+    monkeypatch.setattr(core, "create_app", lambda: SimpleNamespace(state=SimpleNamespace(ctx=ctx)))
+    from core.services.uploads import bucket_files
+
+    monkeypatch.setattr(bucket_files, "get_bucket_files", lambda _ctx: FlakyVerifier())
+
+    def stop_after_two(_seconds):
+        if calls >= 2:
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(verify.time, "sleep", stop_after_two)
+    with pytest.raises(KeyboardInterrupt):
+        verify.main(["--interval", "2"])
+
+    captured = capsys.readouterr()
+    assert calls == 2
+    assert "transient" in captured.err
+    assert json.loads(captured.out) == {"files": {"failed": 0, "retrying": 0}}
+
+
 def test_quota_reconciliation_validates_owner_and_scope(monkeypatch, capsys):
     ctx = SimpleNamespace(upload_quotas=SimpleNamespace(reconcile=lambda owner, scope: {"owner": owner, "scope": scope}))
     monkeypatch.setattr(quota_maintenance, "create_app", lambda: SimpleNamespace(state=SimpleNamespace(ctx=ctx)))

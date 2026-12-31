@@ -6,9 +6,10 @@
 
   const load = new Action(), loadWeights = new Action(), saveWeights = new Action(), exporting = new Action();
   const historyFile = new Action(), historyPreviewAction = new Action(), historyImport = new Action();
+  const historyLoad = new Action();
   let weights = $state(""), page = $state(null), report = $state([]), cursor = $state("");
   let weightsConfigured = $state(null);
-  let historyCsv = $state(""), historyPreview = $state(null), historyResults = $state({});
+  let historyCsv = $state(""), historyPreview = $state(null), historyResults = $state({}), historyDetails = $state({});
 
   const refresh = async () => {
     page = await api("/admin/sap/applications?limit=100&cursor=" + encodeURIComponent(cursor));
@@ -40,6 +41,7 @@
     historyCsv = "";
     historyPreview = null;
     historyResults = {};
+    historyDetails = {};
     if (!file) return;
     historyFile.run(async () => {
       if (file.size > 1000000) throw new Error("The CSV must be no larger than 1 MB.");
@@ -58,6 +60,10 @@
     } });
     historyResults = { ...historyResults, [item.digest]: result.status };
     historyPreview = await api("/admin/sap/history/preview", { method: "POST", body: { csv: historyCsv } });
+  });
+  const viewAccountHistory = uid => historyLoad.run(async () => {
+    const records = await api(`/admin/sap/applications/${encodeURIComponent(uid)}/history`);
+    historyDetails = { ...historyDetails, [uid]: records };
   });
 </script>
 
@@ -80,6 +86,7 @@
     disabled={!historyCsv || historyFile.busy || historyPreviewAction.busy || historyImport.busy}>Preview historical applications</button>
   <Status action={historyPreviewAction} />
   <Status action={historyImport} />
+  <Status action={historyLoad} />
   {#if historyPreview}
     {#if !historyPreview.import_available}
       <p>Import is unavailable because this storage backend does not guarantee atomic creation.</p>
@@ -91,16 +98,28 @@
             {item.amount_cents === null ? "invalid amount" : `$${(item.amount_cents / 100).toFixed(2)}`}; {item.decided_on}</p>
           {#if item.candidate_uuid}
             <p>Candidate: {item.candidate_email || "email unavailable"} ({item.candidate_uuid}; {item.candidate_status || "status unavailable"})</p>
+            <p>{item.has_active_application ? "Attaches to existing active application without overwriting it." : "History-only record: will not create an active application or enable banking."}</p>
           {/if}
+          {#if item.already_imported}<p>Already imported.</p>{/if}
+          {#if item.retry_pending}<p>Interrupted import — ready to retry.</p>{/if}
           {#if item.historical_payment}<p>Past-payment evidence will be retained as a historical note.</p>{/if}
           {#if item.errors.length}<p>Requires review: {item.errors.join("; ")}</p>{/if}
           {#if historyResults[item.digest]}<p>Result: {historyResults[item.digest]}</p>{/if}
           <button class="secondary" aria-label={`Confirm and import row ${item.line}`}
             onclick={() => importHistoryRow(item)}
             disabled={!historyPreview.import_available || !item.candidate_uuid || item.errors.length > 0
-              || !!historyResults[item.digest] || historyImport.busy || historyPreviewAction.busy}>
+              || item.already_imported || !!historyResults[item.digest] || historyImport.busy || historyPreviewAction.busy}>
             Confirm and import
           </button>
+          {#if item.candidate_uuid && (item.has_history || historyResults[item.digest])}
+            <button class="secondary" aria-label={`View history for row ${item.line}`}
+              onclick={() => viewAccountHistory(item.candidate_uuid)} disabled={historyLoad.busy}>
+              View account history
+            </button>
+          {/if}
+          {#if item.candidate_uuid && historyDetails[item.candidate_uuid]}
+            <pre>{JSON.stringify(historyDetails[item.candidate_uuid], null, 2)}</pre>
+          {/if}
         </li>
       {/each}
     </ul>

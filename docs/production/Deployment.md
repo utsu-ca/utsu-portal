@@ -24,7 +24,7 @@ Only the portal is published, on `127.0.0.1:8000` by default (`PORTAL_PORT` over
 uses a named volume; Redis is transient. This is a local HTTP stack with HSTS disabled, not a production ingress.
 The database password is embedded in a connection URL: use URL-safe characters as generated above.
 
-For a local no-delivery inbox, run the portal natively with `python testing/mail_sink.py` as described in the
+For a local no-delivery inbox, run the portal natively with `python dev-tools/mail_sink.py` as described in the
 [README](../README.md); the SMTP exception for plaintext sinks applies only to loopback hosts. Inside a container,
 `127.0.0.1` is that container, not the host. Compose does not pretend an unconfigured mail service can deliver codes.
 
@@ -58,7 +58,7 @@ generated once into Secret Manager and mounted as env vars. **Never rotate `PORT
 | `PORTAL_GOOGLE_STAFF_DOMAINS` | comma-separated exact Workspace domains eligible for staff accounts |
 | `PORTAL_GOOGLE_CLIENT_ID`, `PORTAL_GOOGLE_CLIENT_SECRET` | optional Google OAuth web credentials; mount the secret or use its `_FILE` variant |
 | `PORTAL_GOOGLE_BOOTSTRAP_ADMIN_EMAIL` | optional exact Workspace email eligible for the one-time initial `admin` grant |
-| `PORTAL_SMTP_URL`, `PORTAL_MAIL_FROM` | OTP, program notices, and banking re-verification. Without SMTP the default mailer logs only that delivery was skipped, not the recipient, subject or code. `smtp://` requires STARTTLS except on a loopback host that doesn't offer it (e.g. `testing/mail_sink.py`) |
+| `PORTAL_SMTP_URL`, `PORTAL_MAIL_FROM` | OTP, program notices, and banking re-verification. Without SMTP the default mailer logs only that delivery was skipped, not the recipient, subject or code. `smtp://` requires STARTTLS except on a loopback host that doesn't offer it (e.g. `dev-tools/mail_sink.py`) |
 | `PORTAL_ZOOM_*` | see the AGM section of [Applicant portal](Applicant-Portal.md); the former `PORTAL_AGM_VERIFY_MODE=auto` setting no longer bypasses human review |
 
 `GET /healthz` is the liveness probe. The container listens on `$PORT`.
@@ -203,7 +203,7 @@ A modified client is outside the threat model: the signed request cannot prove e
 
 For synthetic fixtures only, use the standalone [bucket test compose file](../docker-compose-bucket-test.yml), which starts RustFS on loopback and is not part of production:
 
-Follow the [live integration test instructions](../testing/integration/README.md#object-storage) to run the
+Follow the [live integration test instructions](../../dev-tools/integration/README.md#object-storage) to run the
 transport contract and encrypted upload flow. The suite is localhost-only. Separately validate the intended
 provider's checksum, signed length, conditional overwrite and versioned-read behavior in a non-production bucket,
 and run a real browser CORS smoke test before enabling uploads.

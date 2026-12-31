@@ -7,7 +7,7 @@ import pytest
 from sabp import program as sap
 from core.resources import package_text
 from core.pipeline.verification import construct_lookup_tables
-from core.std.utils import absfile
+from core.dataio.utils import absfile
 
 LC_ROW = {
     "Timestamp": "2026/09/30 10:39:14 a.m. AST", "Application Semester": "Fall 2026",

@@ -18,7 +18,7 @@ config.json
 __pycache__
 *.egg-info
 *.log
-testing/output/
+dev-tools/output/
 web/.tailwindcss-*
-web/node_modules
+node_modules/
 .deploy/

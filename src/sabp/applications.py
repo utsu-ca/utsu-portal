@@ -156,6 +156,51 @@ def applications_router(services: PluginServices) -> APIRouter:
         for row in rows:
             candidate, errors = candidate_for(row, actor)
             current = forms.stored_submission("student_aid_bursary", candidate.uuid) if candidate else None
+            already_imported = False
+            retry_pending = False
+            has_active_application = bool(current and not current.get("history_only"))
+            has_history = bool(current and current.get("sap_previous"))
+            if candidate and not errors:
+                key = source_key(row["source"])
+                expected = {"uid": candidate.uuid, "kind": "bulk", "digest": row["digest"]}
+                reserved = services.store.get("sap_history_sources", key)
+                previous = (current or {}).get("sap_previous", [])
+                malformed = (
+                    not isinstance(previous, list)
+                    or any(
+                        not isinstance(item, dict)
+                        or not isinstance(item.get("legacy", {}), dict)
+                        or (item.get("legacy", {}).get("source") is not None
+                            and not isinstance(item.get("legacy", {}).get("source"), str))
+                        for item in previous
+                    )
+                )
+                if malformed:
+                    errors.append("historical applications require administrator review")
+                elif reserved is not None and reserved.get("record") != expected:
+                    errors.append("source reference is reserved for another import")
+                else:
+                    for item in previous:
+                        legacy = item.get("legacy", {})
+                        old_source = legacy.get("source", "")
+                        if old_source and source_key(old_source) == key:
+                            if legacy.get("row_digest") == row["digest"]:
+                                already_imported = True
+                            else:
+                                errors.append("source reference already imported")
+                            break
+                    if not already_imported and not errors:
+                        retry_pending = reserved is not None
+                        existing_apps = [*previous, *([current] if has_active_application else [])]
+                        try:
+                            requested = normalized_terms({"terms": row["terms"]})
+                            overlaps = any(requested & normalized_terms(item.get("data")) for item in existing_apps)
+                        except ValueError as exc:
+                            errors.append(str(exc))
+                        else:
+                            if overlaps:
+                                errors.append("historical terms overlap an existing application")
+            status = "already_imported" if already_imported and not errors else ("error" if errors else "ready")
             items.append({
                 "line": row["line"], "source": row["source"], "terms": row["terms"],
                 "decision": row["decision"], "amount_cents": row["amount_cents"],
@@ -163,7 +208,10 @@ def applications_router(services: PluginServices) -> APIRouter:
                 "candidate_email": candidate.email if candidate else None,
                 "candidate_status": candidate.status if candidate else None,
                 "revision": (current or {}).get("_rev", 0), "digest": row["digest"],
-                "historical_payment": bool(row["payment"]), "errors": errors,
+                "historical_payment": bool(row["payment"]), "status": status,
+                "already_imported": already_imported, "retry_pending": retry_pending,
+                "has_active_application": has_active_application, "has_history": has_history,
+                "errors": errors,
             })
         services.audit.record(actor["uuid"], "sap.history_previewed", "sap:history", None, None,
                               {"count": len(items), "invalid": sum(bool(item["errors"]) for item in items)})

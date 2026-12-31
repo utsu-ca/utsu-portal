@@ -45,7 +45,10 @@ export default defineConfig(({ mode }) => {
     // The dev container mounts src/ read-only, so its dependency cache lives elsewhere.
     cacheDir: process.env.PORTAL_VITE_CACHE_DIR || undefined,
     resolve: {
-      alias: [{ find: /^@utsu\/portal$/, replacement: here("src/lib/portal-api.js") }],
+      alias: [
+        { find: /^@utsu\/portal$/, replacement: here("src/lib/portal-api.js") },
+        { find: /^@testing-library\/svelte$/, replacement: here("node_modules/@testing-library/svelte/src/index.js") },
+      ],
     },
     plugins: [{
       name: "portal-external-tailwind-sources",
@@ -105,7 +108,7 @@ export default defineConfig(({ mode }) => {
       pool: "threads",
       maxWorkers: 4,
       setupFiles: ["./src/test-setup.js"],
-      include: ["src/**/*.test.js"],
+      include: ["src/**/*.test.js", "../src/*/frontend/**/*.test.js"],
     },
   };
 });

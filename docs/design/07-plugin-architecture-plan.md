@@ -63,13 +63,13 @@ The previous extraction provides useful seams, but these still prevent genuine p
 | [app.py](../../src/core/app.py) | Imports every program and constructs fixed local/remote module tuples. |
 | [bootstrap.py](../../src/core/bootstrap.py) | Seeds all bundled forms before module configuration; serves the combined program asset bundle from core. |
 | [context.py](../../src/core/context.py) | Hard-coded program role catalogue; unrestricted settings/store/service dictionary handed to modules. |
-| [roles.py](../../src/core/modules/roles.py) | Request limits, validation and effective role handling depend on that global catalogue. |
+| [roles.py](../../src/core/routers/roles.py) | Request limits, validation and effective role handling depend on that global catalogue. |
 | [crypto.py](../../src/core/dbstore/crypto.py) | Encryption metadata explicitly names AGM media, club receipts and SABP submission/banking fields. |
 | [settings.py](../../src/core/settings.py) | Contains AGM/Zoom, clubs and SABP configuration. |
-| [forms.py](../../src/core/modules/forms.py), [formdef.py](../../src/core/formdef.py), [submission policies](../../src/core/services/submissions.py) | Generic forms already live in core, but all bundled program form resources are seeded globally and programs read/write the shared submissions collection directly. |
-| [notices.py](../../src/core/modules/notices.py) | Fixed AGM/Senate/SABP form/role table. Its generic preview-hash/confirm/uncertain-delivery ledger is the starting point for core notifications. |
+| [forms.py](../../src/core/routers/forms.py), [formdef.py](../../src/core/formdef.py), [submission policies](../../src/core/services/submissions.py) | Generic forms already live in core, but all bundled program form resources are seeded globally and programs read/write the shared submissions collection directly. |
+| [notices.py](../../src/core/routers/notices.py) | Fixed AGM/Senate/SABP form/role table. Its generic preview-hash/confirm/uncertain-delivery ledger is the starting point for core notifications. |
 | [live mailer](../../src/core/mail/live.py), [mail/](../../src/core/mail/), [mailsvc](../../src/core/mailsvc/__init__.py) | At the time of this assessment, live mailers, the optional HTTP mail API and historical CSV/SQLite campaign/recipient tooling sat side by side, with live message text inline in feature code. |
-| [events.py](../../src/core/events.py), [forms editor stream](../../src/core/modules/forms.py) | In-process or Redis event bus with best-effort publish. The forms editor SSE stream authenticates with the session token in the query string (`allow_query_token`), which must not be copied to applicant-facing streams. |
+| [events.py](../../src/core/events.py), [forms editor stream](../../src/core/routers/forms.py) | In-process or Redis event bus with best-effort publish. The forms editor SSE stream authenticates with the session token in the query string (`allow_query_token`), which must not be copied to applicant-facing streams. |
 | Backend and frontend source | No chat, message-thread or in-app notification feature exists yet. |
 | [filesvc](../../src/core/filesvc/__init__.py) | Separate storage abstraction, not the service currently used by live program uploads. Pylance references found only its own implementation/example usage. |
 | [App.svelte](../../web/src/App.svelte), [boot.js](../../web/src/lib/boot.js) | Shell mounts SABP banking status and interprets the SABP emailed-link hash. |

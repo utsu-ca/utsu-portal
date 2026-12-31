@@ -13,7 +13,7 @@ python -m pytest tests/agm/test_x.py::test_name -q   # single test
 UTSU_FAKE_USER_COUNT=210 python -m pytest tests/devtools/test_generated_user_load.py -q
 ```
 
-Live integration checks (object storage, observability) are opt-in: see `testing/integration/README.md`. Some tests need Node.js.
+Live integration checks (object storage, observability) are opt-in: see `dev-tools/integration/README.md`. Some tests need Node.js.
 
 Frontend (run inside `web/`):
 
@@ -25,7 +25,7 @@ npm run build:core                           # core-only -> web/.core-dist/ (ign
 PORTAL_FRONTEND_PROGRAMS=clubs npm run build:subset   # -> web/.subset-dist/ (ignored)
 ```
 
-Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-compose-dev.yml` gives hot reload, Postgres, Redis, observability, mail sink). `python testing/mail_sink.py` catches mail locally (SMTP 127.0.0.1:1025, inbox at :8025). `PORTAL_DEV_ADMIN=1` seeds `<role>@dev-local.test` accounts (localhost `PORTAL_BASE_URL` only).
+Local stack: follow `docs/development/docker.md` (Docker Compose with `docker-compose-dev.yml` gives hot reload, Postgres, Redis, observability, mail sink). `python dev-tools/mail_sink.py` catches mail locally (SMTP 127.0.0.1:1025, inbox at :8025). `PORTAL_DEV_ADMIN=1` seeds `<role>@dev-local.test` accounts (localhost `PORTAL_BASE_URL` only).
 
 ## Architecture
 

@@ -10,7 +10,7 @@ from typing import Callable
 
 from core.mail.templates import RenderedMessage, Template
 from core.mail.transport import SmtpSender, SmtpSettings, build_message
-from core.std.csv_safe import SafeWriter, open_csv, read_cell
+from core.dataio.csv_safe import SafeWriter, open_csv, read_cell
 
 logger = logging.getLogger(__name__)
 

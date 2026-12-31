@@ -251,7 +251,7 @@ class SSOModule:
         @r.get("/sso/authorize", include_in_schema=False)
         def authorize_page():
             """Browser entry point used by relying parties; the page completes the flow with the portal session."""
-            return FileResponse(__file__.rsplit("modules", 1)[0] + "static/sso.html")
+            return FileResponse(__file__.rsplit("routers", 1)[0] + "static/sso.html")
 
         @r.post("/api/sso/authorize")
         def authorize(b: AuthorizeIn, a: dict = verified):

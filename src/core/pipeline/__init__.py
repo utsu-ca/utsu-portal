@@ -21,8 +21,8 @@ from .selection import (OUTCOME_COLUMNS, dedupe_by_uuid, select_current, set_sta
 from .integrity import duplicate_verified
 from .specifications import ProgramSpec
 from .verification import match_students, setup_reader
-from core.std.database import replace_table
-from core.std.utils import absfile
+from core.dataio.database import replace_table
+from core.dataio.utils import absfile
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/svelte";
-import Finance from "../../../../../src/sabp/frontend/views/Finance.svelte";
+import Finance from "../views/Finance.svelte";
 
 vi.mock("@utsu/portal", async importOriginal => ({ ...(await importOriginal()), api: vi.fn(), downloadReport: vi.fn() }));
 import { api, downloadReport } from "@utsu/portal";
@@ -50,6 +50,48 @@ describe("finance portal", () => {
     await screen.findByText(/Status: confirmed/);
     expect(api.mock.calls.find(([path]) => path.endsWith("/confirm"))[1].body).toEqual({ revision: 2, confirm: true });
     expect(api.mock.calls.some(([path]) => path.endsWith("/export"))).toBe(false);
+  });
+
+  it("holds unknown outcomes and resolves returned items with evidence", async () => {
+    const batchId = "22222222-2222-4222-8222-222222222222";
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    let batch = {
+      id: batchId, status: "submitted", revision: 4, stale: false, item_count: 2,
+      total_cents: 10000, paid_count: 0, paid_cents: 0, unresolved: 2, unresolved_cents: 10000,
+      held_count: 2, effective_date: "2026-12-31",
+      export_blocked_reason: "EFT export is blocked pending TD bank channel specification",
+      items: [
+        { uid: "u-unknown", amount_cents: 4000, award_id: "aw-unk", state: "unknown", history: [] },
+        { uid: "u-return", amount_cents: 6000, award_id: "aw-ret", state: "returned", history: [] },
+      ],
+    };
+    api.mockImplementation(async (path, opts = {}) => {
+      if (path.startsWith("/finance/sap/banking?")) return { items: [], next_cursor: null };
+      if (path.startsWith("/finance/sap/payouts/candidates?")) return { items: [{
+        uid: "u-return", name: "Ret User", amount_cents: 6000, bank_status: "on_file",
+        application_revision: 1, reserved: true, reservation_state: "returned", prior_attempts: 1, errors: [],
+      }], next_cursor: null };
+      if (path.startsWith("/finance/sap/payouts/batches?")) return { items: [batch], next_cursor: null };
+      if (path === `/finance/sap/payouts/batches/${batchId}/items/aw-ret/resolve` && opts.method === "POST") {
+        batch = { ...batch, revision: 5, unresolved: 1, unresolved_cents: 4000, held_count: 1,
+          items: [batch.items[0], { ...batch.items[1], state: "released_for_retry" }] };
+        return batch;
+      }
+      return {};
+    });
+    render(Finance);
+    await fireEvent.click(screen.getByRole("button", { name: "Manage payout batches" }));
+    expect(await screen.findByText(/prior attempts: 1/)).toBeInTheDocument();
+    expect(screen.getByText(/Outcome is uncertain; this payment stays on hold/)).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Resolve held item" })).toHaveLength(1);
+    await fireEvent.change(screen.getByLabelText("Resolution action"), { target: { value: "release_for_retry" } });
+    await fireEvent.input(screen.getByLabelText("Resolution evidence reference"), { target: { value: "nsf-notice-1" } });
+    await fireEvent.click(screen.getByRole("button", { name: "Resolve held item" }));
+    await waitFor(() => expect(api.mock.calls.some(([path]) => path.endsWith("/aw-ret/resolve"))).toBe(true));
+    expect(api.mock.calls.find(([path]) => path.endsWith("/aw-ret/resolve"))[1].body).toEqual({
+      revision: 4, action: "release_for_retry", reference: "nsf-notice-1", confirm: true,
+    });
+    expect(await screen.findByText(/u-return: \$60\.00 — released_for_retry/)).toBeInTheDocument();
   });
 
   it("asks for sign-in when there is no session", () => {

@@ -2,7 +2,7 @@
 
 > Historical design notes, not the current deployment contract. The portal uses account roles, direct SMTP,
 > and an optional separate auth factory; the mail API is not a durable automatic worker. Use
-> [Deployment](wiki/Deployment.md) and the [implementation plan](docs/design/06-architecture-implementation.md).
+> [Deployment](../../docs/production/Deployment.md) and the [implementation plan](../../docs/design/06-architecture-implementation.md).
 > Superseded service-specific manifests, Dockerfiles and RBAC examples have been removed. The commands and
 > file inventory below are historical and must not be used for deployment.
 
@@ -467,12 +467,12 @@ kubectl port-forward svc/prometheus 9090:9090
 
 ## 🔗 Related Documentation
 
-- **Archive index:** `wiki/archive/README.md`
-- **Architecture Guide:** `wiki/archive/Microservice-Architecture.md`
-- **Cloud Deployments:** `wiki/archive/Cloud-Deployment-Options.md`
-- **Quick Start:** `wiki/archive/Deployment-Quick-Start.md`
-- **Platform Comparison:** `wiki/archive/Deployment-Architecture-Comparison.md`
-- **Full Summary:** `wiki/archive/Implementation-Summary.md`
+- **Archive index:** `docs/production/archive/README.md`
+- **Architecture Guide:** `docs/production/archive/Microservice-Architecture.md`
+- **Cloud Deployments:** `docs/production/archive/Cloud-Deployment-Options.md`
+- **Quick Start:** `docs/production/archive/Deployment-Quick-Start.md`
+- **Platform Comparison:** `docs/production/archive/Deployment-Architecture-Comparison.md`
+- **Full Summary:** `docs/production/archive/Implementation-Summary.md`
 
 ---
 
@@ -502,7 +502,7 @@ kubectl port-forward svc/prometheus 9090:9090
 
 ### Common Issues & Solutions
 
-See `wiki/archive/Deployment-Quick-Start.md#Troubleshooting` for:
+See `docs/production/archive/Deployment-Quick-Start.md#Troubleshooting` for:
 - Service won't start
 - Can't reach other services
 - Database connection fails

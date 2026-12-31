@@ -6,7 +6,7 @@ import pytest
 from core.pipeline.verification import construct_lookup_tables, setup_reader
 from sabp.export_banking import BANK_FIELDS, export_banking, export_email
 from sabp.program import SPEC, build_row
-from core.std.utils import absfile
+from core.dataio.utils import absfile
 
 
 def write_csv(path, fields, rows):

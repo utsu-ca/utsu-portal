@@ -12,7 +12,7 @@ from agm import program as agm
 from core.resources import package_text
 from core.settings import Settings
 from core.pipeline.verification import construct_lookup_tables
-from core.std.utils import absfile
+from core.dataio.utils import absfile
 
 HEADERS = ["Timestamp", "Username", "Preferred Name", "Preferred Pronouns", "ACORN-registered First Name",
            "ACORN-registered Last Name ", "UofT Email Address", "Meeting Preference",

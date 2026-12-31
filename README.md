@@ -8,7 +8,7 @@ Update external imports accordingly.
 **Migration is in progress.** The web workflows do not yet replace all historical processing. The entire SABP
 program is experimental; bulk historical application migration and payment reconciliation/EFT export are not
 implemented. Do not rely on the current system for a production aid cycle.
-The [wiki](wiki/Home.md) contains historical batch documentation.
+The [production docs](docs/production/Home.md) contain historical batch documentation.
 
 ## Local development
 
@@ -21,7 +21,7 @@ the editor and test tools while running the application stack from a host termin
 
 Registration and sign-in use email codes. Configure `PORTAL_SMTP_URL` as an `smtp://` or `smtps://` URL and
 `PORTAL_MAIL_FROM` as the sender to deliver mail; without SMTP, the default mailer logs that delivery was skipped,
-not the recipient, subject or code. For local testing, `testing/mail_sink.py` catches mail without sending it (see below). An
+not the recipient, subject or code. For local testing, `dev-tools/mail_sink.py` catches mail without sending it (see below). An
 administrator account is created only after the email listed in `PORTAL_ADMIN_EMAILS` is verified.
 Secrets can also be supplied via the corresponding `_FILE` environment variable.
 Registration also requires `PORTAL_TURNSTILE_SITE_KEY` and `PORTAL_TURNSTILE_SECRET_KEY` for Cloudflare Turnstile,
@@ -36,7 +36,7 @@ registered for the Turnstile widget.
   the roster.
 - **Upload storage:** personal uploads share a 15 MB allocation. Clubs start with 1 GiB, growing by 1 GiB for each
   additional approved academic year, capped at 10 GiB. Uploads require an explicitly configured encrypted S3 bucket.
-  See [storage deployment](wiki/Deployment.md#encrypted-direct-to-bucket-files).
+  See [storage deployment](docs/production/Deployment.md#encrypted-direct-to-bucket-files).
 - **Senate:** administrators configure seats, inspect applications, run seeded previews and publish the reviewed
   result. Applicants must provide all seating preferences, including explicit "Not interested" choices. Public
   results show names only when the applicant consented. Administrators can see eligibility and
@@ -70,7 +70,7 @@ registered for the Turnstile widget.
   Members on the roster read and start topics on discussion boards, with live replies. Elections officials run
   yes/no motions, single-choice, approval, ranked-choice and multi-seat STV ballots. Each ballot is sealed,
   recorded (open) or secret. Voters get a receipt they can check against the published, optionally anchored
-  record. See [Discussions and Voting](wiki/Discussions-and-Voting.md).
+  record. See [Discussions and Voting](docs/production/Discussions-and-Voting.md).
 
 Roster matching uses the four digits immediately before the final digit, as in the historical masked roster.
 The account's last four digits remain separate for recovery. Existing accounts must confirm their registered
@@ -114,11 +114,11 @@ notice. SMTP must be configured. This is individual messaging, not the historica
   `web/src/features/` groups AGM, clubs, discussion, SABP, Senate and voting code and tests. Session, layout,
   navigation, generic forms, banking status and the live thread panel remain shared; banking status does not block
   general session startup.
-- `testing/generate_fake_*.py` generates synthetic historical-form and roster data for testing. Run
-  `python testing/generate_fake_data.py` or use `--help` for generator options. Generated exports are not direct
+- `dev-tools/generate_fake_*.py` generates synthetic historical-form and roster data for testing. Run
+  `python dev-tools/generate_fake_data.py` or use `--help` for generator options. Generated exports are not direct
   portal-import files; some required portal fields have no historical equivalent.
-- `testing/mail_sink.py` is a local mail catcher (standard library only). The Docker dev stack starts it
-  automatically. When running it separately with `python testing/mail_sink.py`, point SMTP at `smtp://127.0.0.1:1025` and read sign-in codes and notices at
+- `dev-tools/mail_sink.py` is a local mail catcher (standard library only). The Docker dev stack starts it
+  automatically. When running it separately with `python dev-tools/mail_sink.py`, point SMTP at `smtp://127.0.0.1:1025` and read sign-in codes and notices at
   `http://127.0.0.1:8025` (JSON at `/messages?to=ADDR`). `--reject REGEX` bounces matching recipients with 550 to
   exercise failure paths; `--help` lists the other options.
 - `PORTAL_DEV_ADMIN=1` seeds a verified account for each enabled role at `<role>@dev-local.test` (for example,
@@ -152,7 +152,7 @@ The unused `core.authsvc.rbac` and `core.authsvc.audit_compliance` modules were 
 examples are not part of the current authorization or audit implementation.
 
 Run tests with `python -m pytest` (the `pythonpath` and test folder are set in `pyproject.toml`). Live checks
-are opt-in; see [testing/integration](testing/integration/README.md) for object storage and observability.
+are opt-in; see [dev-tools/integration](dev-tools/integration/README.md) for object storage and observability.
 Some integration tests additionally require Node.js. Install only the extras needed for the deployment;
 see `pyproject.toml` for database, authentication and observability extras.
 To collect coverage, run `python -m pytest --cov --cov-report=term-missing`. Add `--cov-report=xml` or
@@ -161,7 +161,7 @@ To collect coverage, run `python -m pytest --cov --cov-report=term-missing`. Add
 Financial profile banking is stored separately from user profiles, linked by UUID. Stripe-hosted Checkout
 collects payments against staff-created orders; it does not process bursary payouts. Install `.[payments]` and
 configure `PORTAL_STRIPE_SECRET_KEY` and `PORTAL_STRIPE_WEBHOOK_SECRET` to enable collection.
-See [financial profiles and payments](wiki/Applicant-Portal.md#financial-profiles-and-payments) for API,
+See [financial profiles and payments](docs/production/Applicant-Portal.md#financial-profiles-and-payments) for API,
 webhook, migration and access-audit details.
 
 The generated-user integration test creates synthetic accounts in an isolated in-memory app, verifies them, and

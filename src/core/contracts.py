@@ -306,6 +306,8 @@ class SapBankingRoutesService(Protocol):
 
     def router(self, policy: BankingRoutePolicy) -> APIRouter: ...
     def payout_profile(self, uid: str, actor: Mapping[str, Any]) -> tuple[str, int]: ...
+    def acquire_payout_lock(self, uid: str, batch_id: str, expected_rev: int, actor: Mapping[str, Any]) -> None: ...
+    def release_payout_lock(self, uid: str, batch_id: str, actor: Mapping[str, Any]) -> None: ...
 
 
 class MigrationsService(Protocol):
@@ -320,6 +322,12 @@ class _UnavailableSapBankingRoutes:
         raise RuntimeError("core SAP banking routes service is unavailable")
 
     def payout_profile(self, uid: str, actor: Mapping[str, Any]) -> tuple[str, int]:
+        raise RuntimeError("core SAP banking routes service is unavailable")
+
+    def acquire_payout_lock(self, uid: str, batch_id: str, expected_rev: int, actor: Mapping[str, Any]) -> None:
+        raise RuntimeError("core SAP banking routes service is unavailable")
+
+    def release_payout_lock(self, uid: str, batch_id: str, actor: Mapping[str, Any]) -> None:
         raise RuntimeError("core SAP banking routes service is unavailable")
 
 
